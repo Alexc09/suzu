@@ -10158,6 +10158,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get mapDrawHint => '街区から次の街区へ線を描いてください。同じ街区に戻ることもできます。';
 
   @override
+  String get mapDrawScrollHint => '街区から次の街区へ線を描いてください。2本の指でスクロールできます。';
+
+  @override
   String get mapDrawChooseFromList => '一覧から選ぶ';
 
   @override

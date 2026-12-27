@@ -11245,6 +11245,10 @@ class AppLocalizationsDe extends AppLocalizations {
       'Zeichne von einem Viertel zum nächsten. Du kannst auch zu einem zurückgehen.';
 
   @override
+  String get mapDrawScrollHint =>
+      'Zeichne von einem Viertel zum nächsten. Scrolle mit zwei Fingern.';
+
+  @override
   String get mapDrawChooseFromList => 'Aus einer Liste wählen';
 
   @override

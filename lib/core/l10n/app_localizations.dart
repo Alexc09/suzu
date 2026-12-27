@@ -15270,7 +15270,7 @@ abstract class AppLocalizations {
   /// **'Tap a neighbourhood to visit it'**
   String get mapTapHint;
 
-  /// Button under the town: draw a line over it and hear songs along the way.
+  /// Button at the top of the map: draw a line over the town and hear songs along the way.
   ///
   /// In en, this message translates to:
   /// **'Walk between neighbourhoods'**
@@ -15281,6 +15281,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Draw from one neighbourhood to the next. You can go back to one.'**
   String get mapDrawHint;
+
+  /// In place of mapDrawHint when the town is higher than the page.
+  ///
+  /// In en, this message translates to:
+  /// **'Draw from one neighbourhood to the next. Scroll with two fingers.'**
+  String get mapDrawScrollHint;
 
   /// Button under mapDrawHint: opens the sheet of mapWalkIntro, for a walk without drawing.
   ///

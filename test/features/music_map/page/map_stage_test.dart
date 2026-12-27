@@ -51,7 +51,13 @@ void main() {
     themedApp(
       RepaintBoundary(
         child: ProviderScope(
-          child: MapStage(map: map, onChooseFromList: null, hasListButton: hasListButton),
+          child: MapStage(
+            map: map,
+            onChooseFromList: null,
+            hasListButton: hasListButton,
+            isDrawing: false,
+            onStopDrawing: () {},
+          ),
         ),
       ),
       textScale: textScale,
@@ -254,15 +260,6 @@ void main() {
     expect(ran, greaterThan(Duration.zero));
     expect(await after(false), ran);
     expect(await after(true), greaterThan(ran));
-  });
-
-  testWidgets('the walk button needs two neighbourhoods', (tester) async {
-    usePhoneWindow(tester);
-    final button = find.text(AppLocalizationsEn().mapWalkButton);
-    await pumpStage(tester, _map(const [5]));
-    expect(button, findsNothing);
-    await pumpStage(tester, _map(const [5, 1]));
-    expect(button, findsOneWidget);
   });
 
   for (final brightness in Brightness.values) {

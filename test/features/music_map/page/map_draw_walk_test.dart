@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/data/music_map/map_kind.dart';
 import 'package:music_player/features/music_map/draw/walk_draw_bar.dart';
 import 'package:music_player/features/music_map/draw/walk_drawing_painter.dart';
+import 'package:music_player/features/music_map/page/map_inside.dart';
 import 'package:music_player/features/music_map/page/music_map_page.dart';
 import 'package:music_player/features/music_map/page/town_view.dart';
 import 'package:music_player/features/music_map/town/town_painter.dart';
@@ -104,16 +105,78 @@ void main() {
     expect(page.taps, ['choose']);
   });
 
+  testWidgets('the button at the top starts and stops drawing, and says so', (tester) async {
+    final semantics = tester.ensureSemantics();
+    final page = VisitedMap(tester, map);
+    await page.show();
+    final button = find.semantics.byLabel(mapL10n.mapWalkButton);
+    expect(button, isSemantics(isButton: true, hasToggledState: true, isToggled: false));
+    await startDrawing(page);
+    expect(bar, findsOneWidget);
+    expect(button, isSemantics(isButton: true, hasToggledState: true, isToggled: true));
+    await tester.tap(find.byTooltip(mapL10n.mapWalkButton));
+    await page.settle();
+    expect(bar, findsNothing);
+    expect(button, isSemantics(isToggled: false));
+    semantics.dispose();
+  });
+
+  testWidgets('the button is there only when there are two neighbourhoods', (tester) async {
+    final page = VisitedMap(tester, madeUpMap(const [5]));
+    await page.show();
+    expect(find.byTooltip(mapL10n.mapWalkButton), findsNothing);
+    await page.change(madeUpMap(const [5, 1]));
+    expect(find.byTooltip(mapL10n.mapWalkButton), findsOneWidget);
+  });
+
+  testWidgets('from inside a neighbourhood the button leads back to the town and draws', (
+    tester,
+  ) async {
+    final page = VisitedMap(tester, map);
+    await page.show(disableAnimations: false);
+    await tester.tapAt(middleOf(tester, _jazz));
+    await page.settle();
+    expect(find.byType(MapInside), findsOneWidget);
+    await startDrawing(page);
+    expect(find.byType(MapInside), findsNothing);
+    expect(bar, findsOneWidget);
+    final finger = await tester.startGesture(middleOf(tester, _jazz));
+    await finger.moveTo(middleOf(tester, _pop));
+    await finger.up();
+    await page.settle();
+    expect(find.byType(MapWalkCard).hitTestable(), findsOneWidget);
+  });
+
+  testWidgets('a new walk can be drawn over the one that shows', (tester) async {
+    final page = VisitedMap(tester, map);
+    await page.show();
+    final card = find.byType(MapWalkCard).hitTestable();
+    for (final (from, to) in const [(_jazz, _pop), (_pop, _jazz)]) {
+      await startDrawing(page);
+      expect(card, findsNothing);
+      final finger = await tester.startGesture(middleOf(tester, from));
+      await finger.moveTo(middleOf(tester, to));
+      await finger.up();
+      await page.settle();
+      expect(tester.widget<MapWalkCard>(card).walk.stops.first.kind, from);
+    }
+    await startDrawing(page);
+    await page.back();
+    await page.settle();
+    expect(tester.widget<MapWalkCard>(card).walk.stops.first.kind, _pop);
+  });
+
   testWidgets('a tall town scrolls while the finger is at its edge, and the bar stays', (
     tester,
   ) async {
     final page = VisitedMap(tester, fullTowns().first);
     await page.show(size: const Size(360, 760));
-    await startDrawing(page);
     final view = find.byType(Scrollable).first;
     final scroll = tester.state<ScrollableState>(view).position;
     final end = scroll.maxScrollExtent;
     expect(end, greaterThan(100));
+    scroll.jumpTo(end);
+    await startDrawing(page);
     expect(scroll.pixels, closeTo(end, 1));
     final barPlace = tester.getRect(find.byType(WalkDrawBar));
 

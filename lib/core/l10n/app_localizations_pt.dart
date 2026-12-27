@@ -11225,6 +11225,9 @@ class AppLocalizationsPt extends AppLocalizations {
   String get mapDrawHint => 'Desenhe de um bairro ao outro. Você pode voltar a um deles.';
 
   @override
+  String get mapDrawScrollHint => 'Desenhe de um bairro ao outro. Role com dois dedos.';
+
+  @override
   String get mapDrawChooseFromList => 'Escolher em uma lista';
 
   @override

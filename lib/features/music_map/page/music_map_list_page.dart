@@ -33,11 +33,13 @@ class MusicMapListPage extends ConsumerWidget {
     return MapPageFrame(
       // The Undo strip of the last song on the map is in the list.
       showsMapWithoutSongs: true,
-      button: TopButton(
-        icon: AppIcons.bubbleChart,
-        tooltip: AppLocalizations.of(context).mapShowAsMap,
-        onPressed: (_) => Navigator.of(context).pop(),
-      ),
+      buttons: (_) => [
+        TopButton(
+          icon: AppIcons.bubbleChart,
+          tooltip: AppLocalizations.of(context).mapShowAsMap,
+          onPressed: (_) => Navigator.of(context).pop(),
+        ),
+      ],
       body: (map) => MapListView(
         map: map,
         openAt: openAt,

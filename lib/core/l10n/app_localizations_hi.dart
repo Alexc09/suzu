@@ -11173,6 +11173,9 @@ class AppLocalizationsHi extends AppLocalizations {
   String get mapDrawHint => 'एक मोहल्ले से अगले तक रेखा खींचें। आप किसी पर वापस भी जा सकते हैं।';
 
   @override
+  String get mapDrawScrollHint => 'एक मोहल्ले से अगले तक रेखा खींचें। दो उंगलियों से स्क्रॉल करें।';
+
+  @override
   String get mapDrawChooseFromList => 'सूची से चुनें';
 
   @override

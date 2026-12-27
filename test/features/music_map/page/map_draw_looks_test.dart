@@ -93,7 +93,12 @@ void main() {
     testWidgets('24 places, scrolled while drawing: ${brightness.name}', (tester) async {
       final page = VisitedMap(tester, fullTowns().first);
       await page.show(size: _phone, brightness: brightness);
+      await picture(page, 'full-${brightness.name}-idle');
       await startDrawing(page);
+      await picture(page, 'full-${brightness.name}-drawing');
+      final scroll = tester.state<ScrollableState>(find.byType(Scrollable).first).position;
+      scroll.jumpTo(scroll.maxScrollExtent);
+      await tester.pump();
       final low = tester.getRect(find.byType(WalkDrawBar)).top - 80;
       const top = Offset(200, 100);
       final up = [Offset(60, low), Offset(300, low - 80), Offset(100, low - 180), top];

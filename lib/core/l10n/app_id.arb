@@ -2528,6 +2528,7 @@
   "mapTapHint": "Ketuk kawasan untuk mengunjunginya",
   "mapWalkButton": "Jalan-jalan antarkawasan",
   "mapDrawHint": "Gambar dari satu kawasan ke kawasan berikutnya. Kamu bisa kembali ke salah satunya.",
+  "mapDrawScrollHint": "Gambar dari satu kawasan ke kawasan berikutnya. Gulir dengan dua jari.",
   "mapDrawChooseFromList": "Pilih dari daftar",
   "mapDrawTooFewStops": "Lewati minimal dua kawasan",
   "mapWalkIntro": "Ketuk kawasan sesuai urutan yang ingin kamu kunjungi. Nanti kamu bisa kembali ke salah satunya.",

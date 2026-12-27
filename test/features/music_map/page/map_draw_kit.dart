@@ -20,10 +20,7 @@ Offset middleOf(WidgetTester tester, MapKind kind) =>
     ).scene.neighbourhoods.firstWhere((n) => n.kind == kind).place.centre;
 
 Future<void> startDrawing(VisitedMap page) async {
-  final button = find.text(mapL10n.mapWalkButton);
-  await page.tester.ensureVisible(button);
-  await page.settle();
-  await page.tester.tap(button);
+  await page.tester.tap(find.byTooltip(mapL10n.mapWalkButton));
   await page.settle();
 }
 

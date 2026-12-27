@@ -10201,6 +10201,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get mapDrawHint => '从一个街区画到下一个。可以回到走过的街区。';
 
   @override
+  String get mapDrawScrollHint => '从一个街区画到下一个。用两根手指滚动。';
+
+  @override
   String get mapDrawChooseFromList => '从列表中选择';
 
   @override

@@ -2528,6 +2528,7 @@
   "mapTapHint": "点按街区即可前往",
   "mapWalkButton": "在街区间漫步",
   "mapDrawHint": "从一个街区画到下一个。可以回到走过的街区。",
+  "mapDrawScrollHint": "从一个街区画到下一个。用两根手指滚动。",
   "mapDrawChooseFromList": "从列表中选择",
   "mapDrawTooFewStops": "请至少经过两个街区",
   "mapWalkIntro": "按想走的顺序点按街区。之后可以再回到某个街区。",

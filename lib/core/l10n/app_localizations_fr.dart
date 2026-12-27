@@ -11229,6 +11229,10 @@ class AppLocalizationsFr extends AppLocalizations {
   String get mapDrawHint => 'Tracez d’un quartier au suivant. Vous pouvez revenir sur un quartier.';
 
   @override
+  String get mapDrawScrollHint =>
+      'Tracez d’un quartier au suivant. Faites défiler avec deux doigts.';
+
+  @override
   String get mapDrawChooseFromList => 'Choisir dans une liste';
 
   @override

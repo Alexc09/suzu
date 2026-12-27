@@ -10,7 +10,7 @@ import 'map_page_frame.dart';
 import 'map_stage.dart';
 
 /// "Music map": the user's songs as a little town.
-class MusicMapPage extends StatelessWidget {
+class MusicMapPage extends StatefulWidget {
   const MusicMapPage({
     super.key,
     this.openAt,
@@ -46,28 +46,46 @@ class MusicMapPage extends StatelessWidget {
   final VoidCallback? onShowList;
 
   @override
-  Widget build(BuildContext context) => MapPageFrame(
-    button: switch (onShowList) {
-      final showList? => TopButton(
-        icon: AppIcons.list,
-        tooltip: AppLocalizations.of(context).mapShowAsList,
-        onPressed: (_) => showList(),
-      ),
-      null => null,
-    },
-    body: (map) => PageStillContent(
-      child: MapWalkClearedMessage(
-        child: MapStage(
-          map: map,
-          openAt: openAt,
-          onPlaySong: onPlaySong,
-          onPlayKind: onPlayKind,
-          onShowKindList: onShowKindList,
-          onShowNotYet: onShowNotYet,
-          onChooseFromList: onChooseFromList,
-          hasListButton: onShowList != null,
+  State<MusicMapPage> createState() => _MusicMapPageState();
+}
+
+class _MusicMapPageState extends State<MusicMapPage> {
+  /// A walk is being drawn over the town.
+  bool _isDrawing = false;
+
+  void _setDrawing(bool isDrawing) => setState(() => _isDrawing = isDrawing);
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return MapPageFrame(
+      buttons: (map) => [
+        if (map.hasPlacesToWalk)
+          TopButton(
+            icon: AppIcons.route,
+            tooltip: l10n.mapWalkButton,
+            isOn: _isDrawing,
+            onPressed: (_) => _setDrawing(!_isDrawing),
+          ),
+        if (widget.onShowList case final showList?)
+          TopButton(icon: AppIcons.list, tooltip: l10n.mapShowAsList, onPressed: (_) => showList()),
+      ],
+      body: (map) => PageStillContent(
+        child: MapWalkClearedMessage(
+          child: MapStage(
+            map: map,
+            openAt: widget.openAt,
+            onPlaySong: widget.onPlaySong,
+            onPlayKind: widget.onPlayKind,
+            onShowKindList: widget.onShowKindList,
+            onShowNotYet: widget.onShowNotYet,
+            onChooseFromList: widget.onChooseFromList,
+            hasListButton: widget.onShowList != null,
+            isDrawing: _isDrawing,
+            onStopDrawing: () => _setDrawing(false),
+          ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }

@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:music_player/core/widgets/pill_button.dart';
 import 'package:music_player/data/music_map/map_kind.dart';
 import 'package:music_player/data/music_map/map_walk.dart';
 import 'package:music_player/data/music_map/music_map.dart';
@@ -112,15 +111,14 @@ void main() {
     expect(seen(), [_jpop.name]);
   });
 
-  testWidgets('the bar behind the card does nothing and is not read out', (tester) async {
+  testWidgets('the bar behind the card is not read out', (tester) async {
     final handle = tester.ensureSemantics();
     for (final size in const [Size(411, 800), Size(740, 360)]) {
       await open(tester, size: size);
-      final walk = find.descendant(of: find.byType(MapTownBar), matching: find.byType(PillButton));
       expect(card, findsOneWidget);
-      expect(walk, findsOneWidget);
-      expect(walk.hitTestable(), findsNothing);
-      expect(find.semantics.byLabel(mapL10n.mapWalkButton), findsNothing);
+      expect(find.byType(MapTownBar), findsOneWidget);
+      expect(bar, findsNothing);
+      expect(find.semantics.byLabel(mapL10n.mapTapHint), findsNothing);
     }
     handle.dispose();
   });
@@ -143,15 +141,11 @@ void main() {
     expect(card, findsNothing);
   });
 
-  testWidgets('after OK a walk can be drawn', (tester) async {
+  testWidgets('a walk can be drawn while it shows, and the card is gone then', (tester) async {
     final page = await open(tester);
-    final walkButton = find.text(mapL10n.mapWalkButton).hitTestable();
     expect(ok.hitTestable(), findsOneWidget);
-    expect(walkButton, findsNothing);
-    await tester.tap(ok);
-    await page.settle();
-    expect(walkButton, findsOneWidget);
     await startDrawing(page);
+    expect(card, findsNothing);
     final finger = await tester.startGesture(middleOf(tester, const MapKind('Pop')));
     await finger.moveTo(middleOf(tester, const MapKind('Rock')));
     await finger.up();

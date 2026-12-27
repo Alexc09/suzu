@@ -84,11 +84,13 @@ void main() {
     await finger.cancel();
   });
 
-  testWidgets('a second finger does nothing', (tester) async {
+  testWidgets('a finger that joins a line of two stops does nothing', (tester) async {
     final page = VisitedMap(tester, map);
     await page.show();
     await startDrawing(page);
     final first = await tester.startGesture(middleOf(tester, _jazz), pointer: 11);
+    await first.moveTo(middleOf(tester, _pop));
+    await tester.pump();
     final line = _line(tester)!;
     final points = [...line.points];
     final second = await tester.startGesture(middleOf(tester, _pop), pointer: 12);
@@ -102,6 +104,97 @@ void main() {
     await first.up();
     await page.settle();
     expect(card, findsOneWidget);
+  });
+
+  for (final textScale in const [1.0, 2.0]) {
+    testWidgets('two fingers bring every neighbourhood clear of all bars, text x$textScale', (
+      tester,
+    ) async {
+      final page = VisitedMap(tester, fullTowns().first);
+      await page.show(size: const Size(360, 760), textScale: textScale);
+      await startDrawing(page);
+      expect(find.text(mapL10n.mapDrawScrollHint).hitTestable(), findsOneWidget);
+      expect(find.text(mapL10n.mapDrawHint).hitTestable(), findsNothing);
+      final view = tester.getRect(find.byType(Scrollable).first);
+      final barTop = tester.getRect(find.byType(WalkDrawBar)).top;
+      expect(tester.getRect(find.byType(WalkDrawBar)).bottom, lessThan(view.bottom - shellBars));
+
+      Future<void> scrollBy(double way) async {
+        final middle = (view.top + barTop) / 2;
+        final one = await tester.startGesture(Offset(120, middle), pointer: 21);
+        await one.moveBy(const Offset(2, 2));
+        expect(_line(tester), isNotNull);
+        final two = await tester.startGesture(Offset(240, middle), pointer: 22);
+        await tester.pump();
+        expect(_line(tester), isNull);
+        for (final finger in [one, two]) {
+          await finger.moveBy(Offset(0, way));
+        }
+        await tester.pump();
+        expect(_line(tester), isNull);
+        await one.up();
+        await two.up();
+        await page.settle();
+        expect(card, findsNothing);
+        expect(find.text(mapL10n.mapDrawTooFewStops).hitTestable(), findsNothing);
+      }
+
+      Rect patch(MapKind kind) {
+        final place = painterOf<TownPainter>(
+          tester,
+        ).scene.neighbourhoods.firstWhere((n) => n.kind == kind).place;
+        return Rect.fromCenter(
+          center: middleOf(tester, kind),
+          width: place.radius * 2,
+          height: place.radiusY * 2,
+        );
+      }
+
+      Iterable<Rect> places() => [
+        for (final n in painterOf<TownPainter>(tester).scene.neighbourhoods) patch(n.kind),
+        for (final sign in painterOf<TownSignsPainter>(tester).signs)
+          sign.board.shift(tester.getTopLeft(find.byType(TownView))),
+      ];
+
+      final scroll = tester.state<ScrollableState>(find.byType(Scrollable).first).position;
+      expect(places().any((place) => place.bottom > barTop), isTrue, reason: 'a part is covered');
+      await scrollBy(-100);
+      expect(scroll.pixels, closeTo(100, 1), reason: 'the page follows the fingers');
+      await scrollBy(-3000);
+      expect(places().every((place) => place.bottom <= barTop), isTrue);
+      expect(tester.getRect(find.byType(WalkDrawBar)).top, barTop);
+      await scrollBy(3000);
+      expect(places().every((place) => place.top >= view.top), isTrue);
+
+      // One finger draws again.
+      final free = [
+        for (final n in painterOf<TownPainter>(tester).scene.neighbourhoods)
+          if (middleOf(tester, n.kind) case final middle when middle.dy < barTop - 60) middle,
+      ];
+      final finger = await tester.startGesture(free.first);
+      await drawOver(tester, finger, free.take(3).toList());
+      await finger.up();
+      await page.settle();
+      expect(card, findsOneWidget);
+    });
+  }
+
+  testWidgets('the finger left after scrolling draws nothing until it is lifted', (tester) async {
+    final page = VisitedMap(tester, map);
+    await page.show();
+    await startDrawing(page);
+    expect(find.text(mapL10n.mapDrawHint).hitTestable(), findsOneWidget);
+    final one = await tester.startGesture(middleOf(tester, _jazz), pointer: 31);
+    final two = await tester.startGesture(middleOf(tester, _pop), pointer: 32);
+    await two.up();
+    await one.moveTo(middleOf(tester, _rock));
+    await tester.pump();
+    expect(_line(tester), isNull);
+    expect(painterOf<TownSignsPainter>(tester).signs.any((sign) => sign.isOnWalk), isFalse);
+    await one.up();
+    await page.settle();
+    expect(card, findsNothing);
+    expect(bar, findsOneWidget);
   });
 
   testWidgets('a touch that begins at a side of the town draws nothing', (tester) async {

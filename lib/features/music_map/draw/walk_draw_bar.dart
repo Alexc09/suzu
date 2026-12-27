@@ -13,11 +13,15 @@ import '../page/map_cards.dart';
 class WalkDrawBar extends StatelessWidget {
   const WalkDrawBar({
     super.key,
+    required this.canScroll,
     required this.hasTooFewStops,
     required this.onChooseFromList,
     required this.onCancel,
     this.readFirst,
   });
+
+  /// The town is higher than what shows of it: the bar says how to scroll.
+  final bool canScroll;
 
   /// The last line went through fewer than two neighbourhoods.
   final bool hasTooFewStops;
@@ -29,7 +33,10 @@ class WalkDrawBar extends StatelessWidget {
   /// On the first button, to send a screen reader there: it can't draw.
   final Key? readFirst;
 
-  static const _gap = 10.0;
+  static const _gap = 6.0;
+
+  /// Low, because the bar lies over the town.
+  static const _buttonHeight = 44.0;
   static const _buttonLines = 2;
 
   /// With bigger text than this the two buttons stand under each other.
@@ -41,6 +48,7 @@ class WalkDrawBar extends StatelessWidget {
     final cancel = PillButton(
       label: l10n.mapWalkCancel,
       style: PillButtonStyle.outline,
+      height: _buttonHeight,
       onPressed: onCancel,
     );
     final chooseFromList = onChooseFromList == null
@@ -49,6 +57,7 @@ class WalkDrawBar extends StatelessWidget {
             label: l10n.mapDrawChooseFromList,
             icon: AppIcons.formatListBulleted,
             style: PillButtonStyle.tonal,
+            height: _buttonHeight,
             maxLines: _buttonLines,
             onPressed: onChooseFromList,
           );
@@ -83,13 +92,17 @@ class WalkDrawBar extends StatelessWidget {
   static Widget _read(double place, Widget child) =>
       Semantics(sortKey: OrdinalSortKey(place), child: child);
 
-  /// Both hints keep their room, so that the bar has one height.
+  /// All hints keep their room, so that the bar has one height.
   Widget _hints(AppLocalizations l10n) => Stack(
     alignment: AlignmentDirectional.centerStart,
     children: [
       KeepsItsRoom(
-        isVisible: !hasTooFewStops,
+        isVisible: !hasTooFewStops && !canScroll,
         child: MapBarHint(icon: AppIcons.gesture, text: l10n.mapDrawHint),
+      ),
+      KeepsItsRoom(
+        isVisible: !hasTooFewStops && canScroll,
+        child: MapBarHint(icon: AppIcons.gesture, text: l10n.mapDrawScrollHint),
       ),
       KeepsItsRoom(
         isVisible: hasTooFewStops,

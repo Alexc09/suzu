@@ -30,7 +30,7 @@ void main() {
             padding: const EdgeInsets.all(12),
             child: MapWalkFoot(
               isSideways: false,
-              bar: MapTownBar(onWalk: () => taps.add('walk')),
+              bar: const MapTownBar(),
               card: hasWalk
                   ? MapWalkCard(
                       walk: walkOver(stops),
@@ -84,14 +84,13 @@ void main() {
     await tester.tap(find.text('Save as playlist'));
     await tester.tap(find.byTooltip('Clear the walk'));
     expect(taps, ['play', 'save', 'clear']);
-    expect(find.text(walkL10n.mapWalkButton).hitTestable(), findsNothing);
+    expect(find.byType(MapTownBar).hitTestable(), findsNothing);
     await expectAccessibleTapTargets(tester);
   });
 
-  testWidgets('without a walk the bar shows and works', (tester) async {
+  testWidgets('without a walk the bar shows', (tester) async {
     await show(tester, const [], hasWalk: false);
-    await tester.tap(find.text(walkL10n.mapWalkButton));
-    expect(taps, ['walk']);
+    expect(find.byType(MapTownBar).hitTestable(), findsOneWidget);
   });
 
   testWidgets('songs of unknown length still take a minute', (tester) async {

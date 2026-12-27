@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/core/widgets/pressable.dart';
+import 'package:music_player/core/theme/app_icons.dart';
 import 'package:music_player/data/analysis/analysis_running.dart';
 import 'package:music_player/data/music_map/map_kind.dart';
 import 'package:music_player/data/music_map/music_map.dart';
@@ -160,10 +161,7 @@ void main() {
       map: _town(),
       shows: find.byType(WalkDrawBar).hitTestable(),
       then: (page) async {
-        final button = find.descendant(of: find.byType(MapTownBar), matching: find.byType(InkWell));
-        await tester.ensureVisible(button.first);
-        await page.settle();
-        await tester.tap(button.first);
+        await tester.tap(find.byIcon(AppIcons.route));
         await page.settle();
       },
     );

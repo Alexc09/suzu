@@ -24,8 +24,9 @@ const _zoneShare = 0.25;
 const _scrollSpeed = 480.0;
 
 /// Lies over the town while a walk is drawn and takes every touch from it and from the page's
-/// scrolling. The first finger draws; the others do nothing. A town taller than the page scrolls by
-/// itself while the finger is near the edge of what shows of it, and the line goes on.
+/// scrolling. One finger draws. A town taller than the page scrolls by itself while the finger is near
+/// the edge of what shows of it, and the line goes on. Two fingers scroll the page and draw nothing;
+/// a finger that joins a line of two stops or more does nothing.
 class WalkDrawingTouch extends ConsumerStatefulWidget {
   const WalkDrawingTouch({
     super.key,
@@ -63,6 +64,10 @@ class _WalkDrawingTouchState extends ConsumerState<WalkDrawingTouch>
   int? _pointer;
   Offset _finger = Offset.zero;
 
+  /// The fingers on the town, and whether they scroll it, until the last one is lifted.
+  final Set<int> _fingers = {};
+  bool _isScrolling = false;
+
   RenderBox get _town => context.findRenderObject()! as RenderBox;
 
   @override
@@ -86,9 +91,10 @@ class _WalkDrawingTouchState extends ConsumerState<WalkDrawingTouch>
   }
 
   void _down(PointerDownEvent event) {
-    if (_pointer != null) return;
     final x = event.localPosition.dx;
     if (x < _backGestureEdge || x > _town.size.width - _backGestureEdge) return;
+    _fingers.add(event.pointer);
+    if (_fingers.length > 1) return _join();
     _pointer = event.pointer;
     widget.drawing.start(
       widget.scene,
@@ -98,8 +104,20 @@ class _WalkDrawingTouchState extends ConsumerState<WalkDrawingTouch>
     _moveTo(event.position);
   }
 
+  /// One more finger: they scroll, unless the line is a walk already.
+  void _join() {
+    if (_isScrolling || widget.drawing.stopsIn(widget.scene).length > 1) return;
+    _isScrolling = true;
+    _letGo();
+    widget.onStop();
+  }
+
   void _move(PointerMoveEvent event) {
-    if (event.pointer == _pointer) _moveTo(event.position);
+    if (_isScrolling && _fingers.contains(event.pointer)) {
+      _scrollBy(-event.delta.dy / _fingers.length);
+    } else if (event.pointer == _pointer) {
+      _moveTo(event.position);
+    }
   }
 
   void _moveTo(Offset finger) {
@@ -120,6 +138,7 @@ class _WalkDrawingTouchState extends ConsumerState<WalkDrawingTouch>
   }
 
   void _up(PointerUpEvent event) {
+    _lift(event);
     if (event.pointer != _pointer) return;
     _moveTo(event.position);
     final stops = widget.drawing.stopsIn(widget.scene);
@@ -128,9 +147,15 @@ class _WalkDrawingTouchState extends ConsumerState<WalkDrawingTouch>
   }
 
   void _cancel(PointerCancelEvent event) {
+    _lift(event);
     if (event.pointer != _pointer) return;
     _letGo();
     widget.onStop();
+  }
+
+  void _lift(PointerEvent event) {
+    _fingers.remove(event.pointer);
+    if (_fingers.isEmpty) _isScrolling = false;
   }
 
   void _letGo() {
@@ -144,14 +169,15 @@ class _WalkDrawingTouchState extends ConsumerState<WalkDrawingTouch>
     _lastTick = time;
     final step = _scrollStep();
     if (step == 0) return _ticker.stop();
-    final scroll = Scrollable.of(context).position;
-    scroll.jumpTo(
-      (scroll.pixels + step * passed.inMicroseconds / Duration.microsecondsPerSecond).clamp(
-        scroll.minScrollExtent,
-        scroll.maxScrollExtent,
-      ),
-    );
+    _scrollBy(step * passed.inMicroseconds / Duration.microsecondsPerSecond);
     _addPoint();
+  }
+
+  /// Down when positive, as far as the page goes.
+  void _scrollBy(double way) {
+    final scroll = Scrollable.maybeOf(context)?.position;
+    if (scroll == null) return;
+    scroll.jumpTo((scroll.pixels + way).clamp(scroll.minScrollExtent, scroll.maxScrollExtent));
   }
 
   /// How fast the page scrolls under the finger, in pixels a second: down when positive. 0 when the
