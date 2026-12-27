@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/app/wiring/app_navigation.dart';
 import 'package:music_player/app/wiring/source_code_link.dart';
+import 'package:music_player/features/settings/about_page.dart';
 import 'package:music_player/features/settings/open_source_sheet.dart';
 
 import '../../core/ui_test_kit.dart';
@@ -65,5 +66,41 @@ void main() {
   testWidgets('says so too when Android refuses', (tester) async {
     await tapOpenTheCode(tester, () async => throw PlatformException(code: 'ACTIVITY_NOT_FOUND'));
     expect(find.text(_notOpened), findsOneWidget);
+  });
+
+  testWidgets('"Privacy policy" in About opens its page, and says so when nothing can', (
+    tester,
+  ) async {
+    usePhoneWindow(tester);
+    final asked = <Uri>[];
+    var hasBrowser = true;
+    final rootKey = GlobalKey<NavigatorState>();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          privacyPolicyLinkOverride,
+          rootNavigatorKeyProvider.overrideWithValue(rootKey),
+          webPageOpenerProvider.overrideWithValue((page) async {
+            asked.add(page);
+            return hasBrowser;
+          }),
+        ],
+        child: themedApp(
+          Navigator(
+            key: rootKey,
+            onGenerateRoute: (_) => MaterialPageRoute<void>(builder: (_) => const AboutPage()),
+          ),
+        ),
+      ),
+    );
+    await tester.scrollUntilVisible(find.text('Privacy policy'), 300);
+    await tester.tap(find.text('Privacy policy'));
+    await tester.pumpAndSettle();
+    expect(asked, [Uri.parse('https://www.usesuzu.com/privacy')]);
+    expect(find.textContaining('No app could open'), findsNothing);
+    hasBrowser = false;
+    await tester.tap(find.text('Privacy policy'));
+    await tester.pumpAndSettle();
+    expect(find.text('No app could open www.usesuzu.com/privacy'), findsOneWidget);
   });
 }

@@ -1903,6 +1903,12 @@ class AppLocalizationsFr extends AppLocalizations {
   String get aboutSourceOpenCode => 'Ouvrir le code';
 
   @override
+  String get aboutPrivacyPolicy => 'Politique de confidentialité';
+
+  @override
+  String get aboutPrivacyPolicySubtitle => 'Ce que Suzu lit, garde et envoie';
+
+  @override
   String aboutSourceNotOpened(String address) {
     return 'Aucune appli n’a pu ouvrir $address';
   }

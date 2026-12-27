@@ -160,6 +160,7 @@ List<Override> appOverrides(StartupValues startup) => [
   ),
   settingsOpenEffectsProvider.overrideWithValue(showEffectsSheet),
   sourceCodeLinkOverride,
+  privacyPolicyLinkOverride,
   ...playerOverrides(),
   ...featureActionOverrides(),
   ...analysisOverrides(),

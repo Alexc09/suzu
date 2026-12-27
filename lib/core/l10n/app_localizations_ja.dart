@@ -1700,6 +1700,12 @@ class AppLocalizationsJa extends AppLocalizations {
   String get aboutSourceOpenCode => 'コードを開く';
 
   @override
+  String get aboutPrivacyPolicy => 'プライバシーポリシー';
+
+  @override
+  String get aboutPrivacyPolicySubtitle => 'Suzuが読み取り、保存し、送信するもの';
+
+  @override
   String aboutSourceNotOpened(String address) {
     return '$addressを開けるアプリがありません';
   }

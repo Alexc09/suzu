@@ -460,6 +460,8 @@
   "aboutSourceFactShareText": "修改后的版本必须以相同许可证保持开源。",
   "aboutSourceClose": "关闭",
   "aboutSourceOpenCode": "打开代码",
+  "aboutPrivacyPolicy": "隐私政策",
+  "aboutPrivacyPolicySubtitle": "Suzu 读取、保存和发送的内容",
   "aboutSourceNotOpened": "没有应用可以打开 {address}",
   "aboutWhatsNewHeader": "{version} 版新功能",
   "aboutWhatsNewSeeAll": "查看全部新功能",

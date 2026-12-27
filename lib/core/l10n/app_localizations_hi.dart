@@ -1885,6 +1885,12 @@ class AppLocalizationsHi extends AppLocalizations {
   String get aboutSourceOpenCode => 'कोड खोलें';
 
   @override
+  String get aboutPrivacyPolicy => 'गोपनीयता नीति';
+
+  @override
+  String get aboutPrivacyPolicySubtitle => 'Suzu क्या पढ़ता, रखता और भेजता है';
+
+  @override
   String aboutSourceNotOpened(String address) {
     return 'कोई ऐप $address नहीं खोल सका';
   }

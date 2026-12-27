@@ -78,3 +78,7 @@ final settingsRestoredProvider = Provider<void Function()>((ref) => () {});
 /// Opens the app's public code in the browser (the "Open the code" button of the open-source
 /// sheet), or says that no browser could. Null hides the button. lib/app fills it in.
 final openSourceCodeProvider = Provider<VoidCallback?>((ref) => null);
+
+/// Opens the privacy policy in the browser (the "Privacy policy" row of About), or says that no
+/// browser could. Null hides the row. lib/app fills it in.
+final openPrivacyPolicyProvider = Provider<VoidCallback?>((ref) => null);

@@ -460,6 +460,8 @@
   "aboutSourceFactShareText": "Изменённые версии должны оставаться открытыми под той же лицензией.",
   "aboutSourceClose": "Закрыть",
   "aboutSourceOpenCode": "Открыть код",
+  "aboutPrivacyPolicy": "Политика конфиденциальности",
+  "aboutPrivacyPolicySubtitle": "Что Suzu читает, хранит и отправляет",
   "aboutSourceNotOpened": "Ни одно приложение не смогло открыть {address}",
   "aboutWhatsNewHeader": "Что нового в {version}",
   "aboutWhatsNewSeeAll": "Все изменения",

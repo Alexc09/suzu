@@ -460,6 +460,8 @@
   "aboutSourceFactShareText": "Versi yang diubah harus tetap terbuka dengan lisensi yang sama.",
   "aboutSourceClose": "Tutup",
   "aboutSourceOpenCode": "Buka kode",
+  "aboutPrivacyPolicy": "Kebijakan privasi",
+  "aboutPrivacyPolicySubtitle": "Apa yang dibaca, disimpan, dan dikirim Suzu",
   "aboutSourceNotOpened": "Tidak ada aplikasi yang bisa membuka {address}",
   "aboutWhatsNewHeader": "Yang baru di {version}",
   "aboutWhatsNewSeeAll": "Lihat semua yang baru",

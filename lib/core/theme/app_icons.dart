@@ -185,6 +185,7 @@ abstract final class AppIcons {
     fontFamily: fontFamily,
   ); // playlist_add_check
   static const IconData playlistPlay = IconData(0xe05f, fontFamily: fontFamily); // playlist_play
+  static const IconData policy = IconData(0xea17, fontFamily: fontFamily); // policy
   static const IconData public = IconData(0xe80b, fontFamily: fontFamily); // public
   static const IconData pushPin = IconData(0xf10d, fontFamily: fontFamily); // push_pin
   static const IconData radioButtonChecked = IconData(

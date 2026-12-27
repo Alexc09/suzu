@@ -1708,6 +1708,12 @@ class AppLocalizationsKo extends AppLocalizations {
   String get aboutSourceOpenCode => '코드 열기';
 
   @override
+  String get aboutPrivacyPolicy => '개인정보 처리방침';
+
+  @override
+  String get aboutPrivacyPolicySubtitle => 'Suzu가 읽고, 저장하고, 보내는 것';
+
+  @override
   String aboutSourceNotOpened(String address) {
     return '$address을(를) 열 수 있는 앱이 없어요';
   }

@@ -460,6 +460,8 @@
   "aboutSourceFactShareText": "Versões alteradas precisam continuar abertas sob a mesma licença.",
   "aboutSourceClose": "Fechar",
   "aboutSourceOpenCode": "Abrir o código",
+  "aboutPrivacyPolicy": "Política de privacidade",
+  "aboutPrivacyPolicySubtitle": "O que o Suzu lê, guarda e envia",
   "aboutSourceNotOpened": "Nenhum app conseguiu abrir {address}",
   "aboutWhatsNewHeader": "Novidades da versão {version}",
   "aboutWhatsNewSeeAll": "Ver todas as novidades",

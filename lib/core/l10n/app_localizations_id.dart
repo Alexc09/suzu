@@ -1777,6 +1777,12 @@ class AppLocalizationsId extends AppLocalizations {
   String get aboutSourceOpenCode => 'Buka kode';
 
   @override
+  String get aboutPrivacyPolicy => 'Kebijakan privasi';
+
+  @override
+  String get aboutPrivacyPolicySubtitle => 'Apa yang dibaca, disimpan, dan dikirim Suzu';
+
+  @override
   String aboutSourceNotOpened(String address) {
     return 'Tidak ada aplikasi yang bisa membuka $address';
   }

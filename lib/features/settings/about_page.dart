@@ -38,6 +38,7 @@ class AboutPage extends ConsumerWidget {
     final version = ref.watch(appVersionProvider);
     final libraries = ref.watch(libraryCreditsProvider).value ?? const [];
     final newest = ref.watch(whatsNewProvider).value?.firstOrNull;
+    final openPrivacyPolicy = ref.watch(openPrivacyPolicyProvider);
     return PageScaffold(
       title: l10n.settingsAbout,
       body: PageListView(
@@ -172,6 +173,14 @@ class AboutPage extends ConsumerWidget {
                 trailing: Icon(AppIcons.chevronRight, color: colors.onSurfaceVariant),
                 onTap: () => showOpenSourceSheet(context),
               ),
+              if (openPrivacyPolicy != null)
+                OptionRow(
+                  icon: AppIcons.policy,
+                  title: l10n.aboutPrivacyPolicy,
+                  subtitle: l10n.aboutPrivacyPolicySubtitle,
+                  trailing: Icon(AppIcons.openInNew, color: colors.onSurfaceVariant),
+                  onTap: openPrivacyPolicy,
+                ),
             ],
           ),
           const EssentiaCredit(),

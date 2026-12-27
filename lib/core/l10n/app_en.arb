@@ -637,6 +637,8 @@
   "aboutSourceFactShareText": "Changed versions must stay open under the same licence.",
   "aboutSourceClose": "Close",
   "aboutSourceOpenCode": "Open the code",
+  "aboutPrivacyPolicy": "Privacy policy",
+  "aboutPrivacyPolicySubtitle": "What Suzu reads, keeps and sends",
   "aboutSourceNotOpened": "No app could open {address}",
   "@aboutSourceNotOpened": {"description": "Message after Open the code when the phone has no browser.", "placeholders": {"address": {"type": "String", "example": "github.com/Alexc09/suzu"}}},
   "aboutWhatsNewHeader": "What’s new in {version}",

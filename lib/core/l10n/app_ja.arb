@@ -460,6 +460,8 @@
   "aboutSourceFactShareText": "改変版も同じライセンスで公開し続ける必要があります。",
   "aboutSourceClose": "閉じる",
   "aboutSourceOpenCode": "コードを開く",
+  "aboutPrivacyPolicy": "プライバシーポリシー",
+  "aboutPrivacyPolicySubtitle": "Suzuが読み取り、保存し、送信するもの",
   "aboutSourceNotOpened": "{address}を開けるアプリがありません",
   "aboutWhatsNewHeader": "{version}の新機能",
   "aboutWhatsNewSeeAll": "すべての新機能を見る",

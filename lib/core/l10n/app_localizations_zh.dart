@@ -1711,6 +1711,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get aboutSourceOpenCode => '打开代码';
 
   @override
+  String get aboutPrivacyPolicy => '隐私政策';
+
+  @override
+  String get aboutPrivacyPolicySubtitle => 'Suzu 读取、保存和发送的内容';
+
+  @override
   String aboutSourceNotOpened(String address) {
     return '没有应用可以打开 $address';
   }

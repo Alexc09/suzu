@@ -460,6 +460,8 @@
   "aboutSourceFactShareText": "बदले हुए वर्शन भी उसी लाइसेंस के तहत खुले रहने चाहिए।",
   "aboutSourceClose": "बंद करें",
   "aboutSourceOpenCode": "कोड खोलें",
+  "aboutPrivacyPolicy": "गोपनीयता नीति",
+  "aboutPrivacyPolicySubtitle": "Suzu क्या पढ़ता, रखता और भेजता है",
   "aboutSourceNotOpened": "कोई ऐप {address} नहीं खोल सका",
   "aboutWhatsNewHeader": "{version} में नया क्या है",
   "aboutWhatsNewSeeAll": "सब नया देखें",

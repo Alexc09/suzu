@@ -460,6 +460,8 @@
   "aboutSourceFactShareText": "수정한 버전도 같은 라이선스로 공개해야 해요.",
   "aboutSourceClose": "닫기",
   "aboutSourceOpenCode": "코드 열기",
+  "aboutPrivacyPolicy": "개인정보 처리방침",
+  "aboutPrivacyPolicySubtitle": "Suzu가 읽고, 저장하고, 보내는 것",
   "aboutSourceNotOpened": "{address}을(를) 열 수 있는 앱이 없어요",
   "aboutWhatsNewHeader": "{version}의 새로운 기능",
   "aboutWhatsNewSeeAll": "새로운 기능 모두 보기",

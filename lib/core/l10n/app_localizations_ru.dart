@@ -1967,6 +1967,12 @@ class AppLocalizationsRu extends AppLocalizations {
   String get aboutSourceOpenCode => 'Открыть код';
 
   @override
+  String get aboutPrivacyPolicy => 'Политика конфиденциальности';
+
+  @override
+  String get aboutPrivacyPolicySubtitle => 'Что Suzu читает, хранит и отправляет';
+
+  @override
   String aboutSourceNotOpened(String address) {
     return 'Ни одно приложение не смогло открыть $address';
   }

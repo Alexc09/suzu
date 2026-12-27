@@ -1880,6 +1880,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get aboutSourceOpenCode => 'Open the code';
 
   @override
+  String get aboutPrivacyPolicy => 'Privacy policy';
+
+  @override
+  String get aboutPrivacyPolicySubtitle => 'What Suzu reads, keeps and sends';
+
+  @override
   String aboutSourceNotOpened(String address) {
     return 'No app could open $address';
   }

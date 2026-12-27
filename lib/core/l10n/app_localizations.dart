@@ -2874,6 +2874,18 @@ abstract class AppLocalizations {
   /// **'Open the code'**
   String get aboutSourceOpenCode;
 
+  /// No description provided for @aboutPrivacyPolicy.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy policy'**
+  String get aboutPrivacyPolicy;
+
+  /// No description provided for @aboutPrivacyPolicySubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What Suzu reads, keeps and sends'**
+  String get aboutPrivacyPolicySubtitle;
+
   /// Message after Open the code when the phone has no browser.
   ///
   /// In en, this message translates to:

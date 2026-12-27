@@ -1897,6 +1897,12 @@ class AppLocalizationsDe extends AppLocalizations {
   String get aboutSourceOpenCode => 'Code öffnen';
 
   @override
+  String get aboutPrivacyPolicy => 'Datenschutz';
+
+  @override
+  String get aboutPrivacyPolicySubtitle => 'Was Suzu liest, speichert und sendet';
+
+  @override
   String aboutSourceNotOpened(String address) {
     return 'Keine App konnte $address öffnen';
   }
