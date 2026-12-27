@@ -37,8 +37,9 @@ void main() {
   }
 
   /// Reading the lyrics again takes several file reads, one or more rounds each.
+  /// Waits for real work (files, database), which takes longer on a busy computer.
   Future<void> settleUntil(WidgetTester tester, bool Function() isDone) async {
-    for (var i = 0; i < 20 && !isDone(); i++) {
+    for (var i = 0; i < 100 && !isDone(); i++) {
       await settle(tester, rounds: 3);
     }
     await settle(tester, rounds: 3);
@@ -86,14 +87,17 @@ void main() {
         ),
       ),
     );
+    final l10n = lookupAppLocalizations(locale);
     await tester.tap(find.text('Open'));
-    await settle(tester);
+    await settleUntil(
+      tester,
+      () => isShown(found == null ? 'First made-up line' : l10n.lyricsFindOnline),
+    );
     if (found == null) return;
     fakes.http.answer(200, found);
-    final l10n = lookupAppLocalizations(locale);
     await tester.ensureVisible(find.text(l10n.lyricsFindOnline));
     await tester.tap(find.text(l10n.lyricsFindOnline));
-    await settle(tester, rounds: 20);
+    await settleUntil(tester, () => isShown(l10n.lyricsWrong));
   }
 
   Future<void> finish(WidgetTester tester) async {
@@ -147,7 +151,7 @@ void main() {
     await settle(tester);
     expect(find.byType(NowPlayingPage), findsNothing);
     await tester.tap(find.text('Undo'));
-    await settle(tester);
+    await settleUntil(tester, () => !isShown('Undo'));
     await tester.tap(find.text('Open'));
     await settleUntil(tester, () => isShown('First made-up line'));
     expect(find.text('First made-up line'), findsOneWidget);
@@ -158,10 +162,11 @@ void main() {
     await open(tester, found: lrclibAnswer(synced: madeUpLrc));
     Directory('${fakes.folder.path}/${ids[0]}.json.tmp').createSync(); // Writing fails.
     await tester.tap(button);
-    await settle(tester);
+    final saveFailed = lookupAppLocalizations(const Locale('en')).saveFailed;
+    await settleUntil(tester, () => isShown(saveFailed));
     expect(find.text('First made-up line'), findsOneWidget);
     expect(find.text('Lyrics removed'), findsNothing);
-    expect(find.text(lookupAppLocalizations(const Locale('en')).saveFailed), findsOneWidget);
+    expect(find.text(saveFailed), findsOneWidget);
     await finish(tester);
   });
 
