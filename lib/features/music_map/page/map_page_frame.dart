@@ -24,7 +24,7 @@ class MapPageFrame extends ConsumerWidget {
   const MapPageFrame({
     super.key,
     required this.body,
-    this.button,
+    required this.buttons,
     this.showsMapWithoutSongs = false,
   });
 
@@ -32,7 +32,7 @@ class MapPageFrame extends ConsumerWidget {
   final Widget Function(MusicMap map) body;
 
   /// At the end of the title bar while there is a map, also one on which no song will have a place.
-  final TopButton? button;
+  final List<TopButton> Function(MusicMap map) buttons;
 
   /// Whether [body] also shows a map on which no song has a place, instead of "nothing yet".
   final bool showsMapWithoutSongs;
@@ -46,11 +46,11 @@ class MapPageFrame extends ConsumerWidget {
       AsyncValue(value: final map?) when map.onMapCount == 0 && !showsMapWithoutSongs =>
         _hasNoneToCome(map)
             // Its words point to "Show as a list".
-            ? _page(l10n, const _NoSongsForMap(), button: button)
+            ? _page(l10n, const _NoSongsForMap(), buttons: buttons(map))
             : _page(l10n, const _NothingYet()),
       AsyncValue(value: final map?) => PageScaffold(
         title: l10n.mapTitle,
-        actions: _actions(button),
+        actions: _actions(buttons(map)),
         body: body(map),
       ),
       // While it loads again, the old error would look as if "Try again" did nothing.
@@ -63,15 +63,16 @@ class MapPageFrame extends ConsumerWidget {
   static bool _hasNoneToCome(MusicMap map) =>
       map.notYetSongIds.isEmpty && (map.mixSongIds.isNotEmpty || map.failedSongIds.isNotEmpty);
 
-  static List<Widget> _actions(TopButton? button) => [
-    if (button != null) GlassTopButtons(buttons: [button]),
+  static List<Widget> _actions(List<TopButton> buttons) => [
+    if (buttons.isNotEmpty) GlassTopButtons(buttons: buttons),
   ];
 
-  static Widget _page(AppLocalizations l10n, Widget body, {TopButton? button}) => PageScaffold(
-    title: l10n.mapTitle,
-    actions: _actions(button),
-    body: PageStillContent(child: body),
-  );
+  static Widget _page(AppLocalizations l10n, Widget body, {List<TopButton> buttons = const []}) =>
+      PageScaffold(
+        title: l10n.mapTitle,
+        actions: _actions(buttons),
+        body: PageStillContent(child: body),
+      );
 }
 
 /// A state without a map. It scrolls when the room is too low, and ends above the shell's bars.

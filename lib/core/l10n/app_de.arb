@@ -2529,6 +2529,7 @@
   "mapTapHint": "Tippe auf ein Viertel, um es zu besuchen",
   "mapWalkButton": "Von Viertel zu Viertel spazieren",
   "mapDrawHint": "Zeichne von einem Viertel zum nächsten. Du kannst auch zu einem zurückgehen.",
+  "mapDrawScrollHint": "Zeichne von einem Viertel zum nächsten. Scrolle mit zwei Fingern.",
   "mapDrawChooseFromList": "Aus einer Liste wählen",
   "mapDrawTooFewStops": "Geh durch mindestens zwei Viertel",
   "mapWalkIntro": "Tippe die Viertel in der Reihenfolge an, in der du sie besuchen willst. Du kannst später zu einem zurück.",

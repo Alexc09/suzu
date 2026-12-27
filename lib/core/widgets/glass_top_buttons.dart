@@ -7,13 +7,16 @@ import '../theme/app_theme.dart';
 /// One button of a [GlassTopButtons].
 @immutable
 class TopButton {
-  const TopButton({required this.icon, required this.tooltip, required this.onPressed});
+  const TopButton({required this.icon, required this.tooltip, required this.onPressed, this.isOn});
 
   final IconData icon;
   final String tooltip;
 
   /// Gets the button's own context, so a menu can grow out of it.
   final ValueChanged<BuildContext> onPressed;
+
+  /// For a button that turns something on and off: whether it is on. Null for all others.
+  final bool? isOn;
 }
 
 /// The glass buttons of a top bar: a 44 circle for one, a 44 high capsule around several. They
@@ -40,6 +43,7 @@ class _GlassTopButtonsState extends State<GlassTopButtons> {
   int? _pressed;
 
   static const double _pressedOpacity = 0.1;
+  static const double _onOpacity = 0.16;
 
   GlobalKey _box(int index) => _boxes[index] ??= GlobalKey();
 
@@ -70,11 +74,16 @@ class _GlassTopButtonsState extends State<GlassTopButtons> {
                       height: GlassTopButtons.size,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        color: colors.onSurface.withValues(
-                          alpha: _pressed == index ? _pressedOpacity : 0,
-                        ),
+                        color: _pressed == index
+                            ? colors.onSurface.withValues(alpha: _pressedOpacity)
+                            : colors.primary.withValues(
+                                alpha: button.isOn ?? false ? _onOpacity : 0,
+                              ),
                       ),
-                      child: Icon(button.icon, color: colors.onSurface),
+                      child: Icon(
+                        button.icon,
+                        color: button.isOn ?? false ? colors.primary : colors.onSurface,
+                      ),
                     ),
                 ],
               ),
@@ -105,6 +114,7 @@ class _GlassTopButtonsState extends State<GlassTopButtons> {
     child: Semantics(
       button: true,
       label: button.tooltip,
+      toggled: button.isOn,
       // No ink: what is painted over the glass from outside would show up in its own blur.
       child: InkResponse(
         onTap: () => button.onPressed(_box(index).currentContext!),

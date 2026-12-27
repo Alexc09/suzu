@@ -294,7 +294,7 @@ void main() {
         onShowList: () => taps.add('list'),
       );
       await tester.tap(find.byTooltip(_l10n.mapShowAsList));
-      await tester.tap(find.text(_l10n.mapWalkButton));
+      await tester.tap(find.byTooltip(_l10n.mapWalkButton));
       await tester.pump();
       await tester.tap(find.text(_l10n.mapDrawChooseFromList));
       expect(taps, ['list', 'walk']);
@@ -328,11 +328,11 @@ void main() {
         [
           _l10n.back,
           _l10n.mapTitle,
+          _l10n.mapWalkButton,
           '${_l10n.mapSoFar(599, 1022)} ${_l10n.mapOthersJoin}',
           _l10n.mapTownLabel(_l10n.mapSongs(599)),
           ...kinds.map(button),
           _l10n.mapTapHint,
-          _l10n.mapWalkButton,
         ],
       );
       for (final kind in kinds) {
@@ -396,11 +396,7 @@ void main() {
           tester.getRect(find.byType(TownView)).bottom,
           lessThanOrEqualTo(size.height - _shellBars),
         );
-        final label = tester.renderObject<RenderParagraph>(find.text(_l10n.mapWalkButton));
-        expect(label.didExceedMaxLines, isFalse);
-        await tester.ensureVisible(find.text(_l10n.mapWalkButton));
-        await tester.pump(const Duration(seconds: 1));
-        await tester.tap(find.text(_l10n.mapWalkButton));
+        await tester.tap(find.byTooltip(_l10n.mapWalkButton));
         await tester.pump();
         expect(find.byType(WalkDrawingTouch), findsOneWidget);
       });

@@ -2529,6 +2529,7 @@
   "mapTapHint": "Toca un barrio para visitarlo",
   "mapWalkButton": "Pasear entre barrios",
   "mapDrawHint": "Dibuja de un barrio al siguiente. Puedes volver a uno.",
+  "mapDrawScrollHint": "Dibuja de un barrio al siguiente. Desplázate con dos dedos.",
   "mapDrawChooseFromList": "Elegir de una lista",
   "mapDrawTooFewStops": "Pasa por al menos dos barrios",
   "mapWalkIntro": "Toca los barrios en el orden en que quieras visitarlos. Puedes volver a uno más adelante.",

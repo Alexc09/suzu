@@ -11692,6 +11692,10 @@ class AppLocalizationsRu extends AppLocalizations {
   String get mapDrawHint => 'Проведите линию от района к району. В один можно вернуться.';
 
   @override
+  String get mapDrawScrollHint =>
+      'Проведите линию от района к району. Прокручивайте двумя пальцами.';
+
+  @override
   String get mapDrawChooseFromList => 'Выбрать из списка';
 
   @override

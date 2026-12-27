@@ -11174,6 +11174,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mapDrawHint => 'Draw from one neighbourhood to the next. You can go back to one.';
 
   @override
+  String get mapDrawScrollHint =>
+      'Draw from one neighbourhood to the next. Scroll with two fingers.';
+
+  @override
   String get mapDrawChooseFromList => 'Choose from a list';
 
   @override

@@ -10571,6 +10571,10 @@ class AppLocalizationsId extends AppLocalizations {
       'Gambar dari satu kawasan ke kawasan berikutnya. Kamu bisa kembali ke salah satunya.';
 
   @override
+  String get mapDrawScrollHint =>
+      'Gambar dari satu kawasan ke kawasan berikutnya. Gulir dengan dua jari.';
+
+  @override
   String get mapDrawChooseFromList => 'Pilih dari daftar';
 
   @override

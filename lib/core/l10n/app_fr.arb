@@ -2529,6 +2529,7 @@
   "mapTapHint": "Touchez un quartier pour le visiter",
   "mapWalkButton": "Se balader entre les quartiers",
   "mapDrawHint": "Tracez d’un quartier au suivant. Vous pouvez revenir sur un quartier.",
+  "mapDrawScrollHint": "Tracez d’un quartier au suivant. Faites défiler avec deux doigts.",
   "mapDrawChooseFromList": "Choisir dans une liste",
   "mapDrawTooFewStops": "Passez par au moins deux quartiers",
   "mapWalkIntro": "Touchez les quartiers dans l’ordre de visite. Vous pouvez revenir sur un quartier.",

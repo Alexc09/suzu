@@ -25,7 +25,7 @@ class MapNewsFoot extends ConsumerStatefulWidget {
   /// As in `MusicMap.newParts`.
   final List<MapKind> newParts;
 
-  /// False while a neighbourhood is open.
+  /// False while a neighbourhood is open or a walk is drawn.
   final bool isInTown;
 
   /// The bar then hangs at the top of a column.

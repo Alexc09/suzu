@@ -10177,6 +10177,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get mapDrawHint => '동네에서 다음 동네로 선을 그으세요. 지나간 동네로 다시 갈 수 있어요.';
 
   @override
+  String get mapDrawScrollHint => '동네에서 다음 동네로 선을 그으세요. 두 손가락으로 스크롤하세요.';
+
+  @override
   String get mapDrawChooseFromList => '목록에서 선택';
 
   @override

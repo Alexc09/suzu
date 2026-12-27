@@ -419,7 +419,7 @@ void main() {
 
   /// Classical, Pop, then Classical again, with the sheet.
   Future<void> makeWalk(WidgetTester tester) async {
-    await tester.tap(find.text(_l10n.mapWalkButton).hitTestable());
+    await tester.tap(find.byTooltip(_l10n.mapWalkButton).hitTestable());
     await tester.pump(const Duration(seconds: 1));
     await tester.tap(find.text(_l10n.mapDrawChooseFromList).hitTestable());
     await settle(tester);
@@ -437,7 +437,7 @@ void main() {
     await makeWalk(tester);
     expect(shownWalk(tester)!.listKey, 'Classical|Pop|Classical');
     expect(shownWalk(tester)!.songIds, walkSongs());
-    expect(find.text(_l10n.mapWalkButton).hitTestable(), findsNothing);
+    expect(find.text(_l10n.mapTapHint).hitTestable(), findsNothing);
 
     await tester.tap(find.text(_l10n.play).hitTestable());
     await settle(tester);

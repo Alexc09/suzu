@@ -2529,6 +2529,7 @@
   "mapTapHint": "街区をタップして訪れる",
   "mapWalkButton": "街区をさんぽする",
   "mapDrawHint": "街区から次の街区へ線を描いてください。同じ街区に戻ることもできます。",
+  "mapDrawScrollHint": "街区から次の街区へ線を描いてください。2本の指でスクロールできます。",
   "mapDrawChooseFromList": "一覧から選ぶ",
   "mapDrawTooFewStops": "2つ以上の街区を通ってください",
   "mapWalkIntro": "訪れたい順に街区をタップしてください。後で同じ街区に戻ることもできます。",

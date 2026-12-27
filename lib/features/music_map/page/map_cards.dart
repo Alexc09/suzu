@@ -84,34 +84,15 @@ const _barRadius = 20.0;
 const _barMinHeight = 64.0;
 const _barGap = 8.0;
 const _barButtonGap = 10.0;
-const _barButtonLines = 2;
 
-/// The glass bar under the town: what a tap does, and the button for a walk.
+/// The glass bar under the town: what a tap does.
 class MapTownBar extends StatelessWidget {
-  const MapTownBar({super.key, required this.onWalk});
-
-  /// Null hides "Walk between neighbourhoods".
-  final VoidCallback? onWalk;
+  const MapTownBar({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    return MapBarPane(
-      children: [
-        MapBarHint(icon: AppIcons.touchApp, text: l10n.mapTapHint),
-        if (onWalk != null) ...[
-          const SizedBox(height: _barButtonGap),
-          PillButton(
-            label: l10n.mapWalkButton,
-            icon: AppIcons.directionsWalk,
-            style: PillButtonStyle.tonal,
-            maxLines: _barButtonLines,
-            onPressed: onWalk,
-          ),
-        ],
-      ],
-    );
-  }
+  Widget build(BuildContext context) => MapBarPane(
+    children: [MapBarHint(icon: AppIcons.touchApp, text: AppLocalizations.of(context).mapTapHint)],
+  );
 }
 
 /// The glass of a bar under the whole town, with its parts under each other.
