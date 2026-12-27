@@ -128,7 +128,8 @@ void main() {
       expect(find.text('First made-up line'), findsNothing);
       expect(button, findsNothing);
       expect(find.text('No lyrics for this song'), findsOneWidget);
-      expect(find.text('Search again'), findsOneWidget);
+      expect(find.text('Find lyrics online'), findsOneWidget);
+      expect(find.text('LRCLIB has no lyrics for this song'), findsNothing);
       expect(find.text('Lyrics removed'), findsOneWidget);
       await tester.tap(find.text('Undo'));
       await settleUntil(tester, () => isShown('First made-up line'));

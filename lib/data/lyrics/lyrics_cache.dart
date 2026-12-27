@@ -139,8 +139,9 @@ class LyricsCache {
   Future<List<RefusedLyrics>> refusedOf(int songId) async =>
       _refusedIn(await _readEntry(await _file(songId)));
 
-  /// Takes the found lyrics of [track] away and remembers that they are wrong, in one write. Returns
-  /// how to take that back, or null when there are none.
+  /// Takes the found lyrics of [track] away and remembers that they are wrong, in one write. The song
+  /// then counts as not searched yet, as LRCLIB may have others. Returns how to take that back, or
+  /// null when there are none.
   Future<Future<void> Function()?> refuse(LyricsTrack track) async {
     final songId = track.songId;
     final onPhone = await _readEntry(await _file(songId));
@@ -155,7 +156,10 @@ class LyricsCache {
       text: entry['text']! as String,
     );
     final refused = [..._refusedIn(onPhone).where((other) => other != refusal), refusal];
-    await _writeNotFound(track, refused.skip(max(0, refused.length - maxRefusedPerSong)).toList());
+    await _writeOnlyRefused(
+      songId,
+      refused.skip(max(0, refused.length - maxRefusedPerSong)).toList(),
+    );
     return () async {
       final others = (await refusedOf(songId)).where((other) => other != refusal).toList();
       await _writeFound(songId, entry, others);
@@ -165,12 +169,14 @@ class LyricsCache {
   /// Forgets what was found for the song. Refused lyrics stay refused.
   Future<void> remove(int songId) async {
     final refused = await refusedOf(songId);
-    if (refused.isNotEmpty) {
-      await _write(songId, {'format': formatVersion}, refused);
-    } else {
-      final file = await _file(songId);
-      if (await file.exists()) await file.delete();
-    }
+    if (refused.isNotEmpty) return _writeOnlyRefused(songId, refused);
+    final file = await _file(songId);
+    if (await file.exists()) await file.delete();
+    _index(songId, null);
+  }
+
+  Future<void> _writeOnlyRefused(int songId, List<RefusedLyrics> refused) async {
+    await _write(songId, {'format': formatVersion}, refused);
     _index(songId, null);
   }
 

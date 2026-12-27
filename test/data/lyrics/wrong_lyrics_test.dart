@@ -100,14 +100,15 @@ void main() {
 
   File file() => File('${folder.path}/5.json');
 
-  test('refused lyrics are gone, also for Search, and the song counts as not found', () async {
+  test('refused lyrics are gone, also for Search, and the song counts as not searched', () async {
     final repo = await repository();
     var ticks = 0;
     repo.savedChanges.listen((_) => ticks++);
     final undo = await findAndRefuse(record(11, 'Wrong words'));
     expect(ticks, 2);
     expect(await repo.lyricsFor(track), isNull);
-    expect(await repo.savedOnlineResult(track), const OnlineLyricsNotFound());
+    // LRCLIB may well have others.
+    expect(await repo.savedOnlineResult(track), isNull);
     expect(await repo.storedLinesOf([track]), isEmpty);
 
     await undo();
