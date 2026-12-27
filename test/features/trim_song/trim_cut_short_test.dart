@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/app/trim/song_trim_steps.dart';
 import 'package:music_player/data/analysis/analysis_running.dart';
 import 'package:music_player/data/database/app_database.dart';
+import 'package:music_player/data/lyrics/lyrics_providers.dart';
 import 'package:music_player/data/providers.dart';
 import 'package:music_player/data/repositories/library_repository.dart';
 import 'package:music_player/data/settings/settings_providers.dart';
@@ -19,7 +20,9 @@ import 'package:music_player/features/trim_song/trim_view_model.dart';
 import 'package:music_player/platform/fake_library_service.dart';
 import 'package:music_player/platform/fake_player_service.dart';
 import 'package:music_player/platform/fake_song_rescue_service.dart';
+import 'package:music_player/platform/fake_song_lyrics_service.dart';
 import 'package:music_player/platform/fake_sound_service.dart';
+import 'package:music_player/platform/song_lyrics_service.dart';
 import 'package:music_player/platform/fake_trim_service.dart';
 import 'package:music_player/platform/models.dart';
 import 'package:music_player/platform/providers.dart';
@@ -67,6 +70,7 @@ void main() {
   late List<int> ids;
   late FakeSongRescueService rescue;
   late _Job job;
+  late FakeSongLyricsService lyrics;
 
   final whole = scannedSong(1);
 
@@ -88,6 +92,7 @@ void main() {
     settings = InMemorySettingsStore();
     rescue = FakeSongRescueService();
     job = _Job();
+    lyrics = FakeSongLyricsService();
     ids = await seedSongs(db, [whole, scannedSong(2)]);
     for (final id in ids) {
       await seedAnalysis(db, id, embedding: Float32List(8), bpm: 120, loudnessLufs: -9);
@@ -111,6 +116,7 @@ void main() {
         playerServiceProvider.overrideWithValue(FakePlayerService()),
         soundServiceProvider.overrideWithValue(FakeSoundService()),
         analysisControlsProvider.overrideWithValue(job),
+        lyricsFilesServiceProvider.overrideWithValue(lyrics),
         if (trims != null) trimServiceProvider.overrideWithValue(trims),
         if (isEndedAfterCut)
           trimSongSeamsProvider.overrideWithValue(
@@ -179,7 +185,9 @@ void main() {
     () async {
       await setTempoVersion();
       await trim(isEndedAfterCut: true);
-      expect(notes(), {whole.path: 150000});
+      expect(notes(), {
+        whole.path: {'lengthMs': 150000, 'cutStartMs': 50000},
+      });
       await scan([cut(), scannedSong(2)]);
       expect(await songOne(), trimmed);
       final (told, isSoundSame) = job.told.single;
@@ -189,6 +197,20 @@ void main() {
       expect((await db.analysisQueries.analysisFor(ids[1]))?.loudnessLufs, -9);
     },
   );
+
+  test('its timed lyrics are moved once, and not at all once another song is there', () async {
+    lyrics.lyricsByMediaStoreId[1] = const SongLyricsFiles(lrcFileText: '[01:00.00]Harbour lights');
+    Future<List<int>> shifts() async => [
+      for (final row in await db.select(db.songLyricShifts).get()) row.shiftMs,
+    ];
+    await trim(isEndedAfterCut: true);
+    await scan([cut(), scannedSong(2)]);
+    expect(await shifts(), [50000]);
+    await scan([cut(), scannedSong(2)]);
+    expect(await shifts(), [50000]);
+    await scan([whole, scannedSong(2)]); // The uncut file is put back by hand.
+    expect(await shifts(), isEmpty);
+  });
 
   test('also when Android gave the file a new id meanwhile', () async {
     await trim(isEndedAfterCut: true);
@@ -234,7 +256,7 @@ void main() {
       await db.songQueries.updateSongRows({ids[0]: SongsCompanion(durationMs: Value(rowMs))});
       await trim(lengthMs: 0, decodedMs: 200000, isEndedAfterCut: true);
       expect(notes(), {
-        whole.path: {'lengthMs': 150000, 'isLengthGuessed': true},
+        whole.path: {'lengthMs': 150000, 'isLengthGuessed': true, 'cutStartMs': 50000},
       });
       final files = [cut(), scannedSong(2)];
       await scan(files);
@@ -291,7 +313,8 @@ void main() {
     // The row still has the old length, the file the new one.
     await trim(lengthMs: 150000, seconds: 10, problem: TrimProblem.writeFailed);
     await trim(id: 2, isEndedAfterCut: true);
-    expect(notes(), {whole.path: 150000, scannedSong(2).path: 150000});
+    const note = {'lengthMs': 150000, 'cutStartMs': 50000};
+    expect(notes(), {whole.path: note, scannedSong(2).path: note});
     await scan([cut(), scannedSong(2, durationMs: 150000, sizeBytes: 3000000)]);
     expect(await songOne(), trimmed);
     expect((await db.analysisQueries.analysisFor(ids[1]))?.loudnessLufs, isNull);
@@ -301,7 +324,9 @@ void main() {
   test('of two trims in a row the last one counts', () async {
     await trim();
     await trim(lengthMs: 150000, seconds: 30, isEndedAfterCut: true);
-    expect(notes(), {whole.path: 120000});
+    expect(notes(), {
+      whole.path: {'lengthMs': 120000, 'cutStartMs': 30000},
+    });
     await scan([cut(durationMs: 120040), scannedSong(2)]);
     expect(await songOne(), ('Pop---K-pop', 0, null, 120040));
   });

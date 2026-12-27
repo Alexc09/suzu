@@ -61,6 +61,7 @@ class LyricLine {
       translation = null,
       isGap = true;
 
+  /// Below 0 for a line that a cut of the song's start goes through (`lyricsAfterCut`).
   final int startMs;
 
   /// When the line stops: the next line's start. Null only for the last line when nothing says

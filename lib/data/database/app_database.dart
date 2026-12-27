@@ -38,6 +38,7 @@ part 'app_database.g.dart';
     SongChordPicks,
     SongProgressionResults,
     OwnProgressions,
+    SongLyricShifts,
   ],
   daos: [
     SongQueries,

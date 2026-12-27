@@ -1147,7 +1147,8 @@ cutters), `K/songwrite/` (`SafeSongWrite.kt`, `SongFileType.kt`), `K/bridge/Trim
 `trimSong` in `tuning.json`.
 
 Trim song cuts the start or the end off a song and writes the shorter song over the file. The song keeps its file name,
-its extension and its place in the library. No copy of the old song is kept after a trim.
+its extension and its place in the library. No copy of the old song is kept after a trim. Timed lyrics in the song's
+tags or `.lrc` file are not changed; after a cut at the start the app shows them that much sooner.
 
 ### Which files can be cut
 

@@ -339,6 +339,7 @@ class TrimSongViewModel extends Notifier<TrimSongState> {
         final earlier = await unfinished.note(song.path, (
           lengthMs: selection.keptMs,
           isLengthGuessed: isGuessed,
+          cutStartMs: selection.startMs,
         ));
         final outcome = await _cut(song, selection, seams);
         if (outcome.isSaved) {
@@ -355,7 +356,15 @@ class TrimSongViewModel extends Notifier<TrimSongState> {
           await unfinished.note(song.path, earlier);
         } else if (outcome.isReadByAndroid) {
           await unfinished.note(song.path, null);
-        } // Else the row still has the old file's size, and the next scan needs the note.
+        } else {
+          // The row still has the old file's size, and the next scan needs the note. The lyrics are
+          // moved already.
+          await unfinished.note(song.path, (
+            lengthMs: selection.keptMs,
+            isLengthGuessed: isGuessed,
+            cutStartMs: 0,
+          ));
+        }
         return outcome;
       });
       return TrimSaveResult(

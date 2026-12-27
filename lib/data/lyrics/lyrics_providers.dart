@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../platform/song_lyrics_service.dart';
 import '../providers.dart';
 import 'lrclib_client.dart';
+import 'lyric_shifts.dart';
 import 'lyrics_cache.dart';
 import 'lyrics_config.dart';
 import 'lyrics_http.dart';
@@ -69,6 +70,10 @@ final lrclibClientProvider = FutureProvider<LrclibClient>((ref) async {
   );
 });
 
+final lyricShiftsProvider = Provider<LyricShifts>(
+  (ref) => LyricShifts(ref.watch(databaseProvider), ref.watch(lyricsFilesServiceProvider)),
+);
+
 final lyricsRepositoryProvider = FutureProvider<LyricsRepository>((ref) async {
   final config = await ref.watch(lyricsConfigProvider.future);
   final settingsStore = ref.watch(lyricsSettingsStoreProvider);
@@ -78,6 +83,7 @@ final lyricsRepositoryProvider = FutureProvider<LyricsRepository>((ref) async {
     lrclib: await ref.watch(lrclibClientProvider.future),
     // Read from the saved settings each time, so a switch turned off a moment ago is obeyed.
     isOnlineLookupOn: () async => (await settingsStore.read()).isOnlineLookupOn,
+    shifts: ref.watch(lyricShiftsProvider),
     gaps: config.gaps,
   );
 });

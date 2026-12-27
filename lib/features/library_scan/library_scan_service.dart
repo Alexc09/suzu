@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart' show debugPrint;
+import 'package:music_player/data/database/app_database.dart' show Song;
 import 'package:music_player/data/repositories/library_repository.dart';
 import 'package:music_player/data/settings/unfinished_trims_store.dart';
 import 'package:music_player/platform/library_service.dart';
@@ -38,6 +39,7 @@ class LibraryScanService {
     this._places,
     this._findBrokenSongs,
     this._unfinishedTrims,
+    this._startWasCut,
   );
 
   final LibraryService _library;
@@ -46,6 +48,9 @@ class LibraryScanService {
   final MusicPlaces _places;
   final Future<List<BrokenSong>> Function() _findBrokenSongs;
   final UnfinishedTrimsStore _unfinishedTrims;
+
+  /// Moves the song's lyrics (`LyricShifts.startWasCut`).
+  final Future<void> Function(Song song, int cutMs) _startWasCut;
 
   Future<LibraryScanOutcome> scanPickedFolders({
     void Function(LibraryScanPhase phase)? onPhase,
@@ -73,6 +78,10 @@ class LibraryScanService {
         cutOffPaths: await _cutOffPaths(),
         unfinishedTrims: await _unfinishedTrims.read(),
       );
+      final cutStartMsById = report.cutStartMsById;
+      for (final song in await _repository.songsByIds(cutStartMsById.keys)) {
+        await _startWasCut(song, cutStartMsById[song.id]!);
+      }
       for (final path in report.settledTrimPaths) {
         await _unfinishedTrims.note(path, null);
       }

@@ -23,6 +23,7 @@ class LibrarySyncReport {
     this.haveMediaStoreIdsMoved = false,
     this.changedCoverMediaStoreIds = const {},
     this.settledTrimPaths = const [],
+    this.cutStartMsById = const {},
     this.songIdsWithNewFacts = const {},
   });
 
@@ -43,6 +44,9 @@ class LibrarySyncReport {
 
   /// See [LibrarySyncPlan.settledTrimPaths].
   final List<String> settledTrimPaths;
+
+  /// See [LibrarySyncPlan.cutStartMsById].
+  final Map<int, int> cutStartMsById;
 
   /// See [LibrarySyncPlan.songIdsWithNewFacts].
   final Set<int> songIdsWithNewFacts;
@@ -146,6 +150,7 @@ class LibraryRepository {
       haveMediaStoreIdsMoved: plan.haveMediaStoreIdsMoved,
       changedCoverMediaStoreIds: plan.changedCoverMediaStoreIds,
       settledTrimPaths: plan.settledTrimPaths,
+      cutStartMsById: plan.cutStartMsById,
       songIdsWithNewFacts: plan.songIdsWithNewFacts,
     );
   }

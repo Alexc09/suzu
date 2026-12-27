@@ -7653,6 +7653,276 @@ class OwnProgressionsCompanion extends UpdateCompanion<OwnProgressionRow> {
   }
 }
 
+class $SongLyricShiftsTable extends SongLyricShifts
+    with TableInfo<$SongLyricShiftsTable, SongLyricShiftRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SongLyricShiftsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _songIdMeta = const VerificationMeta('songId');
+  @override
+  late final GeneratedColumn<int> songId = GeneratedColumn<int>(
+    'song_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES songs (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _timesKeyMeta = const VerificationMeta(
+    'timesKey',
+  );
+  @override
+  late final GeneratedColumn<String> timesKey = GeneratedColumn<String>(
+    'times_key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _shiftMsMeta = const VerificationMeta(
+    'shiftMs',
+  );
+  @override
+  late final GeneratedColumn<int> shiftMs = GeneratedColumn<int>(
+    'shift_ms',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [songId, timesKey, shiftMs];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'song_lyric_shifts';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SongLyricShiftRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('song_id')) {
+      context.handle(
+        _songIdMeta,
+        songId.isAcceptableOrUnknown(data['song_id']!, _songIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_songIdMeta);
+    }
+    if (data.containsKey('times_key')) {
+      context.handle(
+        _timesKeyMeta,
+        timesKey.isAcceptableOrUnknown(data['times_key']!, _timesKeyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_timesKeyMeta);
+    }
+    if (data.containsKey('shift_ms')) {
+      context.handle(
+        _shiftMsMeta,
+        shiftMs.isAcceptableOrUnknown(data['shift_ms']!, _shiftMsMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_shiftMsMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {songId, timesKey};
+  @override
+  SongLyricShiftRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SongLyricShiftRow(
+      songId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}song_id'],
+      )!,
+      timesKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}times_key'],
+      )!,
+      shiftMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}shift_ms'],
+      )!,
+    );
+  }
+
+  @override
+  $SongLyricShiftsTable createAlias(String alias) {
+    return $SongLyricShiftsTable(attachedDatabase, alias);
+  }
+}
+
+class SongLyricShiftRow extends DataClass
+    implements Insertable<SongLyricShiftRow> {
+  final int songId;
+
+  /// The lyrics it is for, by their times (`lyricTimesKey`): other lyrics are not moved.
+  final String timesKey;
+  final int shiftMs;
+  const SongLyricShiftRow({
+    required this.songId,
+    required this.timesKey,
+    required this.shiftMs,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['song_id'] = Variable<int>(songId);
+    map['times_key'] = Variable<String>(timesKey);
+    map['shift_ms'] = Variable<int>(shiftMs);
+    return map;
+  }
+
+  SongLyricShiftsCompanion toCompanion(bool nullToAbsent) {
+    return SongLyricShiftsCompanion(
+      songId: Value(songId),
+      timesKey: Value(timesKey),
+      shiftMs: Value(shiftMs),
+    );
+  }
+
+  factory SongLyricShiftRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SongLyricShiftRow(
+      songId: serializer.fromJson<int>(json['songId']),
+      timesKey: serializer.fromJson<String>(json['timesKey']),
+      shiftMs: serializer.fromJson<int>(json['shiftMs']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'songId': serializer.toJson<int>(songId),
+      'timesKey': serializer.toJson<String>(timesKey),
+      'shiftMs': serializer.toJson<int>(shiftMs),
+    };
+  }
+
+  SongLyricShiftRow copyWith({int? songId, String? timesKey, int? shiftMs}) =>
+      SongLyricShiftRow(
+        songId: songId ?? this.songId,
+        timesKey: timesKey ?? this.timesKey,
+        shiftMs: shiftMs ?? this.shiftMs,
+      );
+  SongLyricShiftRow copyWithCompanion(SongLyricShiftsCompanion data) {
+    return SongLyricShiftRow(
+      songId: data.songId.present ? data.songId.value : this.songId,
+      timesKey: data.timesKey.present ? data.timesKey.value : this.timesKey,
+      shiftMs: data.shiftMs.present ? data.shiftMs.value : this.shiftMs,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SongLyricShiftRow(')
+          ..write('songId: $songId, ')
+          ..write('timesKey: $timesKey, ')
+          ..write('shiftMs: $shiftMs')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(songId, timesKey, shiftMs);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SongLyricShiftRow &&
+          other.songId == this.songId &&
+          other.timesKey == this.timesKey &&
+          other.shiftMs == this.shiftMs);
+}
+
+class SongLyricShiftsCompanion extends UpdateCompanion<SongLyricShiftRow> {
+  final Value<int> songId;
+  final Value<String> timesKey;
+  final Value<int> shiftMs;
+  final Value<int> rowid;
+  const SongLyricShiftsCompanion({
+    this.songId = const Value.absent(),
+    this.timesKey = const Value.absent(),
+    this.shiftMs = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  SongLyricShiftsCompanion.insert({
+    required int songId,
+    required String timesKey,
+    required int shiftMs,
+    this.rowid = const Value.absent(),
+  }) : songId = Value(songId),
+       timesKey = Value(timesKey),
+       shiftMs = Value(shiftMs);
+  static Insertable<SongLyricShiftRow> custom({
+    Expression<int>? songId,
+    Expression<String>? timesKey,
+    Expression<int>? shiftMs,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (songId != null) 'song_id': songId,
+      if (timesKey != null) 'times_key': timesKey,
+      if (shiftMs != null) 'shift_ms': shiftMs,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  SongLyricShiftsCompanion copyWith({
+    Value<int>? songId,
+    Value<String>? timesKey,
+    Value<int>? shiftMs,
+    Value<int>? rowid,
+  }) {
+    return SongLyricShiftsCompanion(
+      songId: songId ?? this.songId,
+      timesKey: timesKey ?? this.timesKey,
+      shiftMs: shiftMs ?? this.shiftMs,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (songId.present) {
+      map['song_id'] = Variable<int>(songId.value);
+    }
+    if (timesKey.present) {
+      map['times_key'] = Variable<String>(timesKey.value);
+    }
+    if (shiftMs.present) {
+      map['shift_ms'] = Variable<int>(shiftMs.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SongLyricShiftsCompanion(')
+          ..write('songId: $songId, ')
+          ..write('timesKey: $timesKey, ')
+          ..write('shiftMs: $shiftMs, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -7675,6 +7945,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $SongProgressionResultsTable songProgressionResults =
       $SongProgressionResultsTable(this);
   late final $OwnProgressionsTable ownProgressions = $OwnProgressionsTable(
+    this,
+  );
+  late final $SongLyricShiftsTable songLyricShifts = $SongLyricShiftsTable(
     this,
   );
   late final Index songsMediaStoreId = Index(
@@ -7751,6 +8024,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     songChordPicks,
     songProgressionResults,
     ownProgressions,
+    songLyricShifts,
     songsMediaStoreId,
     songsFileName,
     labelFixesSong,
@@ -7831,6 +8105,13 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('song_chord_picks', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'songs',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('song_lyric_shifts', kind: UpdateKind.delete)],
     ),
   ]);
 }
@@ -8046,6 +8327,26 @@ final class $$SongsTableReferences
     ).filter((f) => f.songId.id.sqlEquals($_itemColumn<int>('id')!));
 
     final cache = $_typedResult.readTableOrNull(_songChordPicksRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$SongLyricShiftsTable, List<SongLyricShiftRow>>
+  _songLyricShiftsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.songLyricShifts,
+    aliasName: 'songs__id__song_lyric_shifts__song_id',
+  );
+
+  $$SongLyricShiftsTableProcessedTableManager get songLyricShiftsRefs {
+    final manager = $$SongLyricShiftsTableTableManager(
+      $_db,
+      $_db.songLyricShifts,
+    ).filter((f) => f.songId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _songLyricShiftsRefsTable($_db),
+    );
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: cache),
     );
@@ -8376,6 +8677,31 @@ class $$SongsTableFilterComposer extends Composer<_$AppDatabase, $SongsTable> {
           }) => $$SongChordPicksTableFilterComposer(
             $db: $db,
             $table: $db.songChordPicks,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> songLyricShiftsRefs(
+    Expression<bool> Function($$SongLyricShiftsTableFilterComposer f) f,
+  ) {
+    final $$SongLyricShiftsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.songLyricShifts,
+      getReferencedColumn: (t) => t.songId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SongLyricShiftsTableFilterComposer(
+            $db: $db,
+            $table: $db.songLyricShifts,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -8805,6 +9131,31 @@ class $$SongsTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> songLyricShiftsRefs<T extends Object>(
+    Expression<T> Function($$SongLyricShiftsTableAnnotationComposer a) f,
+  ) {
+    final $$SongLyricShiftsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.songLyricShifts,
+      getReferencedColumn: (t) => t.songId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SongLyricShiftsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.songLyricShifts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$SongsTableTableManager
@@ -8830,6 +9181,7 @@ class $$SongsTableTableManager
             bool ratingsRefs,
             bool songChordResultsRefs,
             bool songChordPicksRefs,
+            bool songLyricShiftsRefs,
           })
         > {
   $$SongsTableTableManager(_$AppDatabase db, $SongsTable table)
@@ -8950,6 +9302,7 @@ class $$SongsTableTableManager
                 ratingsRefs = false,
                 songChordResultsRefs = false,
                 songChordPicksRefs = false,
+                songLyricShiftsRefs = false,
               }) {
                 return PrefetchHooks(
                   db: db,
@@ -8963,6 +9316,7 @@ class $$SongsTableTableManager
                     if (ratingsRefs) db.ratings,
                     if (songChordResultsRefs) db.songChordResults,
                     if (songChordPicksRefs) db.songChordPicks,
+                    if (songLyricShiftsRefs) db.songLyricShifts,
                   ],
                   addJoins: null,
                   getPrefetchedDataCallback: (items) async {
@@ -9143,6 +9497,26 @@ class $$SongsTableTableManager
                           referencedColumn: 'song_id',
                           typedResults: items,
                         ),
+                      if (songLyricShiftsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Song,
+                          $SongsTable,
+                          SongLyricShiftRow,
+                          $SongLyricShiftsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$SongsTableReferences
+                              ._songLyricShiftsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$SongsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).songLyricShiftsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'song_id',
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -9173,6 +9547,7 @@ typedef $$SongsTableProcessedTableManager =
         bool ratingsRefs,
         bool songChordResultsRefs,
         bool songChordPicksRefs,
+        bool songLyricShiftsRefs,
       })
     >;
 typedef $$MusicFoldersTableCreateCompanionBuilder =
@@ -13887,6 +14262,298 @@ typedef $$OwnProgressionsTableProcessedTableManager =
       OwnProgressionRow,
       PrefetchHooks Function()
     >;
+typedef $$SongLyricShiftsTableCreateCompanionBuilder =
+    SongLyricShiftsCompanion Function({
+      required int songId,
+      required String timesKey,
+      required int shiftMs,
+      Value<int> rowid,
+    });
+typedef $$SongLyricShiftsTableUpdateCompanionBuilder =
+    SongLyricShiftsCompanion Function({
+      Value<int> songId,
+      Value<String> timesKey,
+      Value<int> shiftMs,
+      Value<int> rowid,
+    });
+
+final class $$SongLyricShiftsTableReferences
+    extends
+        BaseReferences<
+          _$AppDatabase,
+          $SongLyricShiftsTable,
+          SongLyricShiftRow
+        > {
+  $$SongLyricShiftsTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $SongsTable _songIdTable(_$AppDatabase db) =>
+      db.songs.createAlias('song_lyric_shifts__song_id__songs__id');
+
+  $$SongsTableProcessedTableManager get songId {
+    final $_column = $_itemColumn<int>('song_id')!;
+
+    final manager = $$SongsTableTableManager(
+      $_db,
+      $_db.songs,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_songIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$SongLyricShiftsTableFilterComposer
+    extends Composer<_$AppDatabase, $SongLyricShiftsTable> {
+  $$SongLyricShiftsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get timesKey => $composableBuilder(
+    column: $table.timesKey,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get shiftMs => $composableBuilder(
+    column: $table.shiftMs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$SongsTableFilterComposer get songId {
+    final $$SongsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.songId,
+      referencedTable: $db.songs,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SongsTableFilterComposer(
+            $db: $db,
+            $table: $db.songs,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$SongLyricShiftsTableOrderingComposer
+    extends Composer<_$AppDatabase, $SongLyricShiftsTable> {
+  $$SongLyricShiftsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get timesKey => $composableBuilder(
+    column: $table.timesKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get shiftMs => $composableBuilder(
+    column: $table.shiftMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$SongsTableOrderingComposer get songId {
+    final $$SongsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.songId,
+      referencedTable: $db.songs,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SongsTableOrderingComposer(
+            $db: $db,
+            $table: $db.songs,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$SongLyricShiftsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $SongLyricShiftsTable> {
+  $$SongLyricShiftsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get timesKey =>
+      $composableBuilder(column: $table.timesKey, builder: (column) => column);
+
+  GeneratedColumn<int> get shiftMs =>
+      $composableBuilder(column: $table.shiftMs, builder: (column) => column);
+
+  $$SongsTableAnnotationComposer get songId {
+    final $$SongsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.songId,
+      referencedTable: $db.songs,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SongsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.songs,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$SongLyricShiftsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $SongLyricShiftsTable,
+          SongLyricShiftRow,
+          $$SongLyricShiftsTableFilterComposer,
+          $$SongLyricShiftsTableOrderingComposer,
+          $$SongLyricShiftsTableAnnotationComposer,
+          $$SongLyricShiftsTableCreateCompanionBuilder,
+          $$SongLyricShiftsTableUpdateCompanionBuilder,
+          (SongLyricShiftRow, $$SongLyricShiftsTableReferences),
+          SongLyricShiftRow,
+          PrefetchHooks Function({bool songId})
+        > {
+  $$SongLyricShiftsTableTableManager(
+    _$AppDatabase db,
+    $SongLyricShiftsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$SongLyricShiftsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$SongLyricShiftsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$SongLyricShiftsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> songId = const Value.absent(),
+                Value<String> timesKey = const Value.absent(),
+                Value<int> shiftMs = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => SongLyricShiftsCompanion(
+                songId: songId,
+                timesKey: timesKey,
+                shiftMs: shiftMs,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required int songId,
+                required String timesKey,
+                required int shiftMs,
+                Value<int> rowid = const Value.absent(),
+              }) => SongLyricShiftsCompanion.insert(
+                songId: songId,
+                timesKey: timesKey,
+                shiftMs: shiftMs,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$SongLyricShiftsTable, SongLyricShiftRow>(table),
+                  $$SongLyricShiftsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({songId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (songId) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.songId,
+                                referencedTable:
+                                    $$SongLyricShiftsTableReferences
+                                        ._songIdTable(db),
+                                referencedColumn:
+                                    $$SongLyricShiftsTableReferences
+                                        ._songIdTable(db)
+                                        .id,
+                              )
+                              as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$SongLyricShiftsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $SongLyricShiftsTable,
+      SongLyricShiftRow,
+      $$SongLyricShiftsTableFilterComposer,
+      $$SongLyricShiftsTableOrderingComposer,
+      $$SongLyricShiftsTableAnnotationComposer,
+      $$SongLyricShiftsTableCreateCompanionBuilder,
+      $$SongLyricShiftsTableUpdateCompanionBuilder,
+      (SongLyricShiftRow, $$SongLyricShiftsTableReferences),
+      SongLyricShiftRow,
+      PrefetchHooks Function({bool songId})
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -13926,4 +14593,6 @@ class $AppDatabaseManager {
       );
   $$OwnProgressionsTableTableManager get ownProgressions =>
       $$OwnProgressionsTableTableManager(_db, _db.ownProgressions);
+  $$SongLyricShiftsTableTableManager get songLyricShifts =>
+      $$SongLyricShiftsTableTableManager(_db, _db.songLyricShifts);
 }

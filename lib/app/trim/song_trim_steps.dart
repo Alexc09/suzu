@@ -5,8 +5,10 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import '../../data/analysis/analysis_running.dart';
 import '../../data/database/app_database.dart';
 import '../../data/logic/guessed_length.dart';
+import '../../data/lyrics/lyrics_providers.dart';
 import '../../data/providers.dart';
 import '../../data/queries/analysis_queries.dart';
+import '../../data/queries/lyric_shift_queries.dart';
 import '../../features/trim_song/trim_song_seams.dart';
 import '../../platform/trim_service.dart';
 import '../wiring/playing_file_release.dart';
@@ -25,6 +27,8 @@ import '../wiring/song_loudness_sync.dart';
 /// - The old loudness goes, also from the player, before it reads the new file: it was the whole
 ///   song's, and with the analysis off nothing would ever correct it.
 /// - The saved chords go: their times are the uncut song's.
+/// - A cut at the start is noted for the timed lyrics in the song's `.lrc` file and tags, which keep the
+///   uncut song's times ([LyricShifts]).
 /// - The song's row gets the new length, size and date at once, so lists and the queue show the
 ///   new length before the next scan (that row change also wakes the analysis job's queueing).
 /// - A player still on the song reads the new file.
@@ -44,10 +48,18 @@ class SongTrimSteps {
     ], isSoundSame: false);
     await db.analysisQueries.updateAll({songId: trimmedSongAnalysis});
     await _ref.read(songLoudnessSyncProvider).send();
-    // Together: the run over all songs looks again when the row changes, and must not find the old
+    final lyricKeys = outcome.cutStartMs > 0 && songs.isNotEmpty
+        ? await _ref
+              .read(lyricShiftsProvider)
+              .timesKeysOf(mediaStoreId: songs.single.mediaStoreId, path: songs.single.path)
+        : const <String>{};
+    // Together: the lyrics page reads again when the row changes, and the run over all songs looks again when the row changes, and must not find the old
     // chords then.
     await db.transaction(() async {
       await db.chordQueries.deleteOf(songId);
+      if (outcome.cutStartMs > 0) {
+        await db.addLyricShift(songId, lyricKeys, outcome.cutStartMs);
+      }
       await _ref.read(libraryRepositoryProvider).updateSongRows({
         songId: SongsCompanion(
           durationMs: Value(outcome.durationMs),

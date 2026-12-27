@@ -55,6 +55,7 @@ Code: `lib/data/backup/` (format: `backup_codec.dart`; zip: written in
                       "rules": [{"field": "vocals", "op": "is", "values": ["no"]},
                                 {"field": "bpm", "op": "below", "number": 110}]}],
   "chordPicks": [{"song": 0, "model": "detailed"}],
+  "lyricShifts": [{"song": 0, "times": "9f2c…", "ms": 10000}],
   "ownProgressions": [{"id": "own-1", "name": "Rainy day", "steps": ["1*", "b7*", "4m"], "createdAt": "…"}],
   "settings": {"themeMode": "dark", "lyrics.onlineLookup": true},
   "soundSettings": {"version": 1, "outputs": [{"id": "bt:Test Buds", "name": "Test Buds",
@@ -107,6 +108,11 @@ Code: `lib/data/backup/` (format: `backup_codec.dart`; zip: written in
 - `chordPicks` (optional, added 2026-12-09): the songs for which the user picked Fast (`fast`) or
   Detailed (`detailed`) chords; every other song follows the setting `chords.model`. A damaged or
   unknown pick is skipped, and a pick whose song is not on the phone is not listed as missing.
+- `lyricShifts` (optional, added 2026-12-27): how many milliseconds Trim song cut off a song's start,
+  for the timed lyrics with these line times (`times`, a SHA-256 hash). Missing when there are none. It
+  is a fact about the file: a restore adds it only to a song that has no shift yet and whose length is
+  within 2 s of the backup's, never replaces the phone's own, and Undo restore leaves it. A damaged one
+  is skipped.
 - `ownProgressions` (optional, added 2026-12-23): the chord progressions the user made, each with `id`
   (begins with `own-`; `progression` rules hold it), `name`, `createdAt` and 3 to 8 `steps`: `1` to `7` on
   the major scale, after `b` or `#` when flat or sharp, then nothing for major, `m` for minor or `*` for

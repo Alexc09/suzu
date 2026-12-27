@@ -274,6 +274,20 @@ class SongChordPicks extends Table {
   Set<Column<Object>> get primaryKey => {songId};
 }
 
+/// How much was cut off the start of songs with timed lyrics (schema v15). The lyrics in a file keep
+/// the uncut song's times, so the app moves them (`lib/data/lyrics/lyric_shifts.dart`).
+@DataClassName('SongLyricShiftRow')
+class SongLyricShifts extends Table {
+  IntColumn get songId => integer().references(Songs, #id, onDelete: KeyAction.cascade)();
+
+  /// The lyrics it is for, by their times (`lyricTimesKey`): other lyrics are not moved.
+  TextColumn get timesKey => text()();
+  IntColumn get shiftMs => integer()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {songId, timesKey};
+}
+
 /// The named progressions of saved chords (schema v11), worked out from them in the background so a
 /// whole library can be filtered by them. Never in a backup. A row belongs to one row of
 /// [SongChordResults] and goes with it: new chords of the same model delete it, too.

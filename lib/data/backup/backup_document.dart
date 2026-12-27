@@ -31,6 +31,7 @@ class BackupDocument {
     this.ownProgressions,
     this.analysis,
     this.chordPicks,
+    this.lyricShifts,
     this.chords,
   });
 
@@ -70,6 +71,10 @@ class BackupDocument {
   /// The songs for which the user picked Fast or Detailed chords. Null in backups made before they
   /// were included: a restore then leaves them as they are.
   final List<BackupChordPick>? chordPicks;
+
+  /// How far the lyrics of songs with a cut start are moved. Null when there are
+  /// none, and in backups from before that.
+  final List<BackupLyricShift>? lyricShifts;
 
   /// The saved chords, with the same rules as [analysis].
   final BackupChords? chords;
@@ -158,6 +163,16 @@ class BackupChordPick {
 
   final int song;
   final ChordModel model;
+}
+
+class BackupLyricShift {
+  const BackupLyricShift({required this.song, required this.timesKey, required this.shiftMs});
+
+  final int song;
+
+  /// Which lyrics it is for (`lyricTimesKey`).
+  final String timesKey;
+  final int shiftMs;
 }
 
 class BackupPlayEvent {

@@ -8,12 +8,14 @@ import 'package:music_player/app/trim/song_trim_steps.dart';
 import 'package:music_player/app/wiring/song_loudness_sync.dart';
 import 'package:music_player/data/chords/library_progressions_repository.dart';
 import 'package:music_player/data/database/app_database.dart';
+import 'package:music_player/data/lyrics/lyrics_providers.dart';
 import 'package:music_player/data/providers.dart';
 import 'package:music_player/data/queries/library_chords_queries.dart';
 import 'package:music_player/features/player_bar/song_queue_items.dart';
 import 'package:music_player/features/trim_song/trim_selection.dart';
 import 'package:music_player/features/trim_song/trim_view_model.dart';
 import 'package:music_player/platform/fake_player_service.dart';
+import 'package:music_player/platform/fake_song_lyrics_service.dart';
 import 'package:music_player/platform/fake_sound_service.dart';
 import 'package:music_player/platform/fake_trim_service.dart';
 import 'package:music_player/platform/models.dart' show ChordModel;
@@ -74,6 +76,7 @@ void main() {
         playerServiceProvider.overrideWithValue(player),
         soundServiceProvider.overrideWithValue(sound),
         trimServiceProvider.overrideWithValue(files),
+        lyricsFilesServiceProvider.overrideWithValue(FakeSongLyricsService()),
         trimSongSeamsOverride(),
       ],
     );

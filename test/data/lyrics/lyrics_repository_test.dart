@@ -17,6 +17,7 @@ import 'package:music_player/data/settings/settings_store.dart';
 import 'package:music_player/platform/fake_song_lyrics_service.dart';
 import 'package:music_player/platform/song_lyrics_service.dart';
 
+import '../test_kit.dart';
 import 'fake_lyrics_http.dart';
 
 // Every title, artist and lyric below is made up.
@@ -70,11 +71,14 @@ void main() {
 
   setUp(() {
     folder = Directory.systemTemp.createTempSync('lyrics_repository_test');
+    final db = inMemoryDatabase();
+    addTearDown(db.close);
     http = FakeLyricsHttp();
     files = FakeSongLyricsService();
     settings = InMemorySettingsStore({'lyrics.onlineLookup': true});
     container = ProviderContainer(
       overrides: [
+        databaseProvider.overrideWithValue(db),
         lyricsFilesServiceProvider.overrideWithValue(files),
         lyricsConfigProvider.overrideWith(
           (ref) async => const LyricsConfig(lrclib: LrclibConfig(minGapBetweenRequestsMs: 0)),

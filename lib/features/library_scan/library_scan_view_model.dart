@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:music_player/core/clock.dart';
+import 'package:music_player/data/lyrics/lyrics_providers.dart';
 import 'package:music_player/data/providers.dart' hide clockProvider;
 import 'package:music_player/data/settings/settings_providers.dart';
 import 'package:music_player/platform/artwork_cache.dart';
@@ -24,6 +25,7 @@ final libraryScanServiceProvider = Provider<LibraryScanService>(
     ref.watch(musicPlacesProvider),
     () => ref.read(songRescueServiceProvider).findBroken(),
     ref.watch(unfinishedTrimsStoreProvider),
+    (song, cutMs) => ref.read(lyricShiftsProvider).startWasCut(song, cutMs),
   ),
 );
 

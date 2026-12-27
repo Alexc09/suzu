@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/data/database/app_database.dart';
+import 'package:music_player/data/queries/lyric_shift_queries.dart';
 import 'package:music_player/data/repositories/favourites_repository.dart';
 import 'package:music_player/data/repositories/library_repository.dart';
 import 'package:music_player/data/repositories/playlist_repository.dart';
@@ -55,6 +56,14 @@ void main() {
   }
 
   group('a song copied to another folder and deleted in the old one', () {
+    test('keeps the shift of its lyrics after a cut', () async {
+      final id = await oldSongId([_other, _song(2, _oldFolder)]);
+      await db.addLyricShift(id, {'times'}, 10000);
+      await library.applyScan([_other, _song(9, _newFolder, dateModifiedSec: 1800000000)]);
+      expect((await songIn(_newFolder)).id, id);
+      expect(await db.lyricShiftOf(id, 'times'), 10000);
+    });
+
     test('keeps its heart, stars, plays and place in playlists', () async {
       final clock = FixedClock(DateTime(2026, 12, 27)).asClock;
       final favourites = FavouritesRepository(db, clock);

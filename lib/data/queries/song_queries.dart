@@ -183,8 +183,8 @@ class SongQueries extends DatabaseAccessor<AppDatabase> with _$SongQueriesMixin 
     return [for (final row in await query.get()) row.read(songs.relativePath)!];
   }
 
-  /// Applies a library sync in one transaction. The songs of [staleResultIds] lose their analysis
-  /// and chords, those of [staleFixIds] the user's tag corrections, those of [trimmedIds] their
+  /// Applies a library sync in one transaction. The songs of [staleResultIds] lose their analysis,
+  /// chords and lyric shifts, those of [staleFixIds] the user's tag corrections, those of [trimmedIds] their
   /// chords and what [trimmedSongAnalysis] says.
   Future<void> applySync({
     required List<SongsCompanion> inserts,
@@ -211,6 +211,7 @@ class SongQueries extends DatabaseAccessor<AppDatabase> with _$SongQueriesMixin 
         for (final id in staleResultIds) {
           b.deleteWhere(db.songAnalysis, (row) => row.songId.equals(id));
           b.deleteWhere(db.songChordResults, (row) => row.songId.equals(id));
+          b.deleteWhere(db.songLyricShifts, (row) => row.songId.equals(id));
         }
         for (final id in trimmedIds) {
           b.update(db.songAnalysis, trimmedSongAnalysis, where: (row) => row.songId.equals(id));

@@ -18,6 +18,7 @@ class LibrarySyncPlan {
     this.otherSoundMediaStoreIds = const [],
     this.changedFileMediaStoreIds = const [],
     this.trimmedSongIds = const {},
+    this.cutStartMsById = const {},
     this.settledTrimPaths = const [],
     this.songIdsWithoutLength = const {},
     this.songIdsWithNewFacts = const {},
@@ -56,6 +57,10 @@ class LibrarySyncPlan {
 
   /// Songs that were trimmed right before the app was closed.
   final Set<int> trimmedSongIds;
+
+  /// Those of [trimmedSongIds] that lost sound at their start, and how much: their lyrics are not
+  /// moved yet.
+  final Map<int, int> cutStartMsById;
 
   /// The noted trims whose file has changed, cut or not: their notes can go. While a file looks as
   /// before its note stays, as Android may not have read the cut file yet.
@@ -104,6 +109,7 @@ LibrarySyncPlan planLibrarySync(
   final otherSoundMediaStoreIds = <int>[];
   final changedFileMediaStoreIds = <int>[];
   final trimmedSongIds = <int>{};
+  final cutStartMsById = <int, int>{};
   final settledTrimPaths = <String>[];
   final songIdsWithoutLength = <int>{};
   final songIdsWithNewFacts = <int>{};
@@ -138,7 +144,10 @@ LibrarySyncPlan planLibrarySync(
     final isChanged = !_hasSameSize(row, scanned) || row.durationMs != scanned.durationMs;
     if (trim != null && isChanged) settledTrimPaths.add(scanned.path);
     final isTrimmed = trim != null && isChanged && _isTrimmed(row, scanned, trim, toleranceMs);
-    if (isTrimmed) trimmedSongIds.add(row.id);
+    if (isTrimmed) {
+      trimmedSongIds.add(row.id);
+      if (trim.cutStartMs > 0) cutStartMsById[row.id] = trim.cutStartMs;
+    }
     final isOther = !isTrimmed && _isOtherSong(row, scanned, toleranceMs);
     if (isOther) {
       otherSongIds.add(row.id);
@@ -182,6 +191,7 @@ LibrarySyncPlan planLibrarySync(
     otherSoundMediaStoreIds: otherSoundMediaStoreIds,
     changedFileMediaStoreIds: changedFileMediaStoreIds,
     trimmedSongIds: trimmedSongIds,
+    cutStartMsById: cutStartMsById,
     settledTrimPaths: settledTrimPaths,
     songIdsWithoutLength: songIdsWithoutLength,
     songIdsWithNewFacts: songIdsWithNewFacts,

@@ -63,6 +63,7 @@ class PigeonTrimService implements TrimService {
     try {
       return trimOutcomeFromBridge(
         await _hostApi.trimSong(mediaStoreId, startMs, endMs, shownMs, _decoding(decoding)),
+        startMs: startMs,
       );
     } on PlatformException catch (error) {
       // Another system prompt is showing: nothing was allowed this time.
@@ -125,7 +126,7 @@ class _TrimEventsReceiver implements pg.TrimEvents {
   Future<void> onBeforeWrite() => _onBeforeWrite();
 }
 
-TrimOutcome trimOutcomeFromBridge(pg.TrimResult result) => TrimOutcome(
+TrimOutcome trimOutcomeFromBridge(pg.TrimResult result, {required int startMs}) => TrimOutcome(
   problem: switch (result.problem) {
     null => null,
     pg.TrimProblem.unsupportedFileType => TrimProblem.unsupportedFileType,
@@ -146,4 +147,5 @@ TrimOutcome trimOutcomeFromBridge(pg.TrimResult result) => TrimOutcome(
   dateModifiedSec: result.dateModifiedSec,
   rescuedPath: result.rescuedPath,
   androidDurationMs: result.androidDurationMs,
+  cutStartMs: result.problem == null ? startMs : 0,
 );

@@ -110,6 +110,11 @@ Map<String, Object?> backupToJson(BackupDocument document) => {
     'chordPicks': [
       for (final pick in picks) {'song': pick.song, 'model': pick.model.name},
     ],
+  if (document.lyricShifts case final shifts?)
+    'lyricShifts': [
+      for (final shift in shifts)
+        {'song': shift.song, 'times': shift.timesKey, 'ms': shift.shiftMs},
+    ],
   'settings': ?document.settings,
   'soundSettings': ?document.soundSettings,
 };
@@ -197,6 +202,7 @@ class _Reader {
       ownProgressions: _list('ownProgressions', _ownProgression),
       analysis: analysis,
       chordPicks: _chordPicks(),
+      lyricShifts: _lyricShifts(),
       chords: chords,
     );
   }
@@ -222,6 +228,20 @@ class _Reader {
         } when song >= 0 && song < _songCount)
           for (final model in ChordModel.values)
             if (model.name == name) BackupChordPick(song: song, model: model),
+    ],
+    _ => null,
+  };
+
+  /// As [_chordPicks]: a damaged one is skipped.
+  List<BackupLyricShift>? _lyricShifts() => switch (_json['lyricShifts']) {
+    final List<Object?> shifts => [
+      for (final shift in shifts)
+        if (shift case {
+          'song': final int song,
+          'times': final String timesKey,
+          'ms': final int shiftMs,
+        } when song >= 0 && song < _songCount && shiftMs > 0)
+          BackupLyricShift(song: song, timesKey: timesKey, shiftMs: shiftMs),
     ],
     _ => null,
   };

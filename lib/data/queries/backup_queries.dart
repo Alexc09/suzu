@@ -7,6 +7,7 @@ import '../backup/backup_song_matcher.dart';
 import '../database/app_database.dart';
 import '../logic/smart_rules.dart';
 import 'backup_chords_queries.dart';
+import 'lyric_shift_queries.dart';
 import 'own_progression_queries.dart';
 
 /// How much of each kind the app holds now ("What a backup holds").
@@ -80,6 +81,7 @@ extension BackupQueries on AppDatabase {
     )..orderBy([(p) => OrderingTerm(expression: p.position)])).get();
     final smartRows = await smartPlaylistQueries.all();
     final chordPickRows = await select(songChordPicks).get();
+    final lyricShiftRows = await select(songLyricShifts).get();
 
     final songKeys = <BackupSongKey>[];
     final placeBySongId = <int, int>{};
@@ -91,6 +93,7 @@ extension BackupQueries on AppDatabase {
       for (final f in labelFixRows) ?f.songId,
       for (final f in familyFixRows) ?f.songId,
       for (final p in chordPickRows) p.songId,
+      for (final s in lyricShiftRows) s.songId,
     };
     final songQuery = selectOnly(songs)
       ..addColumns([
@@ -180,6 +183,12 @@ extension BackupQueries on AppDatabase {
       chordPicks: [
         for (final p in chordPickRows) BackupChordPick(song: place(p.songId), model: p.model),
       ],
+      lyricShifts: lyricShiftRows.isEmpty
+          ? null
+          : [
+              for (final s in lyricShiftRows)
+                BackupLyricShift(song: place(s.songId), timesKey: s.timesKey, shiftMs: s.shiftMs),
+            ],
       settings: settings,
       soundSettings: soundSettings,
       ownProgressions: await readOwnProgressions(),
@@ -333,6 +342,7 @@ extension BackupQueries on AppDatabase {
         ]),
       );
     }
+    await fillInLyricShifts(plan.lyricShifts, toleranceMs: _sameFileToleranceMs);
     return _mergePlays(plan.plays ?? const []);
   });
 
@@ -379,6 +389,9 @@ extension BackupQueries on AppDatabase {
     }
   }
 }
+
+/// A file whose length is this near to the backup's is the same one, as in `library.sameSongToleranceSeconds`.
+const int _sameFileToleranceMs = 2000;
 
 /// SQLite allows a limited number of values in one statement.
 const int _deleteChunk = 500;

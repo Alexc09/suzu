@@ -2,9 +2,10 @@ import 'package:flutter/foundation.dart' show debugPrint;
 
 import 'key_value_settings.dart';
 
-/// The note of one trim: the length the cut file gets, and whether Android only guesses this song's
-/// length, so that the one it gives the cut file says nothing.
-typedef UnfinishedTrim = ({int lengthMs, bool isLengthGuessed});
+/// The note of one trim: the length the cut file gets, whether Android only guesses this song's
+/// length, so that the one it gives the cut file says nothing, and how much goes off the start that
+/// the song's lyrics are not moved for yet.
+typedef UnfinishedTrim = ({int lengthMs, bool isLengthGuessed, int cutStartMs});
 
 /// Trims whose file may be cut while the library does not know it yet: each song's path and the
 /// length it gets. A note is made before the cut and goes once the library has the new length, so
@@ -19,6 +20,7 @@ class UnfinishedTrimsStore {
 
   static const String _lengthKey = 'lengthMs';
   static const String _guessedKey = 'isLengthGuessed';
+  static const String _cutStartKey = 'cutStartMs';
 
   /// The notes by path.
   Future<Map<String, UnfinishedTrim>> read() async {
@@ -46,15 +48,24 @@ class UnfinishedTrimsStore {
     return earlier;
   }
 
-  /// Only the length where Android's is right, as in nearly every song.
-  static Object _toJson(UnfinishedTrim trim) =>
-      trim.isLengthGuessed ? {_lengthKey: trim.lengthMs, _guessedKey: true} : trim.lengthMs;
+  /// Only the length when there is nothing else to say.
+  static Object _toJson(UnfinishedTrim trim) => trim.isLengthGuessed || trim.cutStartMs > 0
+      ? {
+          _lengthKey: trim.lengthMs,
+          if (trim.isLengthGuessed) _guessedKey: true,
+          if (trim.cutStartMs > 0) _cutStartKey: trim.cutStartMs,
+        }
+      : trim.lengthMs;
 
   static UnfinishedTrim? _fromJson(Object? json) => switch (json) {
-    final int lengthMs => (lengthMs: lengthMs, isLengthGuessed: false),
-    {_lengthKey: final int lengthMs, _guessedKey: true} => (
+    final int lengthMs => (lengthMs: lengthMs, isLengthGuessed: false, cutStartMs: 0),
+    {_lengthKey: final int lengthMs} => (
       lengthMs: lengthMs,
-      isLengthGuessed: true,
+      isLengthGuessed: json[_guessedKey] == true,
+      cutStartMs: switch (json[_cutStartKey]) {
+        final int cutStartMs => cutStartMs,
+        _ => 0,
+      },
     ),
     _ => null,
   };

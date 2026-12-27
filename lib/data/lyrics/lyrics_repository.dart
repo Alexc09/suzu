@@ -7,6 +7,7 @@ import '../../platform/song_lyrics_service.dart';
 import 'lrc_parser.dart';
 import 'lrclib_client.dart';
 import 'lrclib_record.dart';
+import 'lyric_shifts.dart';
 import 'lyrics_cache.dart';
 import 'lyrics_config.dart';
 import 'lyrics_http.dart';
@@ -24,6 +25,7 @@ class LyricsRepository {
     required this._cache,
     required this._lrclib,
     required this._isOnlineLookupOn,
+    required this._shifts,
     this._gaps = const LyricsGapConfig(),
   });
 
@@ -31,6 +33,7 @@ class LyricsRepository {
   final LyricsCache _cache;
   final LrclibClient _lrclib;
   final Future<bool> Function() _isOnlineLookupOn;
+  final LyricShifts _shifts;
   final LyricsGapConfig _gaps;
   final StreamController<void> _savedChanges = StreamController<void>.broadcast(sync: true);
 
@@ -42,7 +45,7 @@ class LyricsRepository {
   /// 2. the song's tags: unsynced lyrics text read as LRC (some files keep LRC there), then
   ///    synced SYLT lyrics, then the unsynced text as plain text;
   /// 3. lyrics found online earlier and saved on the phone.
-  /// Null when there are none.
+  /// Null when there are none. Timed lyrics of 1 and 2 fit a song whose start was cut ([LyricShifts]).
   Future<SongLyrics?> lyricsFor(LyricsTrack track) async {
     final files = await _files.readLyrics(mediaStoreId: track.mediaStoreId, path: track.path);
     final lrcFileText = files.lrcFileText;
@@ -59,6 +62,7 @@ class LyricsRepository {
         (embeddedText == null
             ? null
             : parsePlainLyrics(embeddedText, source: LyricsSource.embeddedTag));
+    if (fromPhone is SyncedLyrics) return _shifts.fitted(track.songId, fromPhone, _gaps);
     if (fromPhone != null) return fromPhone;
     final saved = await _cache.read(track);
     return saved is OnlineLyricsFound ? saved.lyrics : null;

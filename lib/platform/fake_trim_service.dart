@@ -90,7 +90,12 @@ class FakeTrimService implements TrimService {
       isSupported: file.isSupported,
       durationMs: newLength,
     );
-    return TrimOutcome(durationMs: newLength, sizeBytes: 900, dateModifiedSec: 2);
+    return TrimOutcome(
+      durationMs: newLength,
+      sizeBytes: 900,
+      dateModifiedSec: 2,
+      cutStartMs: startMs,
+    );
   }
 
   @override

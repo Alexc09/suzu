@@ -80,9 +80,7 @@ void main() {
       final db = await migratedFromV1WithOneSong(
         before: (schema) {
           final raw = schema.rawDatabase;
-          raw.execute(
-            'ALTER TABLE song_analysis ADD COLUMN "sound_party" REAL NULL',
-          );
+          raw.execute('ALTER TABLE song_analysis ADD COLUMN "sound_party" REAL NULL');
           // drift's own CREATE statement, so the schema check can read it.
           raw.execute(
             'CREATE TABLE "tag_family_fixes" ("id" INTEGER NOT NULL '
@@ -102,9 +100,7 @@ void main() {
   });
 
   group('v2 to v3 (language and BPM/key detector versions)', () {
-    Future<AppDatabase> migratedFromV2({
-      void Function(InitializedSchema schema)? before,
-    }) async {
+    Future<AppDatabase> migratedFromV2({void Function(InitializedSchema schema)? before}) async {
       final schema = await verifier.schemaAt(2);
       final raw = schema.rawDatabase;
       raw.execute(
@@ -128,23 +124,15 @@ void main() {
       return db;
     }
 
-    test(
-      'phone rows from before get version 0, so they are filled in',
-      () async {
-        final db = await migratedFromV2();
-        final row = await db.analysisQueries.analysisFor(1);
-        expect(row!.style1, 'Pop---K-pop');
-        expect(row.languageVersion, 0);
-        expect(row.tempoKeyVersion, 0);
-        expect(
-          await db.analysisQueries.presentPhoneSungMediaStoreIdsNeedingLanguage(
-            1,
-          ),
-          [11],
-        );
-        await db.close();
-      },
-    );
+    test('phone rows from before get version 0, so they are filled in', () async {
+      final db = await migratedFromV2();
+      final row = await db.analysisQueries.analysisFor(1);
+      expect(row!.style1, 'Pop---K-pop');
+      expect(row.languageVersion, 0);
+      expect(row.tempoKeyVersion, 0);
+      expect(await db.analysisQueries.presentPhoneSungMediaStoreIdsNeedingLanguage(1), [11]);
+      await db.close();
+    });
 
     test('is safe when part of the change is already there', () async {
       final db = await migratedFromV2(
@@ -159,9 +147,7 @@ void main() {
   });
 
   group('v3 to v4 (play keys)', () {
-    Future<AppDatabase> migratedFromV3({
-      void Function(InitializedSchema schema)? before,
-    }) async {
+    Future<AppDatabase> migratedFromV3({void Function(InitializedSchema schema)? before}) async {
       final schema = await verifier.schemaAt(3);
       final raw = schema.rawDatabase;
       raw.execute(
@@ -205,9 +191,8 @@ void main() {
 
     test('is safe when part of the change is already there', () async {
       final db = await migratedFromV3(
-        before: (schema) => schema.rawDatabase.execute(
-          'ALTER TABLE play_events ADD COLUMN "play_key" TEXT NULL',
-        ),
+        before: (schema) =>
+            schema.rawDatabase.execute('ALTER TABLE play_events ADD COLUMN "play_key" TEXT NULL'),
       );
       expect(await db.select(db.playEvents).get(), hasLength(2));
       await db.close();
@@ -215,9 +200,7 @@ void main() {
   });
 
   group('v4 to v5 (loudness)', () {
-    Future<AppDatabase> migratedFromV4({
-      void Function(InitializedSchema schema)? before,
-    }) async {
+    Future<AppDatabase> migratedFromV4({void Function(InitializedSchema schema)? before}) async {
       final schema = await verifier.schemaAt(4);
       final raw = schema.rawDatabase;
       for (final id in [1, 2]) {
@@ -246,24 +229,18 @@ void main() {
       return db;
     }
 
-    test(
-      'phone and imported rows get version 0 and no loudness, so both are measured',
-      () async {
-        final db = await migratedFromV4();
-        for (final songId in [1, 2]) {
-          final row = (await db.analysisQueries.analysisFor(songId))!;
-          expect(row.style1, 'Pop---K-pop');
-          expect(row.languageVersion, 1);
-          expect(row.loudnessVersion, 0);
-          expect(row.loudnessLufs, isNull);
-        }
-        expect(
-          await db.analysisQueries.presentMediaStoreIdsNeedingLoudness(1),
-          [11, 12],
-        );
-        await db.close();
-      },
-    );
+    test('phone and imported rows get version 0 and no loudness, so both are measured', () async {
+      final db = await migratedFromV4();
+      for (final songId in [1, 2]) {
+        final row = (await db.analysisQueries.analysisFor(songId))!;
+        expect(row.style1, 'Pop---K-pop');
+        expect(row.languageVersion, 1);
+        expect(row.loudnessVersion, 0);
+        expect(row.loudnessLufs, isNull);
+      }
+      expect(await db.analysisQueries.presentMediaStoreIdsNeedingLoudness(1), [11, 12]);
+      await db.close();
+    });
 
     test('is safe when part of the change is already there', () async {
       final db = await migratedFromV4(
@@ -630,6 +607,31 @@ void main() {
       await verifier.migrateAndValidate(db, currentSchemaVersion);
       expect((await db.select(db.smartPlaylists).get()).single.name, 'Quiet focus');
       expect(await db.select(db.ownProgressions).get(), isEmpty);
+      await db.close();
+    });
+  }
+
+  for (final hasPartOfTheChange in [false, true]) {
+    test('v14 to v15: room for lyric shifts, the songs stay (table there: '
+        '$hasPartOfTheChange)', () async {
+      final schema = await verifier.schemaAt(14);
+      schema.rawDatabase.execute(
+        'INSERT INTO songs (id, media_store_id, path, relative_path, file_name, title, artist, '
+        'album, album_artist, album_id, duration_ms, size_bytes, mime_type, date_added_sec, '
+        "date_modified_sec) VALUES (5, 50, '/a.mp3', 'Music/', 'a.mp3', 'Song', 'Artist', 'Album', "
+        "'Artist', 1, 60000, 1, 'audio/mpeg', 1, 1)",
+      );
+      if (hasPartOfTheChange) {
+        schema.rawDatabase.execute(
+          'CREATE TABLE song_lyric_shifts (song_id INTEGER NOT NULL REFERENCES songs (id) '
+          'ON DELETE CASCADE, times_key TEXT NOT NULL, shift_ms INTEGER NOT NULL, '
+          'PRIMARY KEY (song_id, times_key))',
+        );
+      }
+      final db = AppDatabase(schema.newConnection());
+      await verifier.migrateAndValidate(db, currentSchemaVersion);
+      expect((await db.select(db.songs).get()).single.title, 'Song');
+      expect(await db.select(db.songLyricShifts).get(), isEmpty);
       await db.close();
     });
   }

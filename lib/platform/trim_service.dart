@@ -68,6 +68,7 @@ class TrimOutcome {
     required this.dateModifiedSec,
     this.rescuedPath,
     this.androidDurationMs,
+    this.cutStartMs = 0,
   });
 
   final TrimProblem? problem;
@@ -87,6 +88,10 @@ class TrimOutcome {
   /// The length Android gives the cut file (only a guess for an MP3 without a length header); null
   /// when not known.
   final int? androidDurationMs;
+
+  /// How much was asked to be cut off the song's start; 0 when [problem] is set. The cut lands on the
+  /// nearest edge the file type has, usually less than 0.05 s away.
+  final int cutStartMs;
 
   bool get isSaved => problem == null;
 

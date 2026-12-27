@@ -20,6 +20,7 @@ class RestorePlan {
     this.smartPlaylists,
     this.ownProgressions,
     this.chordPicks,
+    this.lyricShifts = const [],
   });
 
   final List<
@@ -50,6 +51,9 @@ class RestorePlan {
 
   /// Fast or Detailed chords by song id. Replaces every pick.
   final Map<int, ChordModel>? chordPicks;
+
+  /// See `LyricShiftQueries.fillInLyricShifts`. [songDurationMs] is the length in the backup.
+  final List<({int songId, int songDurationMs, String timesKey, int shiftMs})> lyricShifts;
 
   /// How much of this the app shows when only the songs in [presentSongIds] have their file. The
   /// rest is saved too, and shows once its song is back (from Android's trash, for example).
@@ -209,6 +213,17 @@ class RestoreSkips {
     if (id != null) chordPicks.putIfAbsent(id, () => pick.model);
   }
 
+  final lyricShifts = [
+    for (final shift in document.lyricShifts ?? const <BackupLyricShift>[])
+      if (match.songIds[shift.song] case final id?)
+        (
+          songId: id,
+          songDurationMs: document.songs[shift.song].durationMs,
+          timesKey: shift.timesKey,
+          shiftMs: shift.shiftMs,
+        ),
+  ];
+
   final plan = RestorePlan(
     playlists: playlists,
     favourites: document.favourites == null ? null : favourites,
@@ -220,6 +235,7 @@ class RestoreSkips {
     smartPlaylists: document.smartPlaylists,
     ownProgressions: document.ownProgressions,
     chordPicks: document.chordPicks == null ? null : chordPicks,
+    lyricShifts: lyricShifts,
   );
   final skips = RestoreSkips(
     playlistSongs: playlistSongsSkipped,
