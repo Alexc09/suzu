@@ -225,8 +225,12 @@ class QueueViewModel extends Notifier<QueueViewState?> {
   Future<(int count, QueueUndo undo)> clearAddedByYou() =>
       ref.read(queueHostProvider).clearAddedByYou();
 
-  Future<void> playAt(QueueEntry entry) =>
-      ref.read(playerServiceProvider).skipToIndex(entry.queueIndex);
+  /// A tap on a song: it plays at once, also while the music is paused.
+  Future<void> playAt(QueueEntry entry) async {
+    final player = ref.read(playerServiceProvider);
+    await player.skipToIndex(entry.queueIndex);
+    await player.play();
+  }
 
   /// Moves a song inside its group, to between the songs [above] and [below] it there. When this
   /// is done, the page's state has the song in its new place.

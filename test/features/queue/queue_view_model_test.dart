@@ -102,6 +102,19 @@ void main() {
     expect(state().current?.id, ids[3]);
   });
 
+  test('playAt while paused plays the song, as a tap in every other list does', () async {
+    await start();
+    await playWithTwoAdded();
+    await h.player.pause();
+    await pumpEventQueue();
+    expect(h.player.state.isPlaying, isFalse);
+
+    await viewModel().playAt(state().upNext[1]);
+    await pumpEventQueue();
+    expect(h.player.state.currentSongId, ids[2]);
+    expect(h.player.state.isPlaying, isTrue);
+  });
+
   test('remove goes through the host; its undo puts the song back', () async {
     await start();
     await playWithTwoAdded();
