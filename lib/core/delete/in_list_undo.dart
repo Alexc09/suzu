@@ -9,6 +9,7 @@ import '../theme/app_theme.dart';
 import '../widgets/words_and_button.dart';
 import 'delete_undo_card.dart';
 import 'runs_while_in_sight.dart';
+import 'scrolls_clear_of_bars.dart';
 import 'undo_countdown.dart';
 import 'undo_countdown_look.dart';
 
@@ -136,32 +137,36 @@ class InListUndoStrip extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // Back in sight, it has its own height already.
-    final growsIn = !AppMotion.isReduced(context) && undo.time.used == 0;
-    return TweenAnimationBuilder<double>(
+    // Back in sight, it has its own height already and stays where the user scrolled it.
+    final isNew = undo.time.used == 0;
+    final growsIn = !AppMotion.isReduced(context) && isNew;
+    return ScrollsClearOfBars(
       key: ObjectKey(undo),
-      tween: Tween(begin: growsIn ? AppSizes.songRowMinHeight : _height, end: _height),
-      duration: growsIn ? AppMotion.standard.settleDuration : Duration.zero,
-      curve: AppMotion.standard.curve,
-      builder: (context, height, child) => ConstrainedBox(
-        constraints: BoxConstraints(minHeight: height),
-        child: child,
-      ),
-      child: RunsWhileInSight(
-        child: UndoTimeScope(
-          time: undo.time,
-          child: UndoCountdown(
-            onTimeout: () => ref.read(inListUndoProvider.notifier).hide(only: undo),
-            builder: (context, elapsed) => Container(
-              margin: _margin,
-              decoration: BoxDecoration(
-                color: context.colors.surfaceContainerHigh,
-                borderRadius: BorderRadius.circular(_radius),
-              ),
-              child: UndoCountdownLook(
-                elapsed: elapsed,
-                cardRadius: _radius,
-                child: Padding(padding: _padding, child: _content(context, ref)),
+      isNew: isNew,
+      child: TweenAnimationBuilder<double>(
+        tween: Tween(begin: growsIn ? AppSizes.songRowMinHeight : _height, end: _height),
+        duration: growsIn ? AppMotion.standard.settleDuration : Duration.zero,
+        curve: AppMotion.standard.curve,
+        builder: (context, height, child) => ConstrainedBox(
+          constraints: BoxConstraints(minHeight: height),
+          child: child,
+        ),
+        child: RunsWhileInSight(
+          child: UndoTimeScope(
+            time: undo.time,
+            child: UndoCountdown(
+              onTimeout: () => ref.read(inListUndoProvider.notifier).hide(only: undo),
+              builder: (context, elapsed) => Container(
+                margin: _margin,
+                decoration: BoxDecoration(
+                  color: context.colors.surfaceContainerHigh,
+                  borderRadius: BorderRadius.circular(_radius),
+                ),
+                child: UndoCountdownLook(
+                  elapsed: elapsed,
+                  cardRadius: _radius,
+                  child: Padding(padding: _padding, child: _content(context, ref)),
+                ),
               ),
             ),
           ),

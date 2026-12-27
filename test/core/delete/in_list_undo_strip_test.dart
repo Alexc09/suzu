@@ -222,4 +222,83 @@ void main() {
       });
     }
   }
+
+  group('after the last row of a list scrolled to its end, with bars over its bottom', () {
+    const barsHeight = 140.0;
+
+    /// The list as it is when the song has gone and its strip has not come yet, then the strip.
+    Future<void> deleteLastSong(WidgetTester tester, {bool disableAnimations = false}) async {
+      usePhoneWindow(tester);
+      final before = [for (var id = 0; id < songCount; id++) id];
+      final shown = [...before]..removeLast();
+      await tester.pumpWidget(
+        ProviderScope(
+          child: themedApp(
+            disableAnimations: disableAnimations,
+            Consumer(
+              builder: (context, ref, _) {
+                final rows = SongListWithStrip.of(ref, listKey, shown);
+                return MediaQuery(
+                  data: MediaQuery.of(
+                    context,
+                  ).copyWith(padding: const EdgeInsets.only(bottom: barsHeight)),
+                  child: ListView.builder(
+                    controller: scroll,
+                    itemCount: rows.itemCount,
+                    itemBuilder: (_, index) => rows.isStrip(index)
+                        ? InListUndoStrip(undo: ref.watch(inListUndoProvider)!)
+                        : SizedBox(height: rowHeight, child: Text('Song ${rows.songIndex(index)}')),
+                  ),
+                );
+              },
+            ),
+          ),
+        ),
+      );
+      scroll.jumpTo(scroll.position.maxScrollExtent);
+      await tester.pumpAndSettle();
+      ProviderScope.containerOf(tester.element(find.byType(ListView)))
+          .read(inListUndoProvider.notifier)
+          .show(
+            InListUndo(
+              listKey: listKey,
+              songIdsBefore: before,
+              songId: before.last,
+              title: 'Paper Lanterns',
+              onUndo: () => undoCount++,
+            ),
+          );
+      await tester.pump();
+      await tester.pump();
+    }
+
+    double hiddenPart(WidgetTester tester) =>
+        tester.getBottomLeft(strip).dy -
+        (tester.getBottomLeft(find.byType(ListView)).dy - barsHeight);
+
+    testWidgets('the strip scrolls clear of the bars', (tester) async {
+      await deleteLastSong(tester);
+      for (var i = 0; i < 6; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+
+      expect(hiddenPart(tester), moreOrLessEquals(0, epsilon: 1));
+    });
+
+    testWidgets('at once with animations off', (tester) async {
+      await deleteLastSong(tester, disableAnimations: true);
+
+      expect(hiddenPart(tester), moreOrLessEquals(0, epsilon: 1));
+    });
+
+    testWidgets('and stays where the user scrolls it afterwards', (tester) async {
+      await deleteLastSong(tester, disableAnimations: true);
+      final away = scroll.offset - 60;
+      scroll.jumpTo(away);
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pump(const Duration(milliseconds: 400));
+
+      expect(scroll.offset, away);
+    });
+  });
 }
