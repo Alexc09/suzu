@@ -483,7 +483,8 @@ So the view runs its own steady clock at the playback speed, and each report onl
 
 The same `FollowedPosition` is used by the chord views and the lyrics view, with the playback speed from the speed and
 pitch setting. The chord progression line under the seek bar takes the chord view's current chord, so it needs no
-clock of its own.
+clock of its own. It shows all through the song: in a part without a progression the last one that played stays
+(`ProgressionTimes.nearest`).
 
 The lyrics view finds the current line as the last line that starts at or before the position, plus a small tolerance
 (`lyrics_timing.dart`). A word fills from 0 to 1 as `(now − start) / (end − start)`. A tap on a line seeks a little

@@ -19,8 +19,8 @@ import 'song_progressions.dart';
 /// all through the song (user, 2026-12-27): the progression playing now, and in a part without one the
 /// last that played. That room is free in every style, so the chords never move for it. Where it does
 /// not fit on one line, the name goes first, then the whole line. A tap opens the sheet
-/// "Chord progression" with all of them. Numbers that count from another key than the song's have it behind them: "2-5-1-6
-/// · Turnaround (in F major)".
+/// "Chord progression" with all of them. Numbers that count from another key than the song's have it
+/// behind them: "2-5-1-6 · Turnaround (in F major)".
 class ChordProgressionLine extends ConsumerWidget {
   const ChordProgressionLine({super.key, required this.songId});
 
