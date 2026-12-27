@@ -901,6 +901,17 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String libraryScanNewSongs(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '已添加 $count 首新歌曲',
+      zero: '未找到新歌曲',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String libraryScanNoChanges(int count, String time) {
     String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count 首歌曲');
     return '没有变化。$_temp0。检查时间：$time。';

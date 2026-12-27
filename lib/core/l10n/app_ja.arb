@@ -230,6 +230,7 @@
   "libraryScanFindingSongs": "曲を探しています…",
   "libraryScanSavingChanges": "ライブラリを更新しています…",
   "libraryScanSongsFound": "{count, plural, =0{曲が見つかりませんでした} other{{count}曲見つかりました}}",
+  "libraryScanNewSongs": "{count, plural, =0{新しい曲は見つかりませんでした} other{新しい曲を{count}曲追加しました}}",
   "libraryScanNoChanges": "変更はありません。{count, plural, other{{count}曲}}。{time}に確認しました。",
   "libraryScanChanged": "ライブラリを更新しました。現在{count, plural, other{{count}曲}}です。",
   "libraryScanFailed": "音楽を確認できませんでした。もう一度お試しください。",

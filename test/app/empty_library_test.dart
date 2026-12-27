@@ -107,6 +107,17 @@ void main() {
     expect(noMusic, findsNothing);
     expect(find.text('Made-up song 1'), findsOneWidget);
     expect(find.text('No songs found'), findsNothing);
+    expect(find.text('1 new song added'), findsOneWidget);
+
+    // Songs that were there already are not new.
+    phone.songs = [songRecord(1), songRecord(2), songRecord(3)];
+    final page = tester.element(find.byType(LibraryPage));
+    unawaited(scanAgainWithMessages(page));
+    await settle(tester);
+    expect(find.text('2 new songs added'), findsOneWidget);
+    unawaited(rescanFromSettings(page));
+    await settle(tester);
+    expect(find.text('No new songs found'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });
 

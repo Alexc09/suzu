@@ -1494,6 +1494,12 @@ abstract class AppLocalizations {
   /// **'{count, plural, =0{No songs found} =1{1 song found} other{{count} songs found}}'**
   String libraryScanSongsFound(int count);
 
+  /// Message at the end of a rescan.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No new songs found} =1{1 new song added} other{{count} new songs added}}'**
+  String libraryScanNewSongs(int count);
+
   /// After a rescan found nothing new; time is when it finished, in the phone's clock format.
   ///
   /// In en, this message translates to:

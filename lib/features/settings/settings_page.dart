@@ -176,7 +176,7 @@ class _LibraryGroup extends ConsumerWidget {
 class _RescanRow extends ConsumerWidget {
   const _RescanRow({required this.rescan});
 
-  final Future<void> Function() rescan;
+  final Future<void> Function(BuildContext context) rescan;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -203,7 +203,7 @@ class _RescanRow extends ConsumerWidget {
         title: l10n.settingsRescan,
         subtitle: subtitle,
         below: isRunning ? const LinearProgressIndicator() : null,
-        onTap: isRunning ? null : rescan,
+        onTap: isRunning ? null : () => rescan(context),
       ),
     );
   }

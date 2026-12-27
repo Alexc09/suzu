@@ -230,6 +230,7 @@
   "libraryScanFindingSongs": "Ищем песни…",
   "libraryScanSavingChanges": "Обновляем медиатеку…",
   "libraryScanSongsFound": "{count, plural, =0{Песни не найдены} one{Найдена {count} песня} few{Найдены {count} песни} many{Найдено {count} песен} other{Найдено {count} песни}}",
+  "libraryScanNewSongs": "{count, plural, =0{Новых песен не найдено} one{Добавлена {count} новая песня} few{Добавлены {count} новые песни} many{Добавлено {count} новых песен} other{Добавлено {count} новой песни}}",
   "libraryScanNoChanges": "Без изменений. {count, plural, one{{count} песня} few{{count} песни} many{{count} песен} other{{count} песни}}. Проверено в {time}.",
   "libraryScanChanged": "Медиатека обновлена. Теперь {count, plural, one{{count} песня} few{{count} песни} many{{count} песен} other{{count} песни}}.",
   "libraryScanFailed": "Не удалось проверить музыку. Повторите попытку.",

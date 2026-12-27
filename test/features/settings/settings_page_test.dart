@@ -50,7 +50,7 @@ void main() {
       libraryServiceProvider.overrideWithValue(library),
       songTrashServiceProvider.overrideWithValue(FakeSongTrashService()),
       settingsScanStatusProvider.overrideWithValue(status),
-      settingsRescanProvider.overrideWithValue(() async => rescanCount++),
+      settingsRescanProvider.overrideWithValue((_) async => rescanCount++),
       settingsMusicFoldersPageProvider.overrideWithValue(
         (_) => const Text('Folders page stand-in'),
       ),

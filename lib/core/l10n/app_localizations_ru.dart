@@ -1039,6 +1039,20 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
+  String libraryScanNewSongs(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Добавлено $count новой песни',
+      many: 'Добавлено $count новых песен',
+      few: 'Добавлены $count новые песни',
+      one: 'Добавлена $count новая песня',
+      zero: 'Новых песен не найдено',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String libraryScanNoChanges(int count, String time) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

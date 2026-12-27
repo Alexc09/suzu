@@ -230,6 +230,7 @@
   "libraryScanFindingSongs": "Mencari lagu…",
   "libraryScanSavingChanges": "Memperbarui koleksimu…",
   "libraryScanSongsFound": "{count, plural, =0{Tidak ada lagu ditemukan} other{{count} lagu ditemukan}}",
+  "libraryScanNewSongs": "{count, plural, =0{Tidak ada lagu baru ditemukan} other{{count} lagu baru ditambahkan}}",
   "libraryScanNoChanges": "Tidak ada perubahan. {count, plural, other{{count} lagu}}. Diperiksa pukul {time}.",
   "libraryScanChanged": "Koleksi diperbarui. Sekarang {count, plural, other{{count} lagu}}.",
   "libraryScanFailed": "Tidak bisa memeriksa musikmu. Coba lagi.",

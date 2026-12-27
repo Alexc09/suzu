@@ -230,6 +230,7 @@
   "libraryScanFindingSongs": "Procurando músicas…",
   "libraryScanSavingChanges": "Atualizando sua biblioteca…",
   "libraryScanSongsFound": "{count, plural, =0{Nenhuma música encontrada} =1{{count} música encontrada} other{{count} músicas encontradas}}",
+  "libraryScanNewSongs": "{count, plural, =0{Nenhuma música nova encontrada} =1{{count} música nova adicionada} other{{count} músicas novas adicionadas}}",
   "libraryScanNoChanges": "Sem alterações. {count, plural, =1{{count} música} other{{count} músicas}}. Verificado às {time}.",
   "libraryScanChanged": "Biblioteca atualizada. {count, plural, =1{{count} música} other{{count} músicas}} agora.",
   "libraryScanFailed": "Não foi possível verificar suas músicas. Tente de novo.",

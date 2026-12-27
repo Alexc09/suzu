@@ -331,6 +331,8 @@
   "libraryScanSavingChanges": "Updating your library…",
   "libraryScanSongsFound": "{count, plural, =0{No songs found} =1{1 song found} other{{count} songs found}}",
   "@libraryScanSongsFound": { "placeholders": { "count": { "type": "int" } } },
+  "libraryScanNewSongs": "{count, plural, =0{No new songs found} =1{1 new song added} other{{count} new songs added}}",
+  "@libraryScanNewSongs": { "description": "Message at the end of a rescan.", "placeholders": { "count": { "type": "int" } } },
   "libraryScanNoChanges": "No changes. {count, plural, =1{1 song} other{{count} songs}}. Checked at {time}.",
   "@libraryScanNoChanges": { "description": "After a rescan found nothing new; time is when it finished, in the phone's clock format.", "placeholders": { "count": { "type": "int" }, "time": { "type": "String", "example": "14:29" } } },
   "libraryScanChanged": "Library updated. {count, plural, =1{1 song} other{{count} songs}} now.",

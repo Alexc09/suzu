@@ -41,8 +41,10 @@ final settingsScanStatusProvider = Provider<SettingsScanStatus>(
   (ref) => const SettingsScanStatus(activity: SettingsScanActivity.idle),
 );
 
-/// Starts a rescan. Null hides the "Rescan library" row.
-final settingsRescanProvider = Provider<Future<void> Function()?>((ref) => null);
+/// Starts a rescan and says how many new songs it found. Null hides the "Rescan library" row.
+final settingsRescanProvider = Provider<Future<void> Function(BuildContext context)?>(
+  (ref) => null,
+);
 
 /// Builds the Music folders page (library_scan's `MusicFoldersPage`). Null hides the row.
 final settingsMusicFoldersPageProvider = Provider<WidgetBuilder?>((ref) => null);

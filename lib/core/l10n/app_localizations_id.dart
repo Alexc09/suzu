@@ -929,6 +929,17 @@ class AppLocalizationsId extends AppLocalizations {
   }
 
   @override
+  String libraryScanNewSongs(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count lagu baru ditambahkan',
+      zero: 'Tidak ada lagu baru ditemukan',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String libraryScanNoChanges(int count, String time) {
     String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count lagu');
     return 'Tidak ada perubahan. $_temp0. Diperiksa pukul $time.';

@@ -230,6 +230,7 @@
   "libraryScanFindingSongs": "गाने खोजे जा रहे हैं…",
   "libraryScanSavingChanges": "आपकी लाइब्रेरी अपडेट हो रही है…",
   "libraryScanSongsFound": "{count, plural, =0{कोई गाना नहीं मिला} =1{{count} गाना मिला} other{{count} गाने मिले}}",
+  "libraryScanNewSongs": "{count, plural, =0{कोई नया गाना नहीं मिला} =1{{count} नया गाना जोड़ा गया} other{{count} नए गाने जोड़े गए}}",
   "libraryScanNoChanges": "कोई बदलाव नहीं। {count, plural, =1{{count} गाना} other{{count} गाने}}। {time} पर जाँचा गया।",
   "libraryScanChanged": "लाइब्रेरी अपडेट हो गई। अब {count, plural, =1{{count} गाना} other{{count} गाने}}।",
   "libraryScanFailed": "आपका म्यूज़िक जाँचा नहीं जा सका। फिर से कोशिश करें।",

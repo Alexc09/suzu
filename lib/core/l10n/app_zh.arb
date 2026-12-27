@@ -230,6 +230,7 @@
   "libraryScanFindingSongs": "正在查找歌曲…",
   "libraryScanSavingChanges": "正在更新音乐库…",
   "libraryScanSongsFound": "{count, plural, =0{未找到歌曲} other{找到 {count} 首歌曲}}",
+  "libraryScanNewSongs": "{count, plural, =0{未找到新歌曲} other{已添加 {count} 首新歌曲}}",
   "libraryScanNoChanges": "没有变化。{count, plural, other{{count} 首歌曲}}。检查时间：{time}。",
   "libraryScanChanged": "音乐库已更新。现有{count, plural, other{ {count} 首歌曲}}。",
   "libraryScanFailed": "无法检查你的音乐。请重试。",
