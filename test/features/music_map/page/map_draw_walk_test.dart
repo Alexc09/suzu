@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/data/music_map/map_kind.dart';
 import 'package:music_player/features/music_map/draw/walk_draw_bar.dart';
 import 'package:music_player/features/music_map/draw/walk_drawing_painter.dart';
+import 'package:music_player/features/music_map/map_visit_request.dart';
 import 'package:music_player/features/music_map/page/map_inside.dart';
 import 'package:music_player/features/music_map/page/music_map_page.dart';
 import 'package:music_player/features/music_map/page/town_view.dart';
@@ -145,6 +147,22 @@ void main() {
     await finger.up();
     await page.settle();
     expect(find.byType(MapWalkCard).hitTestable(), findsOneWidget);
+  });
+
+  testWidgets('"Playing from" leads to its neighbourhood and ends drawing', (tester) async {
+    final page = VisitedMap(tester, map);
+    await page.show();
+    await startDrawing(page);
+    ProviderScope.containerOf(
+      tester.element(find.byType(MusicMapPage)),
+    ).read(mapVisitRequestProvider.notifier).request(_pop.name);
+    await page.settle();
+    expect(find.byType(MapInside), findsOneWidget);
+    expect(bar, findsNothing);
+    await page.back();
+    await page.settle();
+    expect(find.byType(MapInside), findsNothing);
+    expect(bar, findsNothing);
   });
 
   testWidgets('a new walk can be drawn over the one that shows', (tester) async {
