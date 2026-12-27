@@ -65,9 +65,13 @@ void main() {
         final file = 'draw-$name-${brightness.name}';
         final page = VisitedMap(tester, madeUpMap(madeUpCounts));
         await page.show(size: size, textScale: textScale, brightness: brightness);
-        // On its side the page scrolls on to the button, past the first line of the bar.
         await startDrawing(page);
-        expectWholeBar(tester, mapL10n.mapDrawHint);
+        final scroll = tester.state<ScrollableState>(find.byType(Scrollable).first).position;
+        final canScroll = scroll.maxScrollExtent > 0;
+        // Under the town the bar covers a part of it until the page is at its end.
+        if (size == _phone) scroll.jumpTo(scroll.maxScrollExtent);
+        await tester.pump();
+        expectWholeBar(tester, canScroll ? mapL10n.mapDrawScrollHint : mapL10n.mapDrawHint);
         final stage = stageOf(tester);
         final places = [
           for (final n in painterOf<TownPainter>(tester).scene.neighbourhoods)
@@ -99,6 +103,7 @@ void main() {
       final scroll = tester.state<ScrollableState>(find.byType(Scrollable).first).position;
       scroll.jumpTo(scroll.maxScrollExtent);
       await tester.pump();
+      await picture(page, 'full-${brightness.name}-drawing-end');
       final low = tester.getRect(find.byType(WalkDrawBar)).top - 80;
       const top = Offset(200, 100);
       final up = [Offset(60, low), Offset(300, low - 80), Offset(100, low - 180), top];
