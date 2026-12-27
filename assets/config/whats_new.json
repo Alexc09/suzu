@@ -2,6 +2,23 @@
   "version": 1,
   "releases": [
     {
+      "version": "1.5.0",
+      "changes": [
+        {
+          "en": "Wrong lyrics from the internet? “Wrong lyrics” under them takes them away, and Suzu does not bring the same ones back"
+        },
+        {
+          "en": "After you cut the start of a song, its timed lyrics still fit"
+        },
+        {
+          "en": "A song you move to another folder keeps its heart, stars, plays and playlists"
+        },
+        {
+          "en": "Queue: a tap on a song plays it at once, also while the music is paused"
+        }
+      ]
+    },
+    {
       "version": "1.4.2",
       "changes": [
         {
