@@ -114,6 +114,7 @@ class _GlassTopButtonsState extends State<GlassTopButtons> {
     child: Semantics(
       button: true,
       label: button.tooltip,
+      enabled: true,
       toggled: button.isOn,
       // No ink: what is painted over the glass from outside would show up in its own blur.
       child: InkResponse(
