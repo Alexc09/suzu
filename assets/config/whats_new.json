@@ -2,6 +2,26 @@
   "version": 1,
   "releases": [
     {
+      "version": "1.4.2",
+      "changes": [
+        {
+          "en": "Music map: a walk now starts from an icon at the top, and two fingers scroll the town while you draw"
+        },
+        {
+          "en": "“Rescan library” says how many new songs it added, or that there are none"
+        },
+        {
+          "en": "The chord progression under the seek bar now shows all through the song. Tap it to see all of them."
+        },
+        {
+          "en": "Messages with Undo are liquid glass, also the one inside a list"
+        },
+        {
+          "en": "After you remove the last song of a list, its Undo no longer hides behind the small player"
+        }
+      ]
+    },
+    {
       "version": "1.4.1",
       "changes": [
         {
