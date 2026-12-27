@@ -15,10 +15,11 @@ import 'chord_progression_sheet.dart';
 import 'playing_chord.dart';
 import 'song_progressions.dart';
 
-/// "1-6-2-5 · Turnaround": the chords that the song repeats in the part playing now, between the two
-/// times under the seek bar. That room is free in every style, so the chords never move for it. Where it
-/// does not fit on one line, the name goes first, then the whole line. A tap opens the sheet
-/// "Chord progression". Numbers that count from another key than the song's have it behind them: "2-5-1-6
+/// "1-6-2-5 · Turnaround": the chords that the song repeats, between the two times under the seek bar,
+/// all through the song (user, 2026-12-27): the progression playing now, and in a part without one the
+/// last that played. That room is free in every style, so the chords never move for it. Where it does
+/// not fit on one line, the name goes first, then the whole line. A tap opens the sheet
+/// "Chord progression" with all of them. Numbers that count from another key than the song's have it behind them: "2-5-1-6
 /// · Turnaround (in F major)".
 class ChordProgressionLine extends ConsumerWidget {
   const ChordProgressionLine({super.key, required this.songId});
@@ -29,7 +30,9 @@ class ChordProgressionLine extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final times = ref.watch(progressionTimesProvider(songId));
     final progression = ref.watch(
-      playingChordStartProvider(songId).select((start) => start == null ? null : times?.at(start)),
+      playingChordStartProvider(
+        songId,
+      ).select((start) => start == null ? null : times?.nearest(start)),
     );
     final stepNumbers = ref.watch(songStepNumbersProvider(songId));
     if (progression == null || stepNumbers == null) return const SizedBox.shrink();

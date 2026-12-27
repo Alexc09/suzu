@@ -44,4 +44,15 @@ class ProgressionTimes {
     }
     return null;
   }
+
+  /// The one playing at [position]; in a part without one, the last one before it, at the start of the
+  /// song the first one after it. Null only for a song without progressions.
+  FoundProgression? nearest(Duration position) {
+    var latest = _times.firstOrNull?.progression;
+    for (final (:start, end: _, :progression) in _times) {
+      if (position < start) break;
+      latest = progression;
+    }
+    return latest;
+  }
 }

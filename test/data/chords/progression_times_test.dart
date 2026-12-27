@@ -61,4 +61,24 @@ void main() {
   test('a song without a progression never shows one', () {
     expect(_shownIn('C Dm F Em G Dm Am Em F Am G F')(4), isNull);
   });
+
+  test(
+    'the nearest one fills the parts without: the last one played, before the first the first',
+    () {
+      final timeline = timelineOf('E♭m D♭ B $_verseChords E♭m D♭ B $_chorusChords -:9');
+      final times = ProgressionTimes.of(timeline, findIn(timeline), longestBreakBeats: 8);
+      String? nearest(num beat) => times.nearest(testBeat * beat)?.numbers;
+      expect([times.at(Duration.zero), times.at(testBeat * 77)], [null, null]);
+      expect(
+        [nearest(0), nearest(12), nearest(77), nearest(87.9), nearest(88), nearest(160)],
+        [_verse, _verse, _verse, _verse, _chorus, _chorus],
+      );
+    },
+  );
+
+  test('a song without a progression has no nearest one', () {
+    final timeline = timelineOf('C Dm F Em G Dm Am Em F Am G F');
+    final times = ProgressionTimes.of(timeline, findIn(timeline), longestBreakBeats: 8);
+    expect(times.nearest(testBeat * 4), isNull);
+  });
 }

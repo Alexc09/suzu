@@ -40,7 +40,7 @@ SongChords _unnamed() => madeUpChords([
 /// Where the same content shows.
 enum _Place { sheet, songInfo }
 
-/// The sheet opens from code here: the line under the seek bar is only there while a loop plays.
+/// The sheet opens from code here: a song without a loop has no line under the seek bar to tap.
 Future<void> _open(WidgetTester tester, ChordsKit kit, _Place place, {int song = 0}) async {
   final context = tester.element(find.byType(NowPlayingPage));
   switch (place) {

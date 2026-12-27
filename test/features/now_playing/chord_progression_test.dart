@@ -423,7 +423,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('the line follows the song, paused and after a seek, and moves nothing', (
+  testWidgets('the line shows all through the song, follows it after a seek, and moves nothing', (
     tester,
   ) async {
     usePhoneWindow(tester);
@@ -442,9 +442,9 @@ void main() {
       (65, _chorusLine), // Two wrong chords.
       (69, _chorusLine),
       (101, _verseLine),
-      (140, null), // Other chords for long.
+      (140, _verseLine), // Other chords for long: the last one stays.
       (40, _chorusLine),
-      (170, null), // Silence.
+      (170, _verseLine), // Silence.
       (5, _verseLine),
     ]) {
       await kit.player.seekTo(seconds * 1000);
