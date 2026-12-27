@@ -270,7 +270,13 @@ void main() {
     late VoidCallback putBack;
 
     /// The list as it is when the song has gone and its strip has not come yet, then the strip.
-    Future<void> deleteLastSong(WidgetTester tester, {bool disableAnimations = false}) async {
+    /// [beforeEnd]: how far the list is from its end then; [spaceBelow]: empty space below its last row.
+    Future<void> deleteLastSong(
+      WidgetTester tester, {
+      bool disableAnimations = false,
+      double beforeEnd = 0,
+      double spaceBelow = 0,
+    }) async {
       usePhoneWindow(tester);
       final before = [for (var id = 0; id < songCount; id++) id];
       final songs = ValueNotifier([...before]..removeLast());
@@ -291,6 +297,7 @@ void main() {
                     ).copyWith(padding: const EdgeInsets.only(bottom: barsHeight)),
                     child: ListView.builder(
                       controller: scroll,
+                      padding: EdgeInsets.only(bottom: barsHeight + spaceBelow),
                       itemCount: rows.itemCount,
                       itemBuilder: (_, index) => rows.isStrip(index)
                           ? InListUndoStrip(undo: ref.watch(inListUndoProvider)!)
@@ -308,6 +315,8 @@ void main() {
       );
       scroll.jumpTo(scroll.position.maxScrollExtent);
       await tester.pumpAndSettle();
+      scroll.jumpTo(scroll.position.maxScrollExtent - beforeEnd);
+      await tester.pump();
       ProviderScope.containerOf(tester.element(find.byType(ListView)))
           .read(inListUndoProvider.notifier)
           .show(
@@ -372,6 +381,22 @@ void main() {
         await tester.pump();
         await tester.pumpAndSettle();
         expect(hiddenPart(tester, of: lastRow), moreOrLessEquals(0, epsilon: 1));
+      });
+    }
+
+    for (final (beforeEnd, spaceBelow) in [(0.0, 12.0), (10.0, 0.0), (30.0, 12.0), (60.0, 24.0)]) {
+      testWidgets('after Undo too when the list was $beforeEnd before its end, '
+          'with $spaceBelow of space below its rows', (tester) async {
+        await deleteLastSong(tester, beforeEnd: beforeEnd, spaceBelow: spaceBelow);
+        await tester.pump(AppMotion.standard.settleDuration * 2);
+        expect(hiddenPart(tester), lessThanOrEqualTo(1));
+        await tester.tap(find.byType(UndoPill));
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 1));
+        putBack();
+        await tester.pump();
+        await tester.pumpAndSettle();
+        expect(hiddenPart(tester, of: lastRow), lessThanOrEqualTo(1));
       });
     }
 
