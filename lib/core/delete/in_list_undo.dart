@@ -199,6 +199,7 @@ class InListUndoStrip extends ConsumerWidget {
       button: UndoPill(
         label: l10n.deleteUndoButtonLabel(undo.title),
         onPressed: () {
+          staysAtEndWhenRowIsBack(context);
           ref.read(inListUndoProvider.notifier).hide(only: undo);
           undo.onUndo();
         },

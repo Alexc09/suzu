@@ -38,17 +38,44 @@ class _ScrollsClearOfBarsState extends State<ScrollsClearOfBars> {
     if (hidden <= 0) return;
     final position = scrollable.position;
     final target = min(position.pixels + hidden, position.maxScrollExtent);
-    if (target <= position.pixels) return;
-    if (AppMotion.isReduced(context)) return position.jumpTo(target);
-    unawaited(
-      position.animateTo(
-        target,
-        duration: AppMotion.standard.settleDuration,
-        curve: AppMotion.standard.curve,
-      ),
-    );
+    if (target > position.pixels) _scroll(scrollable, target);
   }
 
   @override
   Widget build(BuildContext context) => widget.child;
+}
+
+/// Call when Undo is tapped: a list around [context] that is scrolled to its end scrolls to its new
+/// end once the row is back, so that its last row does not stay under the bars. That may take a
+/// while, as Android can ask first. A list that the user scrolls meanwhile stays where it is.
+void staysAtEndWhenRowIsBack(BuildContext context) {
+  final scrollable = Scrollable.maybeOf(context);
+  if (scrollable == null || scrollable.position.extentAfter > _tolerance) return;
+  var end = scrollable.position.maxScrollExtent;
+  // Looks only in frames that come anyway.
+  void look(Duration _) {
+    if (!scrollable.mounted) return;
+    final position = scrollable.position;
+    if (position.pixels < min(end, position.maxScrollExtent) - _tolerance) return;
+    if (position.maxScrollExtent > end + _tolerance) {
+      return _scroll(scrollable, position.maxScrollExtent);
+    }
+    end = position.maxScrollExtent;
+    WidgetsBinding.instance.addPostFrameCallback(look);
+  }
+
+  WidgetsBinding.instance.addPostFrameCallback(look);
+}
+
+const double _tolerance = 1;
+
+void _scroll(ScrollableState scrollable, double target) {
+  if (AppMotion.isReduced(scrollable.context)) return scrollable.position.jumpTo(target);
+  unawaited(
+    scrollable.position.animateTo(
+      target,
+      duration: AppMotion.standard.settleDuration,
+      curve: AppMotion.standard.curve,
+    ),
+  );
 }

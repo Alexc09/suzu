@@ -267,31 +267,41 @@ void main() {
   group('after the last row of a list scrolled to its end, with bars over its bottom', () {
     const barsHeight = 140.0;
 
+    late VoidCallback putBack;
+
     /// The list as it is when the song has gone and its strip has not come yet, then the strip.
     Future<void> deleteLastSong(WidgetTester tester, {bool disableAnimations = false}) async {
       usePhoneWindow(tester);
       final before = [for (var id = 0; id < songCount; id++) id];
-      final shown = [...before]..removeLast();
+      final songs = ValueNotifier([...before]..removeLast());
+      addTearDown(songs.dispose);
+      putBack = () => songs.value = before;
       await tester.pumpWidget(
         ProviderScope(
           child: themedApp(
             disableAnimations: disableAnimations,
-            Consumer(
-              builder: (context, ref, _) {
-                final rows = SongListWithStrip.of(ref, listKey, shown);
-                return MediaQuery(
-                  data: MediaQuery.of(
-                    context,
-                  ).copyWith(padding: const EdgeInsets.only(bottom: barsHeight)),
-                  child: ListView.builder(
-                    controller: scroll,
-                    itemCount: rows.itemCount,
-                    itemBuilder: (_, index) => rows.isStrip(index)
-                        ? InListUndoStrip(undo: ref.watch(inListUndoProvider)!)
-                        : SizedBox(height: rowHeight, child: Text('Song ${rows.songIndex(index)}')),
-                  ),
-                );
-              },
+            ValueListenableBuilder(
+              valueListenable: songs,
+              builder: (_, shown, _) => Consumer(
+                builder: (context, ref, _) {
+                  final rows = SongListWithStrip.of(ref, listKey, shown);
+                  return MediaQuery(
+                    data: MediaQuery.of(
+                      context,
+                    ).copyWith(padding: const EdgeInsets.only(bottom: barsHeight)),
+                    child: ListView.builder(
+                      controller: scroll,
+                      itemCount: rows.itemCount,
+                      itemBuilder: (_, index) => rows.isStrip(index)
+                          ? InListUndoStrip(undo: ref.watch(inListUndoProvider)!)
+                          : SizedBox(
+                              height: rowHeight,
+                              child: Text('Song ${rows.songIndex(index)}'),
+                            ),
+                    ),
+                  );
+                },
+              ),
             ),
           ),
         ),
@@ -313,8 +323,8 @@ void main() {
       await tester.pump();
     }
 
-    double hiddenPart(WidgetTester tester) =>
-        tester.getBottomLeft(strip).dy -
+    double hiddenPart(WidgetTester tester, {Finder? of}) =>
+        tester.getBottomLeft(of ?? strip).dy -
         (tester.getBottomLeft(find.byType(ListView)).dy - barsHeight);
 
     testWidgets('the strip scrolls clear of the bars', (tester) async {
@@ -339,6 +349,41 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
       await tester.pump(const Duration(milliseconds: 400));
 
+      expect(scroll.offset, away);
+    });
+
+    final lastRow = find.ancestor(
+      of: find.text('Song ${songCount - 1}'),
+      matching: find.byWidgetPredicate(
+        (widget) => widget is SizedBox && widget.height == rowHeight,
+      ),
+    );
+
+    for (final disableAnimations in [false, true]) {
+      testWidgets('after Undo the row that comes back later is clear of the bars too, '
+          'animations ${disableAnimations ? 'off' : 'on'}', (tester) async {
+        await deleteLastSong(tester, disableAnimations: disableAnimations);
+        await tester.pump(AppMotion.standard.settleDuration * 2);
+        await tester.tap(find.byType(UndoPill));
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 3));
+        expect(lastRow, findsNothing);
+        putBack();
+        await tester.pump();
+        await tester.pumpAndSettle();
+        expect(hiddenPart(tester, of: lastRow), moreOrLessEquals(0, epsilon: 1));
+      });
+    }
+
+    testWidgets('after Undo a list that was scrolled away meanwhile stays there', (tester) async {
+      await deleteLastSong(tester, disableAnimations: true);
+      await tester.tap(find.byType(UndoPill));
+      await tester.pump();
+      final away = scroll.offset - 200;
+      scroll.jumpTo(away);
+      await tester.pump();
+      putBack();
+      await tester.pumpAndSettle();
       expect(scroll.offset, away);
     });
   });
