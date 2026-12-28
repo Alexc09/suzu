@@ -5,6 +5,7 @@ import '../config/tuning.dart';
 import '../database/app_database.dart';
 import '../database/tables.dart';
 import '../logic/listening_table.dart';
+import '../logic/memory_facts.dart';
 
 part 'play_event_queries.g.dart';
 
@@ -55,11 +56,11 @@ class PlayEventQueries extends DatabaseAccessor<AppDatabase> with _$PlayEventQue
   Future<void> insertEvents(List<PlayEventsCompanion> events) =>
       batch((batch) => batch.insertAll(playEvents, events, mode: InsertMode.insertOrIgnore));
 
-  /// [PlayTuning.counts] in SQL.
-  Expression<bool> _counts(PlayTuning rule) =>
-      playEvents.playedMs.isBiggerOrEqualValue(rule.countMinMs) |
+  /// [PlayTuning.counts] in SQL, for [playedMs] (that of [playEvents] when left out).
+  Expression<bool> _counts(PlayTuning rule, [GeneratedColumn<int>? playedMs]) =>
+      (playedMs ?? playEvents.playedMs).isBiggerOrEqualValue(rule.countMinMs) |
       (songs.durationMs.isBiggerThanValue(0) &
-          (playEvents.playedMs * const Constant(100)).isBiggerOrEqual(
+          ((playedMs ?? playEvents.playedMs) * const Constant(100)).isBiggerOrEqual(
             songs.durationMs * Constant(rule.countMinPercent),
           ));
 
@@ -195,4 +196,100 @@ class PlayEventQueries extends DatabaseAccessor<AppDatabase> with _$PlayEventQue
     }
     return null;
   }
+
+  /// When the first counted play between [from] and [before] began, also of a song whose file is
+  /// gone since. Null without any.
+  Future<DateTime?> firstPlayAt(
+    PlayTuning rule, {
+    required DateTime from,
+    required DateTime before,
+  }) async {
+    final query = _allCountedPlays(rule)
+      ..addColumns([playEvents.startedAt])
+      ..where(_isStartedIn(playEvents.startedAt, from, before))
+      ..orderBy([OrderingTerm.asc(playEvents.startedAt)])
+      ..limit(1);
+    return (await query.getSingleOrNull())?.read(playEvents.startedAt);
+  }
+
+  /// For each of [spans], whether a counted play began in it, in one query. Also of songs whose file
+  /// is gone since: the listening happened.
+  Future<List<bool>> hasPlaysIn(
+    PlayTuning rule,
+    List<({DateTime start, DateTime end})> spans,
+  ) async {
+    if (spans.isEmpty) return const [];
+    final columns = [
+      for (final span in spans)
+        existsQuery(
+          _allCountedPlays(rule)
+            ..addColumns([playEvents.id])
+            ..where(_isStartedIn(playEvents.startedAt, span.start, span.end)),
+        ),
+    ];
+    final row = await attachedDatabase.selectExpressions(columns).getSingle();
+    return [for (final column in columns) row.read(column)!];
+  }
+
+  /// Every finished and skipped song that began between [from] and [before].
+  Future<List<MemoryPlay>> playsBetween(PlayTuning rule, DateTime from, DateTime before) async {
+    final query =
+        selectOnly(
+            playEvents,
+          ).join([innerJoin(songs, songs.id.equalsExp(playEvents.songId), useColumns: false)])
+          ..addColumns([
+            playEvents.songId,
+            playEvents.startedAt,
+            playEvents.playedMs,
+            songs.durationMs,
+            songs.isMissing,
+          ])
+          ..where(_isStartedIn(playEvents.startedAt, from, before));
+    return [
+      for (final row in await query.get())
+        (
+          songId: row.read(playEvents.songId)!,
+          startedAt: row.read(playEvents.startedAt)!,
+          playedMs: row.read(playEvents.playedMs)!,
+          isCounted:
+              !row.read(songs.isMissing)! &&
+              rule.counts(
+                playedMs: row.read(playEvents.playedMs)!,
+                durationMs: row.read(songs.durationMs)!,
+              ),
+        ),
+    ];
+  }
+
+  /// The songs (whose file is here) whose first counted play ever began between [from] and [before],
+  /// the first heard first (ties by song id). Plays before [earliest] are taken for a wrong clock.
+  Future<List<int>> songIdsFirstPlayedBetween(
+    PlayTuning rule,
+    DateTime from,
+    DateTime before, {
+    required DateTime earliest,
+  }) async {
+    final earlier = alias(playEvents, 'earlier');
+    final firstStarted = playEvents.startedAt.min();
+    final query = _countedPlays(rule)
+      ..addColumns([playEvents.songId, firstStarted])
+      ..where(
+        _isStartedIn(playEvents.startedAt, from, before) &
+            notExistsQuery(
+              selectOnly(earlier)
+                ..addColumns([earlier.id])
+                ..where(
+                  earlier.songId.equalsExp(playEvents.songId) &
+                      _isStartedIn(earlier.startedAt, earliest, from) &
+                      _counts(rule, earlier.playedMs),
+                ),
+            ),
+      )
+      ..groupBy([_perSong])
+      ..orderBy([OrderingTerm.asc(firstStarted), OrderingTerm.asc(playEvents.songId)]);
+    return _songIds(await query.get());
+  }
+
+  Expression<bool> _isStartedIn(Expression<DateTime> startedAt, DateTime from, DateTime before) =>
+      startedAt.isBiggerOrEqualValue(from) & startedAt.isSmallerThanValue(before);
 }
