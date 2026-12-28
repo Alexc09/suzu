@@ -12,6 +12,7 @@ import '../theme/app_dimensions.dart';
 import '../theme/app_icons.dart';
 import '../theme/app_motion.dart';
 import '../theme/app_theme.dart';
+import 'focus_only_overlay.dart';
 import 'keeps_its_room.dart';
 import 'mini_player_glow.dart';
 import 'mini_player_song.dart';
@@ -349,28 +350,32 @@ class _MiniPlayerState extends State<MiniPlayer> with TickerProviderStateMixin {
                 kind: GlassKind.miniPlayer,
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(GlassKind.miniPlayer.radius),
-                  child: Stack(
-                    children: [
-                      Positioned.fill(child: MiniPlayerGlow(progress: widget.progress)),
-                      _openArea(l10n, pageWidth),
-                      PositionedDirectional(
-                        end: _sidePadding,
-                        top: 0,
-                        bottom: 0,
-                        child: Center(
-                          child: IconButton(
-                            onPressed: widget.onPlayPause,
-                            tooltip: state.isPlaying ? l10n.pause : l10n.play,
-                            icon: Icon(
-                              state.isPlaying ? AppIcons.pause : AppIcons.playArrow,
-                              size: _playIconSize,
-                              fill: 1,
-                              color: context.colors.onSurface,
+                  // Its own, inside the clip: on the glass's a tint would be a rectangle.
+                  child: Material(
+                    type: MaterialType.transparency,
+                    child: Stack(
+                      children: [
+                        Positioned.fill(child: MiniPlayerGlow(progress: widget.progress)),
+                        _openArea(l10n, pageWidth),
+                        PositionedDirectional(
+                          end: _sidePadding,
+                          top: 0,
+                          bottom: 0,
+                          child: Center(
+                            child: IconButton(
+                              onPressed: widget.onPlayPause,
+                              tooltip: state.isPlaying ? l10n.pause : l10n.play,
+                              icon: Icon(
+                                state.isPlaying ? AppIcons.pause : AppIcons.playArrow,
+                                size: _playIconSize,
+                                fill: 1,
+                                color: context.colors.onSurface,
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -391,6 +396,8 @@ class _MiniPlayerState extends State<MiniPlayer> with TickerProviderStateMixin {
       onTapDown: (_) => _onPressDown(),
       onTapUp: (_) => _onPressEnd(),
       onTapCancel: _onPressEnd,
+      // The squash shows the press.
+      overlayColor: focusOnlyOverlay(context),
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: AppSizes.miniPlayerHeight),
         child: Padding(

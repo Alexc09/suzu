@@ -209,7 +209,11 @@ class _AppMenuState extends State<_AppMenu> {
             radius: radius,
             child: ClipRRect(
               borderRadius: BorderRadius.circular(radius),
-              child: MenuHeldStill(place: _place, growth: growth, child: _choices(isReduced)),
+              // Its own, inside the clip: a pressed first or last choice stays within the corners.
+              child: Material(
+                type: MaterialType.transparency,
+                child: MenuHeldStill(place: _place, growth: growth, child: _choices(isReduced)),
+              ),
             ),
           ),
         );
