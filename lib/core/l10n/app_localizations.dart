@@ -16553,6 +16553,156 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Start · Stop'**
   String get deskStartStop;
+
+  /// File size from 1 GB on, with one decimal: “4.2 GB”.
+  ///
+  /// In en, this message translates to:
+  /// **'{gigabytes} GB'**
+  String backupSizeGb(String gigabytes);
+
+  /// Backup page: switch above “Back up now”. On: the backup also holds all music files.
+  ///
+  /// In en, this message translates to:
+  /// **'Include your songs'**
+  String get fullBackupSwitch;
+
+  /// Under the switch “Include your songs”. The quoted words are the button's (backupNow). size: “4.2 GB”.
+  ///
+  /// In en, this message translates to:
+  /// **'“Back up now” also saves every song in your library, in its folders. About {size}. Automatic backups never hold songs.'**
+  String fullBackupSwitchSubtitle(String size);
+
+  /// Note on the Backup page while “Include your songs” is on.
+  ///
+  /// In en, this message translates to:
+  /// **'Your songs are copied into the backup. The files on your phone stay as they are.'**
+  String get fullBackupMusicCopied;
+
+  /// Title of the card while a backup with all songs is made.
+  ///
+  /// In en, this message translates to:
+  /// **'Backing up your songs'**
+  String get fullBackupRunningTitle;
+
+  /// In the card “Backing up your songs”.
+  ///
+  /// In en, this message translates to:
+  /// **'{done} of {total} songs · {percent} %. You can close the app.'**
+  String fullBackupRunningBody(int done, int total, int percent);
+
+  /// Message after a backup with all songs.
+  ///
+  /// In en, this message translates to:
+  /// **'Backed up with {count, plural, =1{1 song} other{{count} songs}} to {folder}/{fileName}'**
+  String fullBackupSavedSnack(int count, String folder, String fileName);
+
+  /// Title of the sheet with the songs that could not be read, and the message about it on other pages.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup saved, but {count, plural, =1{1 song is} other{{count} songs are}} missing from it'**
+  String fullBackupLeftOutTitle(int count);
+
+  /// Above the list of songs that are missing from the backup.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Suzu couldn’t read this song. Don’t delete it from your phone.} other{Suzu couldn’t read these songs. Don’t delete them from your phone.}}'**
+  String fullBackupLeftOutBody(int count);
+
+  /// Red card on the Backup page.
+  ///
+  /// In en, this message translates to:
+  /// **'Not enough room'**
+  String get fullBackupNoRoomTitle;
+
+  /// In the card “Not enough room”. needed and free: “4.2 GB”.
+  ///
+  /// In en, this message translates to:
+  /// **'The backup needs {needed}. {folder} has {free} free. Nothing was saved.'**
+  String fullBackupNoRoomBody(String needed, String folder, String free);
+
+  /// In the card “Not enough room”, when the storage does not say how much is free.
+  ///
+  /// In en, this message translates to:
+  /// **'The backup needs {needed}. {folder} has less free. Nothing was saved.'**
+  String fullBackupNoRoomUnknownBody(String needed, String folder);
+
+  /// Red card on the Backup page.
+  ///
+  /// In en, this message translates to:
+  /// **'This SD card can’t hold a file this big'**
+  String get fullBackupCardLimitTitle;
+
+  /// In the card “This SD card can’t hold a file this big”.
+  ///
+  /// In en, this message translates to:
+  /// **'Its format allows files up to 4 GB; this backup needs {needed}. Choose a folder on your phone.'**
+  String fullBackupCardLimitBody(String needed);
+
+  /// Red card on the Backup page.
+  ///
+  /// In en, this message translates to:
+  /// **'The backup with your songs failed'**
+  String get fullBackupFailedTitle;
+
+  /// In the card “The backup with your songs failed”.
+  ///
+  /// In en, this message translates to:
+  /// **'Your earlier backups and your songs are fine.'**
+  String get fullBackupFailedBody;
+
+  /// In the card “The backup with your songs failed”.
+  ///
+  /// In en, this message translates to:
+  /// **'Suzu can’t save to {folder}. The folder may have been deleted, or the SD card taken out. Your songs are fine.'**
+  String fullBackupFolderGoneBody(String folder);
+
+  /// In the card “The backup with your songs failed”.
+  ///
+  /// In en, this message translates to:
+  /// **'Suzu couldn’t read any of your songs, so nothing was saved. If they are on an SD card, check that it is in your phone.'**
+  String get fullBackupNoSongReadableBody;
+
+  /// Red card on the Backup page: Android or the end of the app stopped the work.
+  ///
+  /// In en, this message translates to:
+  /// **'The backup with your songs was cut off'**
+  String get fullBackupCutOffTitle;
+
+  /// In the card “The backup with your songs was cut off”, above the button “Back up now”.
+  ///
+  /// In en, this message translates to:
+  /// **'Make it again.'**
+  String get fullBackupCutOffBody;
+
+  /// Message at the next start of the app.
+  ///
+  /// In en, this message translates to:
+  /// **'The backup with your songs was cut off. Make it again.'**
+  String get fullBackupCutOffSnack;
+
+  /// Message after Stop.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup stopped. Nothing was saved.'**
+  String get fullBackupStoppedSnack;
+
+  /// Message after “Back up now” with “Include your songs” on.
+  ///
+  /// In en, this message translates to:
+  /// **'No songs to back up yet. Your library is empty.'**
+  String get fullBackupNoSongsSnack;
+
+  /// Button of a message on another page about a backup with songs: opens the Backup page.
+  ///
+  /// In en, this message translates to:
+  /// **'Show'**
+  String get fullBackupShow;
+
+  /// A backup with all songs in the list of backups. when: “Today, 14:48”.
+  ///
+  /// In en, this message translates to:
+  /// **'{when} · With songs'**
+  String fullBackupRowTitle(String when);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

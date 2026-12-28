@@ -10,6 +10,7 @@ import '../../../data/backup/backup_service.dart' show AddedResults;
 /// Bytes per KB in "14 KB".
 const int _bytesPerKilobyte = 1024;
 const int _kilobytesPerMegabyte = 1024;
+const int _kilobytesPerGigabyte = 1024 * _kilobytesPerMegabyte;
 
 /// When a backup was made, like the design: "Today, 09:30", "Yesterday, 03:00", "28 Nov, 03:00".
 /// The time follows the phone's 12/24-hour setting ("Today, 9:30 AM"), like every other time
@@ -36,13 +37,14 @@ String backupWhen(
   };
 }
 
-/// "14 KB", at least 1; from 1 MB on "3.9 MB".
+/// "14 KB", at least 1; from 1 MB on "3.9 MB", from 1 GB on "4.2 GB".
 String backupSize(AppLocalizations l10n, int sizeBytes) {
   final kilobytes = (sizeBytes / _bytesPerKilobyte).round();
   if (kilobytes < _kilobytesPerMegabyte) return l10n.backupSizeKb(max(1, kilobytes));
-  return l10n.backupSizeMb(
-    NumberFormat('0.0', l10n.localeName).format(kilobytes / _kilobytesPerMegabyte),
-  );
+  final format = NumberFormat('0.0', l10n.localeName);
+  return kilobytes < _kilobytesPerGigabyte
+      ? l10n.backupSizeMb(format.format(kilobytes / _kilobytesPerMegabyte))
+      : l10n.backupSizeGb(format.format(kilobytes / _kilobytesPerGigabyte));
 }
 
 /// The message after "Add results from your computer?".

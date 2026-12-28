@@ -44,6 +44,10 @@ class FullBackups {
   /// is small next to it.
   Future<({int count, int bytes})> songsSize() => _db.songFilesSize();
 
+  /// See [BackupQueries.artistsOfFiles].
+  Future<Map<String, String>> artistsOf(List<FullBackupLeftOut> songs) =>
+      _db.artistsOfFiles([for (final song in songs) song.path]);
+
   /// See [FullBackupService.states].
   Stream<FullBackupState?> get states => _jobs.states;
 

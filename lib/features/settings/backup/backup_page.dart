@@ -14,6 +14,7 @@ import '../../../core/widgets/undo_snackbar.dart';
 import '../../../core/widgets/page_bar.dart';
 import '../../../core/widgets/whole_words.dart';
 import '../../../data/backup/backup_file_names.dart';
+import '../../../data/backup/full_backup_file_names.dart';
 import '../../../data/providers.dart' show tuningProvider;
 import '../../../data/settings/backup_settings_store.dart';
 import '../../../platform/backup_folder_service.dart';
@@ -21,6 +22,8 @@ import 'backup_view_model.dart';
 import '../settings_parts.dart';
 import 'backup_widgets.dart';
 import 'backup_wording.dart';
+import 'full_backup_view_model.dart';
+import 'full_backup_widgets.dart';
 import 'restore_actions.dart';
 import 'restore_flow.dart';
 import 'restore_page.dart';
@@ -45,6 +48,12 @@ class _BackupPageState extends ConsumerState<BackupPage> {
   }
 
   Future<void> _backUpNow() async {
+    if (!await ref.read(fullBackupViewModelProvider.notifier).isWanted()) return _backUpSmall();
+    if (mounted) await startFullBackup(context, ref);
+  }
+
+  /// Without the songs.
+  Future<void> _backUpSmall() async {
     final l10n = AppLocalizations.of(context);
     final result = await ref.read(backupViewModelProvider.notifier).backUpNow();
     if (!mounted) return;
@@ -66,7 +75,7 @@ class _BackupPageState extends ConsumerState<BackupPage> {
   Future<void> _chooseFolder() async {
     final before = ref.read(backupViewModelProvider);
     if (!await ref.read(backupViewModelProvider.notifier).chooseFolder()) return;
-    if (before.hasFailed) return _backUpNow();
+    if (before.hasFailed) return _backUpSmall();
     if (!mounted) return;
     final l10n = AppLocalizations.of(context);
     final folder = ref.read(backupViewModelProvider).settings.folder?.label ?? '';
@@ -97,17 +106,22 @@ class _BackupPageState extends ConsumerState<BackupPage> {
     final settings = state.settings;
     final keepCount = ref.watch(tuningProvider).backup.keepCount;
     final now = ref.watch(clockProvider).now();
-    final hasBackups = state.backups.isNotEmpty;
-    return PageScaffold(
+    final hasBackups = state.allBackups.isNotEmpty;
+    final full = ref.watch(fullBackupViewModelProvider);
+    final page = PageScaffold(
       title: l10n.backupPageTitle,
       body: PageListView(
         children: [
           const SizedBox(height: AppSpacing.xs),
-          if (state.isLoaded)
+          if (full.hasCard)
+            FullBackupCard(state: full, folderLabel: settings.folder?.label ?? '')
+          else if (state.isLoaded)
             _StatusCard(
               state: state,
+              isBusy: state.isBackingUp || full.isBusy,
               now: now,
-              onBackUpNow: _backUpNow,
+              // "Try again" is for the backup that failed, which had no songs.
+              onBackUpNow: state.hasFailed ? _backUpSmall : _backUpNow,
               onChooseFolder: _chooseFolder,
             ),
           SettingsGroup(
@@ -162,8 +176,9 @@ class _BackupPageState extends ConsumerState<BackupPage> {
                 note: null,
               ),
             ),
-          BackupNote(l10n.backupMusicNotCopied),
-          if (hasBackups && !state.hasFailed)
+          BackupNote(full.isOn ? l10n.fullBackupMusicCopied : l10n.backupMusicNotCopied),
+          if (full.isOffered) FullBackupSwitch(state: full),
+          if (full.isOn || full.hasCard || (hasBackups && !state.hasFailed))
             // Design `.stg-btnrow` (tonal-settings.css:48-49): full width, padding 16 16 8.
             Padding(
               padding: const EdgeInsets.fromLTRB(
@@ -173,7 +188,7 @@ class _BackupPageState extends ConsumerState<BackupPage> {
                 AppSpacing.sm,
               ),
               child: _BackUpNowButton(
-                isBusy: state.isBackingUp,
+                isBusy: state.isBackingUp || full.isBusy,
                 onPressed: _backUpNow,
                 isFullWidth: true,
               ),
@@ -181,7 +196,7 @@ class _BackupPageState extends ConsumerState<BackupPage> {
           if (hasBackups)
             SettingsGroup(
               label: l10n.backupRecentHeader,
-              children: [for (final file in state.backups) BackupFileRow(file: file, now: now)],
+              children: [for (final file in state.allBackups) BackupFileRow(file: file, now: now)],
             )
           else ...[
             BackupHeader(l10n.backupRecentHeader),
@@ -220,6 +235,7 @@ class _BackupPageState extends ConsumerState<BackupPage> {
         ],
       ),
     );
+    return FullBackupEnds(child: page);
   }
 }
 
@@ -288,12 +304,14 @@ class _FolderRow extends StatelessWidget {
 class _StatusCard extends StatelessWidget {
   const _StatusCard({
     required this.state,
+    required this.isBusy,
     required this.now,
     required this.onBackUpNow,
     required this.onChooseFolder,
   });
 
   final BackupState state;
+  final bool isBusy;
   final DateTime now;
   final VoidCallback onBackUpNow;
   final VoidCallback onChooseFolder;
@@ -305,7 +323,7 @@ class _StatusCard extends StatelessWidget {
     final settings = state.settings;
     final folder = settings.folder?.label ?? '';
     final hasFolder = settings.folder != null;
-    final latest = state.backups.firstOrNull;
+    final latest = state.allBackups.firstOrNull;
     if (state.hasFailed) {
       return BackupCard(
         icon: AppIcons.folderOff,
@@ -324,11 +342,11 @@ class _StatusCard extends StatelessWidget {
             onPressed: onChooseFolder,
           ),
           PillButton(
-            label: state.isBackingUp ? l10n.backupNowBusy : l10n.backupTryAgain,
+            label: isBusy ? l10n.backupNowBusy : l10n.backupTryAgain,
             style: PillButtonStyle.outline,
             isSmall: true,
             height: AppSizes.pillButtonErrorCardHeight,
-            onPressed: state.isBackingUp ? null : onBackUpNow,
+            onPressed: isBusy ? null : onBackUpNow,
           ),
         ],
       );
@@ -349,7 +367,7 @@ class _StatusCard extends StatelessWidget {
         bodyColor: colors.onSurfaceVariant,
         actions: [
           if (hasFolder)
-            _BackUpNowButton(isBusy: state.isBackingUp, onPressed: onBackUpNow, isSmall: true)
+            _BackUpNowButton(isBusy: isBusy, onPressed: onBackUpNow, isSmall: true)
           else
             PillButton(
               label: l10n.backupChooseFolder,
@@ -361,7 +379,8 @@ class _StatusCard extends StatelessWidget {
         ],
       );
     }
-    final madeAt = backupTimeOf(latest.name) ?? latest.modifiedAt ?? now;
+    final madeAt =
+        backupTimeOf(latest.name) ?? fullBackupTimeOf(latest.name) ?? latest.modifiedAt ?? now;
     return BackupCard(
       icon: settings.isAutomatic ? AppIcons.verifiedUser : AppIcons.gppMaybe,
       isIconFilled: true,
@@ -381,7 +400,8 @@ class _StatusCard extends StatelessWidget {
   }
 }
 
-/// A backup in the folder: when · file name · size. Tapping it opens "Restore this backup?".
+/// A backup in the folder: when · file name · size. Tapping it opens "Restore this backup?". One with
+/// songs can't be restored yet, so it is no button.
 /// The copy saved just before a restore says so ("Today, 14:48 · Before restore").
 class BackupFileRow extends ConsumerWidget {
   const BackupFileRow({super.key, required this.file, required this.now});
@@ -392,6 +412,7 @@ class BackupFileRow extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
+    if (isFullBackupFileName(file.name)) return FullBackupFileRow(file: file, now: now);
     final madeAt = backupTimeOf(file.name) ?? file.modifiedAt ?? now;
     return OptionRow(
       icon: AppIcons.task,

@@ -1,3 +1,4 @@
+import 'package:collection/collection.dart';
 import 'package:drift/drift.dart';
 
 import '../logic/song_sort.dart';
@@ -25,6 +26,9 @@ typedef BackupCounts = ({
 
 /// A song file for a backup with the songs in it.
 typedef SongFileForBackup = ({int mediaStoreId, String path, String title, int sizeBytes});
+
+/// Android's oldest SQLite takes 999 values in one query.
+const int _mostPathsAtOnce = 900;
 
 /// Reads and writes for Settings › Backup and Restore from backup.
 extension BackupQueries on AppDatabase {
@@ -62,6 +66,20 @@ extension BackupQueries on AppDatabase {
           sizeBytes: row.read(songs.sizeBytes)!,
         ),
     ];
+  }
+
+  /// The artists of the songs at [paths], by path; songs without one are left out.
+  Future<Map<String, String>> artistsOfFiles(List<String> paths) async {
+    final artists = <String, String>{};
+    for (final some in paths.slices(_mostPathsAtOnce)) {
+      final rows = selectOnly(songs)
+        ..addColumns([songs.path, songs.artist])
+        ..where(songs.path.isIn(some));
+      for (final row in await rows.get()) {
+        if (row.read(songs.artist) case final artist?) artists[row.read(songs.path)!] = artist;
+      }
+    }
+    return artists;
   }
 
   /// How many songs [songFilesForBackup] gives, and their size together.
