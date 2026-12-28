@@ -3,15 +3,24 @@ import 'package:flutter/material.dart';
 
 import '../../../core/format/clock_time_format.dart';
 import '../../../core/l10n/app_localizations.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/theme/oklch.dart';
 import '../desk_parts.dart';
+import '../desk_play_sign.dart';
 import '../desk_progress_bar.dart';
 import '../desk_scene.dart';
+import '../desk_seek_line.dart';
 import '../desk_touch.dart';
 
 /// The cover, a large clock and a slow glow in the cover's colour. Measures: tonal-desk.css.
-const calmScene = DeskScene(id: 'calm', name: _name, backdrop: _backdrop, build: _build);
+const calmScene = DeskScene(
+  id: 'calm',
+  name: _name,
+  backdrop: _backdrop,
+  build: _build,
+  hasOwnControls: true,
+);
 
 String _name(AppLocalizations l10n) => l10n.deskSceneCalm;
 
@@ -19,29 +28,6 @@ Decoration _backdrop(DeskSceneData data) => BoxDecoration(color: oklch(0.16, 0.0
 
 Widget _build(BuildContext context, DeskSceneData data) {
   final isUpright = data.isUpright;
-  final words = DeskWords(
-    data: data,
-    titleColor: oklch(0.95, 0.015, data.hue),
-    isCentered: isUpright,
-    below: [
-      const SizedBox(height: 22),
-      DeskDragArea(
-        data: data,
-        isSpoken: true,
-        child: DeskProgressBar(
-          progress: data.progress,
-          height: 4,
-          color: oklch(0.82, 0.08, data.hue),
-          trackColor: Colors.white.withValues(alpha: 0.14),
-        ),
-      ),
-      const SizedBox(height: 10),
-      // The line says the time already.
-      ExcludeSemantics(
-        child: DeskTime(progress: data.progress, isCentered: isUpright),
-      ),
-    ],
-  );
   return Stack(
     clipBehavior: Clip.none,
     children: [
@@ -53,62 +39,215 @@ Widget _build(BuildContext context, DeskSceneData data) {
       ),
       Positioned(
         left: isUpright ? 56 : 64,
-        top: isUpright ? 168 : 56,
+        top: isUpright ? 148 : 56,
         child: DeskKey(
+          // The round button says and does the same.
           label: null,
           onPressed: data.actions.playPause,
-          builder: (context, isPressed) => DecoratedBox(
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(_coverRadius),
-              boxShadow: [deskShadow(y: 22, blur: 60, opacity: 0.55)],
-            ),
-            child: DeskCover(data: data, size: 300, radius: _coverRadius),
-          ),
+          builder: (context, isPressed) => _Cover(data: data, isPressed: isPressed),
         ),
       ),
-      // Large text makes the clock grow upwards, away from the cover and the words.
-      if (isUpright)
-        Positioned(
-          left: 20,
-          right: 20,
-          bottom: 915 - 146,
-          child: _Clock(data: data),
-        )
-      else
-        Positioned(
-          left: 418,
-          right: 60,
-          bottom: 412 - 124,
-          child: _Clock(data: data),
-        ),
-      if (isUpright)
-        Positioned(
-          left: 36,
-          right: 36,
-          top: 508,
-          bottom: 140,
-          child: DeskShrinkToFit(width: 340, alignment: Alignment.topCenter, child: words),
-        )
-      else
-        Positioned(
-          left: 418,
-          right: 60,
-          top: 162,
-          bottom: 24,
-          child: DeskShrinkToFit(width: 437, alignment: Alignment.topLeft, child: words),
-        ),
+      Positioned(
+        left: isUpright ? 20 : 418,
+        right: isUpright ? 20 : 60,
+        top: isUpright ? 72 : 34,
+        child: _Clock(data: data),
+      ),
+      Positioned(
+        left: isUpright ? 36 : 418,
+        right: isUpright ? 36 : 60,
+        top: isUpright ? 476 : 110,
+        bottom: 24,
+        child: _Info(data: data),
+      ),
     ],
   );
 }
 
-const double _coverRadius = 28;
+class _Cover extends StatelessWidget {
+  const _Cover({required this.data, required this.isPressed});
+
+  static const double _radius = 28;
+
+  final DeskSceneData data;
+  final bool isPressed;
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(_radius),
+      boxShadow: [deskShadow(y: 22, blur: 60, opacity: 0.55)],
+    ),
+    child: Stack(
+      alignment: Alignment.center,
+      children: [
+        DeskCover(data: data, size: 300, radius: _radius),
+        DeskPlaySign(
+          isShown: !data.isPlaying,
+          isPressed: isPressed,
+          iconColor: oklch(0.97, 0, 0),
+          // Not blurred as the top row's glass is: a blur inside the scaled scene is a layer of its
+          // own, and some phones draw those with jagged edges.
+          face: CustomPaint(
+            painter: DeskDiscPainter(
+              fill: oklch(0.18, 0.01, 250, 0.52),
+              ring: Colors.white.withValues(alpha: 0.14),
+              ringWidth: 1,
+              shadow: deskShadow(y: 6, blur: 20, opacity: 0.35),
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+/// The words, the line, the time and the three keys. Very large text gets smaller, the keys do not.
+class _Info extends StatelessWidget {
+  const _Info({required this.data});
+
+  final DeskSceneData data;
+
+  @override
+  Widget build(BuildContext context) {
+    final isUpright = data.isUpright;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Flexible(
+          child: DeskShrinkToFit(
+            width: isUpright ? 340 : 437,
+            alignment: isUpright ? Alignment.topCenter : Alignment.topLeft,
+            child: DeskWords(
+              data: data,
+              titleColor: oklch(0.95, 0.015, data.hue),
+              isCentered: isUpright,
+            ),
+          ),
+        ),
+        const SizedBox(height: 8),
+        DeskSeekLine(
+          data: data,
+          bar: DeskProgressBar(
+            progress: data.progress,
+            height: 4,
+            color: oklch(0.82, 0.08, data.hue),
+            trackColor: Colors.white.withValues(alpha: 0.14),
+            dotColor: oklch(0.9, 0.06, data.hue),
+            dotShadow: deskShadow(y: 1, blur: 4, opacity: 0.4),
+          ),
+        ),
+        // The line says the time already.
+        ExcludeSemantics(
+          child: DeskTime(progress: data.progress, isCentered: isUpright),
+        ),
+        SizedBox(height: isUpright ? 14 : 10),
+        _Keys(data: data),
+      ],
+    );
+  }
+}
+
+/// Previous, Play or Pause, Next.
+class _Keys extends StatelessWidget {
+  const _Keys({required this.data});
+
+  static const double _skipSize = 56;
+  static const double _skipIconSize = 30;
+  static const double _playIconSize = 40;
+
+  final DeskSceneData data;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final hue = data.hue;
+    Widget skip(IconData icon, String label, VoidCallback onPressed) => _RoundKey(
+      label: label,
+      onPressed: onPressed,
+      icon: icon,
+      size: _skipSize,
+      iconSize: _skipIconSize,
+      iconColor: oklch(0.94, 0.015, hue),
+      color: Colors.white.withValues(alpha: 0.08),
+      pressedColor: Colors.white.withValues(alpha: 0.16),
+      ring: Colors.white.withValues(alpha: 0.12),
+    );
+    return Row(
+      mainAxisAlignment: data.isUpright ? MainAxisAlignment.center : MainAxisAlignment.start,
+      spacing: 20,
+      children: [
+        skip(AppIcons.skipPrevious, l10n.previous, data.actions.previous),
+        _RoundKey(
+          label: data.isPlaying ? l10n.pause : l10n.play,
+          onPressed: data.actions.playPause,
+          icon: data.isPlaying ? AppIcons.pause : AppIcons.playArrow,
+          size: data.isUpright ? 72 : 64,
+          iconSize: _playIconSize,
+          iconColor: oklch(0.18, 0.03, hue),
+          color: oklch(0.95, 0.015, hue),
+          pressedColor: oklch(0.86, 0.03, hue),
+        ),
+        skip(AppIcons.skipNext, l10n.next, data.actions.next),
+      ],
+    );
+  }
+}
+
+class _RoundKey extends StatelessWidget {
+  const _RoundKey({
+    required this.label,
+    required this.onPressed,
+    required this.icon,
+    required this.size,
+    required this.iconSize,
+    required this.iconColor,
+    required this.color,
+    required this.pressedColor,
+    this.ring,
+  });
+
+  static const double _pressedScale = 0.93;
+
+  final String label;
+  final VoidCallback onPressed;
+  final IconData icon;
+  final double size;
+  final double iconSize;
+  final Color iconColor;
+  final Color color;
+  final Color pressedColor;
+
+  /// A hairline along the edge.
+  final Color? ring;
+
+  @override
+  Widget build(BuildContext context) => DeskKey(
+    label: label,
+    onPressed: onPressed,
+    builder: (context, isPressed) => DeskPressScale(
+      isPressed: isPressed,
+      pressedScale: _pressedScale,
+      child: Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: isPressed ? pressedColor : color,
+          border: ring == null ? null : Border.all(color: ring!),
+        ),
+        child: Icon(icon, size: iconSize, fill: 1, color: iconColor),
+      ),
+    ),
+  );
+}
 
 class _Clock extends StatelessWidget {
   const _Clock({required this.data});
 
   static const double _size = 54;
 
-  /// The clock is large already, and more would run into the buttons above it.
+  /// The clock is large already; with more it would reach the cover or the words below it.
   static const double _largestTextScale = 1.4;
 
   final DeskSceneData data;

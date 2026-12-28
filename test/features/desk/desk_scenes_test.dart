@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/core/l10n/app_localizations_en.dart';
+import 'package:music_player/features/desk/desk_play_sign.dart';
 import 'package:music_player/features/desk/desk_scenes.dart';
 
 import '../../core/ui_test_kit.dart';
@@ -107,9 +108,17 @@ void main() {
   }
 }
 
-/// No text is outside [window], and no two texts lie over each other.
+/// No text is outside [window], and no two texts lie over each other. The play sign lies over the
+/// cover on purpose.
 void _expectWordsApart(WidgetTester tester, Rect window, String reason) {
-  final places = [for (final text in find.byType(RichText).evaluate()) _placeOf(text)];
+  final onSign = find
+      .descendant(of: find.byType(DeskPlaySign), matching: find.byType(RichText))
+      .evaluate()
+      .toSet();
+  final places = [
+    for (final text in find.byType(RichText).evaluate())
+      if (!onSign.contains(text)) _placeOf(text),
+  ];
   for (final (index, place) in places.indexed) {
     expect(window.contains(place.topLeft), isTrue, reason: reason);
     expect(window.contains(place.bottomRight), isTrue, reason: reason);
