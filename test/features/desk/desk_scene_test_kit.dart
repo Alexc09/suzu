@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music_player/features/desk/desk_actions.dart';
 import 'package:music_player/features/desk/desk_scene.dart';
 import 'package:music_player/features/desk/desk_stage.dart';
 
@@ -28,6 +29,7 @@ class DeskTestSong {
     bool? isMoving,
     bool isNight = false,
     bool isUpright = true,
+    DeskActions actions = DeskActions.none,
   }) => DeskSceneData(
     title: title,
     artist: artist,
@@ -39,6 +41,25 @@ class DeskTestSong {
     isNight: isNight,
     isMoving: isMoving ?? isPlaying,
     isUpright: isUpright,
+    actions: actions,
+  );
+}
+
+/// Writes down what the parts of a scene ask for, such as `jump 0.50`.
+class DeskActionLog {
+  final List<String> calls = [];
+
+  late final actions = DeskActions(
+    playPause: () => calls.add('playPause'),
+    next: () => calls.add('next'),
+    previous: () => calls.add('previous'),
+    close: () => calls.add('close'),
+    openScenes: () => calls.add('openScenes'),
+    jumpTo: (share) => calls.add('jump ${share.toStringAsFixed(2)}'),
+    beginDrag: (share) => calls.add('begin ${share.toStringAsFixed(2)}'),
+    moveDrag: (share) => calls.add('move ${share.toStringAsFixed(2)}'),
+    endDrag: () => calls.add('end'),
+    cancelDrag: () => calls.add('cancel'),
   );
 }
 

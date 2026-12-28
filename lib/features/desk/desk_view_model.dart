@@ -15,6 +15,7 @@ import '../../platform/models.dart';
 import '../../platform/player_service.dart';
 import '../../platform/providers.dart';
 import 'desk_scene.dart';
+import 'desk_song_place.dart';
 
 /// The hue of the playing song's cover, filled in by the app. Null for a cover without a colour.
 final deskCoverHueProvider = Provider<double?>((ref) => null);
@@ -68,29 +69,38 @@ final _libraryLengthMsProvider = Provider.autoDispose<int>((ref) {
   return ref.watch(_songRowProvider(songId).select((song) => song.value?.durationMs)) ?? 0;
 });
 
-/// Where the song is, in whole seconds, so that a scene has something new at most once a second.
-final deskProgressProvider = Provider.autoDispose<ValueListenable<DeskProgress>>((ref) {
-  final progress = ValueNotifier(DeskProgress.none);
+/// Follows the player in whole seconds, so that a scene has something new at most once a second.
+final deskSongPlaceProvider = Provider.autoDispose<DeskSongPlace>((ref) {
+  final player = ref.watch(playerServiceProvider);
+  final place = DeskSongPlace(jump: (position) => player.seekTo(position.inMilliseconds));
   void show() {
-    final state = ref.read(playerServiceProvider).state;
-    // The last song stays when the queue is emptied.
-    if (state.currentSongId == null) return;
+    final state = player.state;
     final libraryMs = ref.read(_libraryLengthMsProvider);
     final lengthMs = libraryMs > 0 ? libraryMs : state.durationMs;
     final isAtEnd = state.durationMs > 0 && state.positionMs >= state.durationMs;
-    progress.value = DeskProgress(
-      Duration(seconds: (isAtEnd ? lengthMs : state.positionMs) ~/ Duration.millisecondsPerSecond),
-      Duration(milliseconds: lengthMs),
+    place.follow(
+      state.currentSongId,
+      DeskProgress(
+        Duration(
+          seconds: (isAtEnd ? lengthMs : state.positionMs) ~/ Duration.millisecondsPerSecond,
+        ),
+        Duration(milliseconds: lengthMs),
+      ),
     );
   }
 
   ref
     ..listen(deskPlayerStateProvider, (_, _) => show())
     ..listen(_libraryLengthMsProvider, (_, _) => show())
-    ..onDispose(progress.dispose);
+    ..onDispose(place.dispose);
   show();
-  return progress;
+  return place;
 });
+
+/// What a scene shows of [deskSongPlaceProvider].
+final deskProgressProvider = Provider.autoDispose<ValueListenable<DeskProgress>>(
+  (ref) => ref.watch(deskSongPlaceProvider).progress,
+);
 
 /// What a scene shows of the song itself.
 @immutable

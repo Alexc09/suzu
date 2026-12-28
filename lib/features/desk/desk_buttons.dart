@@ -71,6 +71,7 @@ class DeskButtons extends StatelessWidget {
     required this.isPlaying,
     required this.isUpright,
     required this.hasHint,
+    this.hasControls = true,
     required this.commands,
   });
 
@@ -86,6 +87,9 @@ class DeskButtons extends StatelessWidget {
   final bool isPlaying;
   final bool isUpright;
   final bool hasHint;
+
+  /// False when the scene has Previous, Play and Next itself.
+  final bool hasControls;
   final DeskCommands commands;
 
   /// Between a camera hole or a rounded corner and the buttons.
@@ -125,9 +129,12 @@ class DeskButtons extends StatelessWidget {
                     left: side,
                     right: side,
                     bottom: isUpright ? 148 : 120,
-                    child: Center(child: _Hint(isNight: isNight)),
+                    // A part of the scene under it can still be touched.
+                    child: IgnorePointer(
+                      child: Center(child: _Hint(isNight: isNight)),
+                    ),
                   ),
-                if (!isUnderSheet)
+                if (hasControls && !isUnderSheet)
                   Positioned(
                     left: side,
                     right: side,

@@ -471,6 +471,7 @@ class _TurningDelegate extends FlowDelegate {
 
 /// A value of the song, such as the place of an arm or a needle. While the song plays it follows
 /// in the small steps of the position; when the song jumps, stops or starts it glides there.
+/// Under a finger that drags the song along it is there at once.
 class DeskGlide extends StatefulWidget {
   const DeskGlide({
     super.key,
@@ -543,8 +544,14 @@ class _DeskGlideState extends State<DeskGlide> with SingleTickerProviderStateMix
     final now = widget.data.progress.value;
     final step = now.position - _lastProgress.position;
     final hasJumped = step.isNegative || step > _longestStep || now.length != _lastProgress.length;
+    final isWithFinger = now.isHeld || _lastProgress.isHeld;
     _lastProgress = now;
-    _moveTo(_wanted, glides: hasJumped);
+    if (isWithFinger) {
+      _glide.stop();
+      _value.value = _glideTo = _wanted;
+    } else {
+      _moveTo(_wanted, glides: hasJumped);
+    }
   }
 
   void _moveTo(double value, {required bool glides}) {

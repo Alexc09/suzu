@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../core/widgets/min_touch_target.dart';
 import 'desk_scene.dart';
 
 /// One scene of "Suzu on your desk", as large as the room it gets.
@@ -27,7 +28,8 @@ class DeskStage extends StatefulWidget {
   /// Moves the scene, not its backdrop, a few dp away from its place, against burn-in.
   final Offset drift;
 
-  /// A picture to choose the scene by: never dimmed or moved, and silent for a screen reader.
+  /// A picture to choose the scene by: never dimmed or moved, and silent for a screen reader, and
+  /// its parts can't be touched.
   final bool isSmallPicture;
 
   @override
@@ -83,7 +85,12 @@ class _DeskStageState extends State<DeskStage> {
           child: DefaultTextStyle(
             style: const TextStyle(decoration: TextDecoration.none),
             child: RepaintBoundary(
-              child: Builder(builder: (context) => widget.scene.build(context, widget.data)),
+              child: IgnorePointer(
+                ignoring: widget.isSmallPicture,
+                child: MinTouchTargetArea(
+                  child: Builder(builder: (context) => widget.scene.build(context, widget.data)),
+                ),
+              ),
             ),
           ),
         ),
