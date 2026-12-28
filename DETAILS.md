@@ -1163,6 +1163,9 @@ Old radio, "Computer, 1990s", Neon night and Calm.
 - **Night:** "Dim at night" (on at first) darkens the scene from 22:00 to 7:00. The Night button overrides it until that
   changes.
 - **Burn-in:** the picture shifts a few pixels every 8 minutes.
+- **Bars that follow the music:** the twelve bars of "Computer, 1990s" show how loud the sound is that is heard at that
+  moment, from low notes (left) to high ones (right), after the equalizer, the effects and fades. The sound is measured
+  only while that scene moves on the screen. On a platform that does not measure it the bars move by themselves.
 - **Standing still:** the scene stops moving while the song is paused, while something covers the page, in the
   background and with "Remove animations" (which also stops the shifting). In the background the app also stops
   following the clock and the playing position.

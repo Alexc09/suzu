@@ -5,6 +5,7 @@ import 'package:music_player/features/desk/desk_progress_bar.dart';
 import 'package:music_player/features/desk/desk_scene.dart';
 import 'package:music_player/features/desk/scenes/computer_scene.dart';
 import 'package:music_player/features/desk/scenes/computer_screen.dart';
+import 'package:music_player/platform/fake_sound_levels_service.dart';
 
 import '../../core/ui_test_kit.dart';
 import 'desk_scene_test_kit.dart';
@@ -75,6 +76,86 @@ void main() {
 
     await tester.pumpWidget(deskApp(computerScene, song.data(isPlaying: false)));
     expect(levels(tester), everyElement(0.1));
+  });
+
+  group('with the levels of the sound', () {
+    List<double> heights(WidgetTester tester) {
+      final painter = painterOf<ComputerLevelsPainter>(tester);
+      return [for (var bar = 0; bar < 12; bar++) painter.heightOf(bar)];
+    }
+
+    final rising = [for (var band = 0; band < 12; band++) (band + 1) / 12];
+    final silence = List.filled(12, 0.0);
+
+    testWidgets('the bars go up at once, down in 0.3 seconds, and lie low when paused', (
+      tester,
+    ) async {
+      usePhoneWindow(tester);
+      final song = DeskTestSong();
+      final sound = FakeSoundLevelsService();
+      await tester.pumpWidget(deskApp(computerScene, song.data(levels: sound.levels)));
+      expect(levels(tester).first, 0.25, reason: 'by itself until the first levels are there');
+      expect(heights(tester).first, closeTo(0.3 * 0.25, 1e-9));
+
+      sound.send(rising);
+      expect(heights(tester), rising);
+      sound.send(silence);
+      expect(heights(tester).last, closeTo(1 - 1 / 6, 1e-9));
+      for (var i = 0; i < 5; i++) {
+        sound.send(silence);
+      }
+      expect(heights(tester), everyElement(inInclusiveRange(0.029, 0.09)), reason: 'the low line');
+      sound.send(rising);
+      expect(heights(tester), rising);
+
+      await tester.pumpWidget(
+        deskApp(computerScene, song.data(isPlaying: false, levels: sound.levels)),
+      );
+      expect(heights(tester), everyElement(lessThan(0.09)));
+    });
+
+    testWidgets('only a scene that moves listens, and a new song does not stop it', (tester) async {
+      usePhoneWindow(tester);
+      final song = DeskTestSong();
+      final sound = FakeSoundLevelsService();
+      Future<void> show({String title = 'One', bool isPlaying = true, bool? isMoving}) =>
+          tester.pumpWidget(
+            deskApp(
+              computerScene,
+              song.data(
+                title: title,
+                isPlaying: isPlaying,
+                isMoving: isMoving,
+                levels: sound.levels,
+              ),
+            ),
+          );
+      await show(isMoving: false);
+      expect(sound.isWatched, isFalse);
+      await show();
+      expect(sound.isWatched, isTrue);
+      sound.send(rising);
+      await show(title: 'Two');
+      expect(sound.isWatched, isTrue);
+      expect(heights(tester), rising);
+      await show(isPlaying: false);
+      expect(sound.isWatched, isFalse);
+      await show();
+      await tester.pumpWidget(const SizedBox());
+      expect(sound.isWatched, isFalse);
+    });
+
+    testWidgets('new levels paint only the bars', (tester) async {
+      usePhoneWindow(tester);
+      final sound = FakeSoundLevelsService();
+      await tester.pumpWidget(deskApp(computerScene, DeskTestSong().data(levels: sound.levels)));
+      await tester.pump();
+      sound.send(rising);
+      expect(await countPaints<RenderCustomPaint>(tester, const Duration(milliseconds: 20)), 1);
+      sound.send(silence);
+      expect(await countPaints<RenderParagraph>(tester, const Duration(milliseconds: 20)), 0);
+      await tester.pumpWidget(const SizedBox());
+    });
   });
 
   testWidgets('the window shows time, state and progress, the bar below it the clock', (

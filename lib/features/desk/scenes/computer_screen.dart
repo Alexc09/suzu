@@ -8,6 +8,7 @@ import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_motion.dart';
 import '../../../core/theme/oklch.dart';
+import '../desk_levels.dart';
 import '../desk_parts.dart';
 import '../desk_scene.dart';
 
@@ -18,7 +19,7 @@ final Color _screenInk = oklch(0.78, 0.15, 145);
 class ComputerScreen extends StatelessWidget {
   const ComputerScreen({super.key, required this.data, this.levelsHeight});
 
-  /// A bar goes up in 1.7 seconds and down again in as many.
+  /// Without levels of the sound a bar goes up in 1.7 seconds and down again in as many.
   static const _levelWave = Duration(milliseconds: 3400);
 
   /// Long, so that the title can go through at nearly the same speed whatever its length is, and
@@ -34,7 +35,13 @@ class ComputerScreen extends StatelessWidget {
   final double? levelsHeight;
 
   @override
-  Widget build(BuildContext context) => DeskSteps(
+  Widget build(BuildContext context) => DeskLevels(
+    levels: data.levels,
+    isMoving: data.isMoving,
+    builder: (context, heights) => _buildScreen(heights),
+  );
+
+  Widget _buildScreen(ValueListenable<List<double>?> heights) => DeskSteps(
     // The next song's title starts at its beginning.
     key: ValueKey((data.title, data.artist)),
     isMoving: data.isMoving,
@@ -49,22 +56,24 @@ class ComputerScreen extends StatelessWidget {
         _TimeAndState(data: data),
         _gap,
         if (levelsHeight case final height?)
-          SizedBox(height: height, child: _buildLevels(share))
+          SizedBox(height: height, child: _buildLevels(share, heights))
         else
-          Expanded(child: _buildLevels(share)),
+          Expanded(child: _buildLevels(share, heights)),
       ],
     ),
   );
 
-  Widget _buildLevels(ValueListenable<double> share) => RepaintBoundary(
-    child: CustomPaint(
-      painter: ComputerLevelsPainter(
-        share: share,
-        wavesPerPeriod: _wavesPerPeriod,
-        isPlaying: data.isPlaying,
-      ),
-    ),
-  );
+  Widget _buildLevels(ValueListenable<double> share, ValueListenable<List<double>?> heights) =>
+      RepaintBoundary(
+        child: CustomPaint(
+          painter: ComputerLevelsPainter(
+            share: share,
+            heights: heights,
+            wavesPerPeriod: _wavesPerPeriod,
+            isPlaying: data.isPlaying,
+          ),
+        ),
+      );
 }
 
 /// Title and artist, running to the left without an end. With animations removed they stand still
@@ -265,14 +274,15 @@ class _TimeAndState extends StatelessWidget {
   }
 }
 
-/// Twelve bars that go slowly up and down, each in its own time. They are made up, not measured
-/// from the sound. Paused they lie low.
+/// Twelve bars, as high as the bands of the sound are loud. Where the sound is not measured, and until
+/// its first levels are there, they go slowly up and down, each in its own time. Paused they lie low.
 class ComputerLevelsPainter extends CustomPainter {
   ComputerLevelsPainter({
     required this.share,
+    required this.heights,
     required this.wavesPerPeriod,
     required this.isPlaying,
-  }) : super(repaint: share);
+  }) : super(repaint: Listenable.merge([share, heights]));
 
   static const int _count = 12;
   static const double _gap = 4;
@@ -292,6 +302,9 @@ class ComputerLevelsPainter extends CustomPainter {
     );
 
   final ValueListenable<double> share;
+
+  /// The levels of the sound; null while they are not known.
+  final ValueListenable<List<double>?> heights;
   final int wavesPerPeriod;
   final bool isPlaying;
 
@@ -299,7 +312,14 @@ class ComputerLevelsPainter extends CustomPainter {
   static double _fullHeightOf(int bar) => (30 + bar * 53 % 60) / 100;
   static double _headStartOf(int bar) => (bar * 37 % 11) / 34;
 
-  /// How much of its full height the bar number [bar] has now.
+  /// How much of the room the bar number [bar] fills now.
+  double heightOf(int bar) {
+    final measured = heights.value;
+    if (!isPlaying || measured == null) return _fullHeightOf(bar) * levelOf(bar);
+    return math.max(measured[bar], _fullHeightOf(bar) * _paused);
+  }
+
+  /// How much of its full height the bar number [bar] has now by its own movement.
   double levelOf(int bar) {
     if (!isPlaying) return _paused;
     final wave = (share.value * wavesPerPeriod + _headStartOf(bar)) % 1;
@@ -311,17 +331,19 @@ class ComputerLevelsPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final width = (size.width - (_count - 1) * _gap) / _count;
     for (var bar = 0; bar < _count; bar++) {
-      final fullHeight = size.height * _fullHeightOf(bar);
+      final highest = heights.value == null ? _fullHeightOf(bar) : 1.0;
       canvas
         ..save()
         ..translate(bar * (width + _gap), size.height)
-        ..scale(1, levelOf(bar))
-        ..drawRect(Rect.fromLTRB(0, -fullHeight, width, 0), _lines)
+        ..scale(1, heightOf(bar) / highest)
+        ..drawRect(Rect.fromLTRB(0, -size.height * highest, width, 0), _lines)
         ..restore();
     }
   }
 
   @override
   bool shouldRepaint(ComputerLevelsPainter oldDelegate) =>
-      oldDelegate.share != share || oldDelegate.isPlaying != isPlaying;
+      oldDelegate.share != share ||
+      oldDelegate.heights != heights ||
+      oldDelegate.isPlaying != isPlaying;
 }

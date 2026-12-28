@@ -305,6 +305,7 @@ class _DeskPageState extends ConsumerState<DeskPage> {
       isNight: _night.isNight,
       isMoving: isPlaying && _isOnTop && _isAppInFront && !isReduced,
       isUpright: screen.height > screen.width,
+      levels: ref.watch(soundLevelsServiceProvider).levels,
     );
     final stage = _SceneEntrance(
       key: ValueKey(scene.id),

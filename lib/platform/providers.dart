@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'analysis_job_service.dart';
@@ -27,6 +28,7 @@ import 'pigeon_player_service.dart';
 import 'pigeon_song_lyrics_service.dart';
 import 'pigeon_song_file_service.dart';
 import 'pigeon_song_zip_service.dart';
+import 'pigeon_sound_levels_service.dart';
 import 'pigeon_sound_service.dart';
 import 'pigeon_system_service.dart';
 import 'pigeon_tag_editor_service.dart';
@@ -37,6 +39,7 @@ import 'screen_awake_holds.dart';
 import 'screen_awake_service.dart';
 import 'song_file_service.dart';
 import 'song_lyrics_service.dart';
+import 'sound_levels_service.dart';
 import 'sound_service.dart';
 import 'song_rescue_service.dart';
 import 'song_trash_service.dart';
@@ -99,6 +102,15 @@ final effectsServiceProvider = Provider<EffectsService>((ref) {
 /// The sound engine's per-output settings. Tests override it with a `FakeSoundService`.
 final soundServiceProvider = Provider<SoundService>((ref) {
   final service = PigeonSoundService();
+  ref.onDispose(service.dispose);
+  return service;
+});
+
+/// The levels of the sound that is heard. Only Android measures them for now. Tests override it with
+/// a `FakeSoundLevelsService`.
+final soundLevelsServiceProvider = Provider<SoundLevelsService>((ref) {
+  if (defaultTargetPlatform != TargetPlatform.android) return const NoSoundLevelsService();
+  final service = PigeonSoundLevelsService();
   ref.onDispose(service.dispose);
   return service;
 });
