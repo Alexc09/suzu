@@ -5,15 +5,24 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/l10n/app_localizations.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/oklch.dart';
 import '../desk_parts.dart';
+import '../desk_play_sign.dart';
 import '../desk_progress_bar.dart';
 import '../desk_scene.dart';
+import '../desk_seek_line.dart';
 import '../desk_touch.dart';
 
 /// A night in neon light: a low striped sun, and a grid on the ground that comes slowly towards you.
 /// Measures: tonal-desk.css.
-const neonScene = DeskScene(id: 'neon', name: _name, backdrop: _backdrop, build: _build);
+const neonScene = DeskScene(
+  id: 'neon',
+  name: _name,
+  backdrop: _backdrop,
+  build: _build,
+  hasOwnControls: true,
+);
 
 String _name(AppLocalizations l10n) => l10n.deskSceneNeon;
 
@@ -25,7 +34,7 @@ final Color _ground = oklch(0.1, 0.04, 290);
 
 Widget _build(BuildContext context, DeskSceneData data) {
   final isUpright = data.isUpright;
-  final words = _Words(data: data);
+  final l10n = AppLocalizations.of(context);
   return Stack(
     clipBehavior: Clip.none,
     children: [
@@ -39,90 +48,205 @@ Widget _build(BuildContext context, DeskSceneData data) {
         left: isUpright ? 90 : 70,
         top: isUpright ? 104 : 90,
         child: DeskKey(
-          label: null,
+          label: data.isPlaying ? l10n.pause : l10n.play,
           onPressed: data.actions.playPause,
-          builder: (context, isPressed) => _Cover(data: data, size: isUpright ? 232 : 200),
+          builder: (context, isPressed) =>
+              _Cover(data: data, size: isUpright ? 232 : 200, isPressed: isPressed),
         ),
       ),
       if (isUpright)
-        Positioned(
-          left: 32,
-          right: 32,
-          top: 372,
-          bottom: 282,
-          child: DeskShrinkToFit(width: 348, alignment: Alignment.topCenter, child: words),
-        )
+        Positioned(left: 32, right: 32, top: 372, bottom: 200, child: _Info(data: data))
       else
-        Positioned(
-          left: 604,
-          right: 44,
-          top: 26,
-          bottom: 96,
-          // 62% of the words' height lies above the middle of the canvas.
-          child: DeskShrinkToFit(width: 267, alignment: const Alignment(-1, 0.24), child: words),
-        ),
+        // The same room above and below: the block lies in the middle, clear of the top row.
+        Positioned(left: 604, right: 44, top: 66, bottom: 66, child: _Info(data: data)),
     ],
   );
 }
 
+/// The light of the tubes.
+final Color _tube = oklch(0.86, 0.11, 200);
+final Color _icon = oklch(0.9, 0.09, 200);
+const double _tubeWidth = 2;
+
 class _Cover extends StatelessWidget {
-  const _Cover({required this.data, required this.size});
+  const _Cover({required this.data, required this.size, required this.isPressed});
 
   static const double _radius = 8;
-  static const double _tube = 2;
 
   final DeskSceneData data;
   final double size;
+  final bool isPressed;
 
   @override
   Widget build(BuildContext context) => DecoratedBox(
     decoration: BoxDecoration(
       borderRadius: BorderRadius.circular(_radius),
-      boxShadow: [
-        deskGlow(blur: 46, color: oklch(0.6, 0.2, 340, 0.45)),
-        deskGlow(blur: 18, color: oklch(0.7, 0.14, 200, 0.65)),
-        BoxShadow(color: oklch(0.85, 0.11, 200), spreadRadius: _tube),
+      boxShadow: isPressed
+          ? [
+              deskGlow(blur: 60, color: oklch(0.6, 0.2, 340, 0.55)),
+              deskGlow(blur: 26, color: oklch(0.75, 0.14, 200, 0.85)),
+              BoxShadow(color: oklch(0.92, 0.1, 200), spreadRadius: 3),
+            ]
+          : [
+              deskGlow(blur: 46, color: oklch(0.6, 0.2, 340, 0.45)),
+              deskGlow(blur: 18, color: oklch(0.7, 0.14, 200, 0.65)),
+              BoxShadow(color: oklch(0.85, 0.11, 200), spreadRadius: _tubeWidth),
+            ],
+    ),
+    child: Stack(
+      alignment: Alignment.center,
+      children: [
+        DeskCover(data: data, size: size, radius: _radius),
+        DeskPlaySign(
+          isShown: !data.isPlaying,
+          isPressed: isPressed,
+          iconColor: _icon,
+          face: CustomPaint(
+            painter: DeskDiscPainter(
+              fill: oklch(0.13, 0.05, 295, 0.6),
+              ring: _tube,
+              ringWidth: _tubeWidth,
+              shadow: deskGlow(blur: 14, color: oklch(0.7, 0.14, 200, 0.7)),
+              innerGlow: deskGlow(blur: 12, color: oklch(0.7, 0.14, 200, 0.4)),
+            ),
+          ),
+        ),
       ],
     ),
-    child: DeskCover(data: data, size: size, radius: _radius),
   );
 }
 
-class _Words extends StatelessWidget {
-  const _Words({required this.data});
+/// The words, the line, and Previous and Next with the time between them. Very large text gets
+/// smaller, the keys do not.
+class _Info extends StatelessWidget {
+  const _Info({required this.data});
 
   final DeskSceneData data;
 
   @override
-  Widget build(BuildContext context) => DeskWords(
-    data: data,
-    isCentered: data.isUpright,
-    titleColor: oklch(0.9, 0.09, 200),
-    titleStyle: TextStyle(
-      fontStyle: FontStyle.italic,
-      fontWeight: FontWeight.w800,
-      fontSize: data.isUpright ? 29 : 25,
-      height: 1.2,
-      shadows: [deskGlow(blur: 12, color: oklch(0.7, 0.14, 200, 0.75))],
-    ),
-    artistStyle: TextStyle(
-      color: oklch(0.8, 0.13, 340),
-      shadows: [deskGlow(blur: 10, color: oklch(0.62, 0.2, 340, 0.7))],
-    ),
-    below: [
-      const SizedBox(height: 22),
-      DeskDragArea(
-        data: data,
-        isSpoken: true,
-        child: DeskProgressBar(
-          progress: data.progress,
-          height: 3,
-          color: oklch(0.86, 0.11, 200),
-          trackColor: oklch(0.42, 0.08, 300, 0.55),
-          glow: deskGlow(blur: 8, color: oklch(0.75, 0.14, 200)),
+  Widget build(BuildContext context) {
+    final isUpright = data.isUpright;
+    final l10n = AppLocalizations.of(context);
+    return Column(
+      mainAxisAlignment: isUpright ? MainAxisAlignment.start : MainAxisAlignment.center,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Flexible(
+          child: DeskShrinkToFit(
+            width: isUpright ? 348 : 267,
+            alignment: isUpright ? Alignment.topCenter : Alignment.topLeft,
+            child: DeskWords(
+              data: data,
+              isCentered: isUpright,
+              titleColor: oklch(0.9, 0.09, 200),
+              titleStyle: TextStyle(
+                fontStyle: FontStyle.italic,
+                fontWeight: FontWeight.w800,
+                fontSize: isUpright ? 29 : 25,
+                height: 1.2,
+                shadows: [deskGlow(blur: 12, color: oklch(0.7, 0.14, 200, 0.75))],
+              ),
+              artistStyle: TextStyle(
+                color: oklch(0.8, 0.13, 340),
+                shadows: [deskGlow(blur: 10, color: oklch(0.62, 0.2, 340, 0.7))],
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 8),
+        DeskSeekLine(
+          data: data,
+          bar: DeskProgressBar(
+            progress: data.progress,
+            height: 3,
+            color: _tube,
+            trackColor: oklch(0.42, 0.08, 300, 0.55),
+            glow: deskGlow(blur: 8, color: oklch(0.75, 0.14, 200)),
+            dotColor: oklch(0.92, 0.09, 200),
+            dotShadow: deskGlow(blur: 10, color: oklch(0.75, 0.14, 200)),
+          ),
+        ),
+        const SizedBox(height: 2),
+        Row(
+          spacing: 12,
+          children: [
+            _RingKey(
+              label: l10n.previous,
+              icon: AppIcons.skipPrevious,
+              onPressed: data.actions.previous,
+            ),
+            Expanded(child: _Time(data: data)),
+            _RingKey(label: l10n.next, icon: AppIcons.skipNext, onPressed: data.actions.next),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+/// Gets smaller when it does not fit between the keys, as with large text.
+class _Time extends StatelessWidget {
+  const _Time({required this.data});
+
+  final DeskSceneData data;
+
+  @override
+  // The line says the time already.
+  Widget build(BuildContext context) => ExcludeSemantics(
+    // A fixed size: a new time then never lays out and paints the words around it.
+    child: SizedBox(
+      height: _RingKey._size,
+      child: RepaintBoundary(
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: DeskTime(
+            progress: data.progress,
+            isCentered: true,
+            color: oklch(0.86, 0.06, 200, 0.85),
+          ),
         ),
       ),
-    ],
+    ),
+  );
+}
+
+/// A ring of neon light with an icon.
+class _RingKey extends StatelessWidget {
+  const _RingKey({required this.label, required this.icon, required this.onPressed});
+
+  static const double _size = 56;
+  static const double _iconSize = 28;
+  static const double _pressedScale = 0.94;
+
+  final String label;
+  final IconData icon;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => DeskKey(
+    label: label,
+    onPressed: onPressed,
+    builder: (context, isPressed) => DeskPressScale(
+      isPressed: isPressed,
+      pressedScale: _pressedScale,
+      child: CustomPaint(
+        painter: DeskDiscPainter(
+          fill: _tube.withValues(alpha: isPressed ? 0.22 : 0),
+          ring: _tube,
+          ringWidth: _tubeWidth,
+          shadow: isPressed
+              ? deskGlow(blur: 22, color: oklch(0.75, 0.14, 200, 0.85))
+              : deskGlow(blur: 12, color: oklch(0.7, 0.14, 200, 0.55)),
+          innerGlow: isPressed
+              ? deskGlow(blur: 14, color: oklch(0.75, 0.14, 200, 0.5))
+              : deskGlow(blur: 10, color: oklch(0.7, 0.14, 200, 0.3)),
+        ),
+        child: SizedBox.square(
+          dimension: _size,
+          child: Icon(icon, size: _iconSize, fill: 1, color: _icon),
+        ),
+      ),
+    ),
   );
 }
 
