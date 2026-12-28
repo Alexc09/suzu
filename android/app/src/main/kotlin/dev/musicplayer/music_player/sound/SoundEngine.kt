@@ -42,6 +42,9 @@ class SoundEngine private constructor(
     private val lastLevelling = AtomicReference<Levelling?>(null)
     private val pushLock = Any()
 
+    /** The levels of the sound the playback service's player sends to the output. */
+    val levelTap = SoundLevelTap()
+
     /** Whether the playing song is mono (the last one's answer while nothing plays). */
     @Volatile
     var isSongMono = false

@@ -120,7 +120,7 @@ class PlaybackService : MediaLibraryService() {
         val processor = soundEngine.newProcessor(loudnessTracker)
         soundProcessor = processor
         val playbackChoices = PlaybackChoicesStore.inThisProcess(this)
-        val renderers = SoundRenderersFactory(this, processor, loudnessTracker) { sink ->
+        val renderers = SoundRenderersFactory(this, processor, loudnessTracker, soundEngine.levelTap) { sink ->
             GaplessChoiceAudioSink(sink) { playbackChoices.choices().isGapless }
         }
         val stamps = SongFileStamps(this)
