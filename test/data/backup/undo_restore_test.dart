@@ -17,16 +17,6 @@ import 'package:music_player/platform/models.dart' show ChordModel;
 import '../test_kit.dart';
 import 'backup_test_kit.dart';
 
-/// Every row of every table, as SQLite has it.
-Future<Map<String, List<Map<String, Object?>>>> _allTables(AppDatabase db) async => {
-  for (final table in db.allTables)
-    table.actualTableName: [
-      for (final row
-          in await db.customSelect('SELECT * FROM "${table.actualTableName}" ORDER BY rowid').get())
-        row.data,
-    ],
-};
-
 void main() {
   for (final (name, isInIsolate) in [('', false), (' (with the real background work)', true)]) {
     test('Undo restore gives back every table as it was$name', () async {
@@ -115,11 +105,11 @@ void main() {
       final service = isInIsolate
           ? phone.serviceWith(<R>(work) => Isolate.run(work))
           : phone.service;
-      final before = await _allTables(db);
+      final before = await allTablesOf(db);
       final outcome = await service.restore(document);
-      expect(await _allTables(db), isNot(before));
+      expect(await allTablesOf(db), isNot(before));
       await service.undo(outcome);
-      final after = await _allTables(db);
+      final after = await allTablesOf(db);
       for (final MapEntry(key: table, value: rows) in before.entries) {
         expect(after[table], rows, reason: table);
       }
@@ -144,14 +134,14 @@ void main() {
     }
 
     Future<void> expectAsItWas(BackupPhone phone, Map<String, Object?> before) async {
-      expect(await _allTables(phone.db), before);
+      expect(await allTablesOf(phone.db), before);
       expect(await phone.keyValues.readAll(), _light);
       expect(phone.sound.exportedSettings, _sound('mine'));
     }
 
     test('the tables can not be saved', () async {
       final (phone, backup) = await phoneAndBackup();
-      final before = await _allTables(phone.db);
+      final before = await allTablesOf(phone.db);
       await phone.db.customStatement(
         'CREATE TRIGGER full BEFORE INSERT ON playlists '
         "BEGIN SELECT RAISE(ABORT, 'database or disk is full'); END",
@@ -164,7 +154,7 @@ void main() {
       test('Undo, when the ${isSound ? 'sound' : 'tables'} can not be saved', () async {
         final (phone, backup) = await phoneAndBackup();
         final outcome = await phone.service.restore(backup);
-        final restored = await _allTables(phone.db);
+        final restored = await allTablesOf(phone.db);
         final BackupService service;
         if (isSound) {
           service = phone.serviceWith(<R>(work) async => await work(), sound: _FullSound());
@@ -180,7 +170,7 @@ void main() {
           );
         }
         await expectLater(service.undo(outcome), throwsA(anything));
-        expect(await _allTables(phone.db), restored);
+        expect(await allTablesOf(phone.db), restored);
         expect((await phone.keyValues.readAll())['themeMode'], 'dark');
         expect(phone.sound.exportedSettings, _sound('theirs'));
       });
@@ -188,7 +178,7 @@ void main() {
 
     test('the settings can not be saved', () async {
       final (phone, backup) = await phoneAndBackup();
-      final before = await _allTables(phone.db);
+      final before = await allTablesOf(phone.db);
       final store = _FullOnce({'themeMode': 'light'});
       final keyValues = KeyValueSettings(store);
       await expectLater(

@@ -11721,7 +11721,7 @@ abstract class AppLocalizations {
   /// Small line under the dashed Choose a backup file… action.
   ///
   /// In en, this message translates to:
-  /// **'From another folder, or a backup from your old phone'**
+  /// **'From another folder, your old phone, or results from your computer'**
   String get backupChooseFileSubtitle;
 
   /// Restore page empty state.
@@ -16079,6 +16079,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This replaces your current playlists, favourites, ratings, notes, tag fixes, settings, own sounds in EQ & FX and own chord progressions.'**
   String get backupRestoreWarningStrongWithNotes;
+
+  /// In place of “Restore this backup?”, for a file that Suzu’s computer program made: it holds only song analysis and chords.
+  ///
+  /// In en, this message translates to:
+  /// **'Add results from your computer?'**
+  String get backupResultsConfirmTitle;
+
+  /// Card in “Add results from your computer?”, over backupResultsPromiseBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing else changes'**
+  String get backupResultsPromiseTitle;
+
+  /// Under backupResultsPromiseTitle. “These” are the song analysis and chords listed above.
+  ///
+  /// In en, this message translates to:
+  /// **'Suzu adds these to songs that don’t have them yet. Your playlists, favourites, ratings, tag fixes, settings and music files stay as they are.'**
+  String get backupResultsPromiseBody;
+
+  /// Button of “Add results from your computer?”.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get backupResultsAddAction;
+
+  /// The Add button while it works.
+  ///
+  /// In en, this message translates to:
+  /// **'Adding…'**
+  String get backupResultsAdding;
+
+  /// Message after Add. Only songs that got something new count.
+  ///
+  /// In en, this message translates to:
+  /// **'Added song analysis to {analysisCount, plural, =1{1 song} other{{analysisCount} songs}} and chords to {chordsCount, plural, =1{1 song} other{{chordsCount} songs}}'**
+  String backupResultsAddedBothSnack(int analysisCount, int chordsCount);
+
+  /// Message after Add, when no song got chords.
+  ///
+  /// In en, this message translates to:
+  /// **'Added song analysis to {count, plural, =1{1 song} other{{count} songs}}'**
+  String backupResultsAddedAnalysisSnack(int count);
+
+  /// Message after Add, when no song got song analysis.
+  ///
+  /// In en, this message translates to:
+  /// **'Added chords to {count, plural, =1{1 song} other{{count} songs}}'**
+  String backupResultsAddedChordsSnack(int count);
+
+  /// Message after Add, when no song got anything.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to add. Your songs already have their song analysis and chords.'**
+  String get backupResultsNothingToAddSnack;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

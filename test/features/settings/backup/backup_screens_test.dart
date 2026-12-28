@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math' show max;
 import 'dart:typed_data';
 
 import 'package:drift/drift.dart' show Value;
@@ -47,7 +48,7 @@ import 'package:music_player/platform/providers.dart';
 
 import '../../../core/ui_test_kit.dart';
 import '../../../data/backup/backup_test_kit.dart'
-    show encodeBackupZip, fullResult, seedPlaylist, temporaryFolderOfTest;
+    show encodeBackupZip, fullResult, resultsFileOf, seedPlaylist, temporaryFolderOfTest;
 import '../../../data/backup/chords_backup_test.dart' show chordsRow;
 import '../../../data/test_kit.dart';
 import '../../analysis_fakes.dart';
@@ -1308,6 +1309,115 @@ void main() {
         expect(find.text(message), findsOneWidget);
       });
     }
+
+    group('results from the computer:', () {
+      const fileName = 'suzu-results-2026-12-05-2130.zip';
+
+      /// The computer has songs 1 to [analysed] with song analysis and 1 to [withChords] with chords.
+      Future<void> pickResults(WidgetTester tester, {int analysed = 0, int withChords = 0}) async {
+        final bytes = await tester.runAsync(() async {
+          final computer = inMemoryDatabase();
+          final ids = await seedSongs(computer, [
+            for (var id = 1; id <= max(analysed, withChords); id++)
+              scannedSong(id, title: id == 1 ? 'First song' : null),
+          ]);
+          for (final id in ids.take(analysed)) {
+            await computer.into(computer.songAnalysis).insert(fullResult(id));
+          }
+          for (final id in ids.take(withChords)) {
+            await computer
+                .into(computer.songChordResults)
+                .insert(chordsRow(id, ChordModel.detailed));
+          }
+          final bytes = await resultsFileOf(computer);
+          await computer.close();
+          return bytes;
+        });
+        phone.picker.picks.add((name: fileName, bytes: bytes));
+        await tester.tap(find.text('Choose a backup file…'));
+        await tester.pumpAndSettle();
+        expect(find.text('Add results from your computer?'), findsOneWidget);
+      }
+
+      Finder row(String label, String value) => find.descendant(
+        of: find.ancestor(of: find.text(label), matching: find.byType(BackupCountRow)),
+        matching: find.text(value),
+      );
+
+      Future<void> add(WidgetTester tester) async {
+        await tester.tap(find.text('Add'));
+        await tester.pumpAndSettle();
+        expect(find.byType(RestoreConfirmSheet), findsNothing);
+        expect(find.byType(RestoreDoneSheet), findsNothing);
+        expect(find.textContaining('Undo'), findsNothing);
+      }
+
+      testWidgets('the question, then only what this phone got is counted', (tester) async {
+        await seedSongs(phone.db, [scannedSong(2)]);
+        phone.folder.addFile(_folderUri, 'backup-2026-12-05-0300.zip', backupBytes);
+        await show(tester, const RestorePage());
+        expect(
+          find.text('From another folder, your old phone, or results from your computer'),
+          findsOneWidget,
+        );
+        await pickResults(tester, analysed: 4, withChords: 3);
+        expect(find.text('Yesterday, 9:30 PM · $fileName'), findsOneWidget);
+        expect(row('Song analysis', '4 songs'), findsOneWidget);
+        expect(row('Chords', '3 songs'), findsOneWidget);
+        expect(find.byType(BackupCountRow), findsNWidgets(2));
+        expect(find.text('Nothing else changes'), findsOneWidget);
+        expect(find.textContaining('This replaces'), findsNothing);
+        await add(tester);
+        expect(
+          find.text('Added song analysis to 2 songs and chords to 2 songs'),
+          findsOneWidget,
+          reason: 'songs 3 and 4 are not on this phone',
+        );
+        expect(phone.folder.filesByFolder[_folderUri], hasLength(1), reason: 'no copy of before');
+        await tester.pumpAndSettle(const Duration(seconds: 10));
+
+        await pickResults(tester, analysed: 4, withChords: 3);
+        await add(tester);
+        expect(
+          find.text('Nothing to add. Your songs already have their song analysis and chords.'),
+          findsOneWidget,
+        );
+      });
+
+      testWidgets('Cancel adds nothing', (tester) async {
+        await show(tester, const RestorePage());
+        await pickResults(tester, analysed: 1);
+        await tester.tap(find.text('Cancel'));
+        await tester.pumpAndSettle();
+        expect(find.byType(SnackBar), findsNothing);
+        expect(await phone.db.select(phone.db.songAnalysis).get(), isEmpty);
+      });
+
+      testWidgets('only chords', (tester) async {
+        await show(tester, const RestorePage());
+        await pickResults(tester, withChords: 2);
+        expect(find.byType(BackupCountRow), findsOneWidget);
+        await add(tester);
+        expect(find.text('Added chords to 1 song'), findsOneWidget);
+      });
+
+      testWidgets('only song analysis', (tester) async {
+        await show(tester, const RestorePage());
+        await pickResults(tester, analysed: 2);
+        expect(find.byType(BackupCountRow), findsOneWidget);
+        await add(tester);
+        expect(find.text('Added song analysis to 1 song'), findsOneWidget);
+      });
+
+      testWidgets('a failed write says that nothing was changed', (tester) async {
+        phone.sound.isLoudnessRefused = true;
+        await show(tester, const RestorePage());
+        await pickResults(tester, analysed: 1, withChords: 1);
+        await add(tester);
+        expect(find.text('Couldn’t restore. Nothing was changed.'), findsOneWidget);
+        expect(await phone.db.select(phone.db.songChordResults).get(), isEmpty);
+      });
+    });
 
     for (final variant in themeVariants) {
       testWidgets('pages and sheets lay out without overflow in ${variant.name}', (tester) async {

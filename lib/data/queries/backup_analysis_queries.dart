@@ -18,12 +18,13 @@ extension BackupAnalysisQueries on AppDatabase {
     var lastSongId = 0;
     var songsRead = 0;
     while (songsRead < maxSongs) {
-      final query = select(songAnalysis).join([
-        innerJoin(songs, songs.id.equalsExp(songAnalysis.songId)),
-      ])
-        ..where(songs.isMissing.equals(false) & songAnalysis.songId.isBiggerThanValue(lastSongId))
-        ..orderBy([OrderingTerm(expression: songAnalysis.songId)])
-        ..limit(min(_songsPerStep, maxSongs - songsRead));
+      final query =
+          select(songAnalysis).join([innerJoin(songs, songs.id.equalsExp(songAnalysis.songId))])
+            ..where(
+              songs.isMissing.equals(false) & songAnalysis.songId.isBiggerThanValue(lastSongId),
+            )
+            ..orderBy([OrderingTerm(expression: songAnalysis.songId)])
+            ..limit(min(_songsPerStep, maxSongs - songsRead));
       final rows = await query.get();
       if (rows.isEmpty) break;
       final step = [
@@ -53,11 +54,7 @@ extension BackupAnalysisQueries on AppDatabase {
   Future<Map<int, int>> presentSongsWithoutAnalysis() async {
     final query =
         selectOnly(songs).join([
-            leftOuterJoin(
-              songAnalysis,
-              songAnalysis.songId.equalsExp(songs.id),
-              useColumns: false,
-            ),
+            leftOuterJoin(songAnalysis, songAnalysis.songId.equalsExp(songs.id), useColumns: false),
           ])
           ..addColumns([songs.id, songs.mediaStoreId])
           ..where(songs.isMissing.equals(false) & songAnalysis.songId.isNull());
@@ -67,14 +64,18 @@ extension BackupAnalysisQueries on AppDatabase {
   }
 
   /// Adds [results] in one transaction. A song that has results by now (the analysis job saved them
-  /// meanwhile) keeps its own.
-  Future<void> addMissingAnalysis(List<SongAnalysisRow> results) => transaction(() async {
-    for (var start = 0; start < results.length; start += _songsPerStep) {
-      final step = results.sublist(start, min(start + _songsPerStep, results.length));
-      await batch(
-        (batch) => batch.insertAll(songAnalysis, step, mode: InsertMode.insertOrIgnore),
-      );
+  /// meanwhile) keeps its own. Returns the ids of the songs that got theirs from [results].
+  Future<Set<int>> addMissingAnalysis(List<SongAnalysisRow> results) => transaction(() async {
+    final withoutResults = (await presentSongsWithoutAnalysis()).keys.toSet();
+    final added = [
+      for (final result in results)
+        if (withoutResults.contains(result.songId)) result,
+    ];
+    for (var start = 0; start < added.length; start += _songsPerStep) {
+      final step = added.sublist(start, min(start + _songsPerStep, added.length));
+      await batch((batch) => batch.insertAll(songAnalysis, step, mode: InsertMode.insertOrIgnore));
     }
     await clearUnusableTempoKeys(this);
+    return {for (final result in added) result.songId};
   });
 }

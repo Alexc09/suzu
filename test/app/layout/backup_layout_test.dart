@@ -152,26 +152,28 @@ void main() {
     expect(find.byWidget(sheet), findsOneWidget);
   }
 
-  testWidgets('Restore sheet: confirm, then restoring', (tester) async {
-    await openSheet(
-      tester,
-      RestoreConfirmSheet(
-        document: _document,
-        fileName: _fileName,
-        madeAt: _madeAt,
-        clock: _clock,
-        onRestore: () => Completer<void>().future,
-      ),
-    );
-    final faults = await layoutFaultsOf(tester, 'Restore confirm');
+  for (final (name, document) in [('confirm', _document), ('results', _results)]) {
+    testWidgets('Restore sheet: $name, then restoring', (tester) async {
+      await openSheet(
+        tester,
+        RestoreConfirmSheet(
+          document: document,
+          fileName: _fileName,
+          madeAt: _madeAt,
+          clock: _clock,
+          onRestore: () => Completer<void>().future,
+        ),
+      );
+      final faults = await layoutFaultsOf(tester, 'Restore $name');
 
-    await tester.tap(
-      find.descendant(of: find.byType(SheetActions), matching: find.byType(PillButton)).last,
-    );
-    await settleLayout(tester);
-    faults.addAll(await layoutFaultsOf(tester, 'Restore restoring'));
-    expectNoLayoutFaults(faults);
-  });
+      await tester.tap(
+        find.descendant(of: find.byType(SheetActions), matching: find.byType(PillButton)).last,
+      );
+      await settleLayout(tester);
+      faults.addAll(await layoutFaultsOf(tester, 'Restore $name restoring'));
+      expectNoLayoutFaults(faults);
+    });
+  }
 
   for (final problem in BackupFileProblem.values) {
     testWidgets('Restore sheet: wrong file, ${problem.name}', (tester) async {
@@ -225,6 +227,13 @@ final BackupDocument _document = BackupDocument(
       createdAt: _madeAt,
     ),
   ],
+  analysis: BackupAnalysis(List.filled(1200, _AnalysedSong())),
+  chords: BackupChords(List.filled(1200, _SongWithChords())),
+);
+
+/// A file from the computer.
+final BackupDocument _results = BackupDocument(
+  createdAt: _madeAt,
   analysis: BackupAnalysis(List.filled(1200, _AnalysedSong())),
   chords: BackupChords(List.filled(1200, _SongWithChords())),
 );

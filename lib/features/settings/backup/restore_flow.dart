@@ -5,14 +5,15 @@ import '../../../core/clock.dart';
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/widgets/bottom_sheet_frame.dart';
 import '../../../core/widgets/undo_snackbar.dart';
-import '../../../data/backup/backup_document.dart';
 import '../../../data/backup/backup_service.dart';
+import 'backup_wording.dart';
 import 'restore_actions.dart';
 import 'restore_sheets.dart';
 
 /// Opens a backup with [open] and walks the user through the sheets: "Restore this backup?",
 /// the wrong file sheet (with "Choose another"), and "Backup restored" with Undo. Nothing
-/// changes until the user taps Restore.
+/// changes until the user taps Restore. A file with only results from the computer has its own
+/// question, and a message in place of "Backup restored".
 Future<void> runRestoreFlow(
   BuildContext context,
   WidgetRef ref,
@@ -41,6 +42,28 @@ Future<void> runRestoreFlow(
         );
         if (action != WrongFileAction.chooseAnother || !context.mounted) return;
         opener = actions.pickFile;
+      case RestoreReady(:final fileName, :final document, :final madeAt)
+          when document.holdsOnlyResults:
+        final navigator = Navigator.of(context, rootNavigator: true);
+        Future<AddedResults?>? adding;
+        await showAppBottomSheet<void>(
+          context: context,
+          builder: (_) => RestoreConfirmSheet(
+            document: document,
+            fileName: fileName,
+            madeAt: madeAt,
+            clock: clock,
+            onRestore: () => adding = _orNull(() => actions.addResults(document)),
+          ),
+        );
+        if (adding == null) return; // Cancelled.
+        final added = await adding;
+        if (!navigator.mounted) return;
+        showAppSnackBar(
+          navigator.context,
+          message: added == null ? l10n.backupRestoreFailedSnack : addedResultsMessage(l10n, added),
+        );
+        return;
       case RestoreReady(:final fileName, :final document, :final madeAt):
         // Over the whole app: the result is told even if this page is gone by then.
         final navigator = Navigator.of(context, rootNavigator: true);
@@ -52,7 +75,7 @@ Future<void> runRestoreFlow(
             fileName: fileName,
             madeAt: madeAt,
             clock: clock,
-            onRestore: () => restoring = _restoreOrNull(actions, document),
+            onRestore: () => restoring = _orNull(() => actions.restore(document)),
           ),
         );
         if (restoring == null) return; // Cancelled.
@@ -90,11 +113,12 @@ Future<void> runRestoreFlow(
   }
 }
 
-/// Null when the restore failed: everything is as before then (`BackupService.restore`).
-Future<RestoreOutcome?> _restoreOrNull(RestoreActions actions, BackupDocument document) async {
+/// Null when [write] failed: everything is as before then (`BackupService.restore`, `addResults`).
+Future<T?> _orNull<T extends Object>(Future<T> Function() write) async {
   try {
-    return await actions.restore(document);
-  } on Exception {
+    return await write();
+  } on Exception catch (error) {
+    debugPrint('Restore failed: $error');
     return null;
   }
 }

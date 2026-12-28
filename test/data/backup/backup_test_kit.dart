@@ -8,6 +8,7 @@ import 'package:drift/drift.dart';
 import 'package:flutter_test/flutter_test.dart' show TestFailure, addTearDown;
 import 'package:music_player/data/backup/backup_codec.dart';
 import 'package:music_player/data/backup/backup_document.dart';
+import 'package:music_player/data/backup/backup_file_writer.dart';
 import 'package:music_player/data/backup/backup_folder.dart';
 import 'package:music_player/data/backup/backup_service.dart';
 import 'package:music_player/data/backup/backup_zip.dart';
@@ -15,6 +16,8 @@ import 'package:music_player/data/config/tuning.dart';
 import 'package:music_player/data/database/app_database.dart';
 import 'package:music_player/data/logic/embedding_codec.dart';
 import 'package:music_player/data/playlist_import/playlist_importer.dart' show BackgroundRunner;
+import 'package:music_player/data/queries/backup_analysis_queries.dart';
+import 'package:music_player/data/queries/backup_chords_queries.dart';
 import 'package:music_player/data/settings/backup_settings_store.dart';
 import 'package:music_player/data/settings/key_value_settings.dart';
 import 'package:music_player/data/settings/settings_store.dart';
@@ -121,6 +124,34 @@ extension WrittenBackup on BackupAttempt {
     BackupWritten(:final saved) => saved,
     BackupSkipped(:final reason) => throw TestFailure('No backup file was written: $reason'),
   };
+}
+
+/// Every row of every table, as SQLite has it.
+Future<Map<String, List<Map<String, Object?>>>> allTablesOf(AppDatabase db) async => {
+  for (final table in db.allTables)
+    table.actualTableName: [
+      for (final row
+          in await db.customSelect('SELECT * FROM "${table.actualTableName}" ORDER BY rowid').get())
+        row.data,
+    ],
+};
+
+/// The file Suzu's computer program makes from the AI results and chords in [db]: a backup that holds
+/// nothing else, put together by the same writer.
+Future<Uint8List> resultsFileOf(AppDatabase db) async {
+  final writer = BackupFileWriter(temporaryFolderOfTest(), <R>(work) async => await work());
+  const tuning = BackupTuning();
+  await writer.addAnalysis(
+    db.readBackupAnalysis(maxSongs: 1000),
+    maxBytes: tuning.maxAnalysisBytes,
+  );
+  await writer.addChords(
+    db.readBackupChords(maxBytes: tuning.maxChordsBytes),
+    maxBytes: tuning.maxChordsBytes,
+  );
+  final createdAt = DateTime(2026, 12, 5, 21, 30);
+  await writer.addDocument(BackupDocument(createdAt: createdAt));
+  return File((await writer.zip(modified: createdAt)).path).readAsBytesSync();
 }
 
 /// The per-phone keys these tests use: the backup store's own, and one made-up key.

@@ -100,6 +100,13 @@ class RestoreOutcome {
   final int addedChordSongs;
 }
 
+/// What [BackupService.addResults] added: the MediaStore ids of the songs that got AI results, and
+/// how many songs got chords. Songs that had them already, or that aren't here, don't count.
+typedef AddedResults = ({List<int> analysisMediaStoreIds, int chordSongs});
+
+/// AI results for songs without any, with those songs' MediaStore ids by song id.
+typedef _AnalysisToAdd = ({List<SongAnalysisRow> results, Map<int, int> mediaStoreIds});
+
 /// Makes backups and restores them (docs/backup-format.md). [isPerPhoneSetting] names the
 /// settings keys that belong to this phone: never saved in a backup and never replaced by a
 /// restore. Screens refresh their own state after a restore.
@@ -396,30 +403,28 @@ class BackupService {
     );
   }
 
+  /// Gives songs without AI results or chords those of [results], a file that `holdsOnlyResults`.
+  /// Nothing of the user's is read or replaced, so there is no copy from before and no Undo: a copy of
+  /// an earlier restore stays the last one. All or nothing, unlike in [restore]: when a part can't be
+  /// saved it throws, and no song got anything.
+  Future<AddedResults> addResults(BackupDocument results) async {
+    final songs = await _db.matchableSongs();
+    final analysis = await _analysisToAdd(results.analysis, songs);
+    final chords = await _chordsToAdd(results.chords, songs);
+    return _db.transaction(
+      () async => (
+        analysisMediaStoreIds: await _addAnalysis(analysis),
+        chordSongs: await _addChords(chords, songs),
+      ),
+    );
+  }
+
   /// Fills in the AI results of [songs] that have none. A problem here never undoes or stops the
   /// rest of the restore: those songs are analysed again. Returns the MediaStore ids of the songs
   /// that got results.
   Future<List<int>> _restoreAnalysis(BackupAnalysis? analysis, List<MatchableSong> songs) async {
-    if (analysis == null) return const [];
     try {
-      final placeBySongId = await _matchAnalysis([
-        for (final song in analysis.songs) song.song,
-      ], songs);
-      final mediaStoreIds = await _db.presentSongsWithoutAnalysis();
-      final added = [
-        for (final MapEntry(key: songId, value: place) in placeBySongId.entries)
-          if (mediaStoreIds.containsKey(songId))
-            analysis.songs[place].result.copyWith(songId: songId),
-      ];
-      // The player's own copy first: once a row says its loudness is measured, nothing measures
-      // the song again.
-      if (added.isNotEmpty) {
-        await _sound.saveMeasuredLoudness({
-          for (final result in added) mediaStoreIds[result.songId]!: ?result.loudnessLufs,
-        });
-      }
-      await _db.addMissingAnalysis(added);
-      return [for (final result in added) mediaStoreIds[result.songId]!];
+      return await _addAnalysis(await _analysisToAdd(analysis, songs));
     } on Exception catch (error, stack) {
       debugPrint('Restore: the AI results could not be saved: $error\n$stack');
       return const [];
@@ -430,22 +435,60 @@ class BackupService {
   /// the AI results. A problem here never undoes or stops the rest of the restore. Returns how many
   /// songs got chords.
   Future<int> _restoreChords(BackupChords? chords, List<MatchableSong> songs) async {
-    if (chords == null) return 0;
     try {
-      final placeBySongId = await _matchAnalysis([
-        for (final song in chords.songs) song.song,
-      ], songs);
-      return await _db.addMissingChords(
-        [
-          for (final MapEntry(key: songId, value: place) in placeBySongId.entries)
-            for (final result in chords.songs[place].results) result.copyWith(songId: songId),
-        ],
-        {for (final song in songs) song.id: song.durationMs},
-      );
+      return await _addChords(await _chordsToAdd(chords, songs), songs);
     } on Exception catch (error, stack) {
       debugPrint('Restore: the chords could not be saved: $error\n$stack');
       return 0;
     }
+  }
+
+  /// The results of [analysis] for those of [songs] that have none. The player already has their
+  /// loudness then: once a row says it is measured, nothing measures the song again.
+  Future<_AnalysisToAdd> _analysisToAdd(BackupAnalysis? analysis, List<MatchableSong> songs) async {
+    if (analysis == null) {
+      return (results: const <SongAnalysisRow>[], mediaStoreIds: const <int, int>{});
+    }
+    final placeBySongId = await _matchAnalysis([
+      for (final song in analysis.songs) song.song,
+    ], songs);
+    final mediaStoreIds = await _db.presentSongsWithoutAnalysis();
+    final results = [
+      for (final MapEntry(key: songId, value: place) in placeBySongId.entries)
+        if (mediaStoreIds.containsKey(songId))
+          analysis.songs[place].result.copyWith(songId: songId),
+    ];
+    if (results.isNotEmpty) {
+      await _sound.saveMeasuredLoudness({
+        for (final result in results) mediaStoreIds[result.songId]!: ?result.loudnessLufs,
+      });
+    }
+    return (results: results, mediaStoreIds: mediaStoreIds);
+  }
+
+  /// Returns the MediaStore ids of the songs that got results.
+  Future<List<int>> _addAnalysis(_AnalysisToAdd analysis) async {
+    if (analysis.results.isEmpty) return const [];
+    return [
+      for (final songId in await _db.addMissingAnalysis(analysis.results))
+        analysis.mediaStoreIds[songId]!,
+    ];
+  }
+
+  /// The chords in [chords] of songs that are here, also of those that have chords already.
+  Future<List<SongChordsRow>> _chordsToAdd(BackupChords? chords, List<MatchableSong> songs) async {
+    if (chords == null) return const [];
+    final placeBySongId = await _matchAnalysis([for (final song in chords.songs) song.song], songs);
+    return [
+      for (final MapEntry(key: songId, value: place) in placeBySongId.entries)
+        for (final result in chords.songs[place].results) result.copyWith(songId: songId),
+    ];
+  }
+
+  /// Returns how many songs got chords.
+  Future<int> _addChords(List<SongChordsRow> results, List<MatchableSong> songs) async {
+    if (results.isEmpty) return 0;
+    return _db.addMissingChords(results, {for (final song in songs) song.id: song.durationMs});
   }
 
   Future<Map<int, int>> _matchAnalysis(List<BackupSongKey> keys, List<MatchableSong> songs) {

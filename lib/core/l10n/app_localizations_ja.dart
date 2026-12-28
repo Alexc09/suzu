@@ -10714,4 +10714,63 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get backupRestoreWarningStrongWithNotes =>
       'This replaces your current playlists, favourites, ratings, notes, tag fixes, settings, own sounds in EQ & FX and own chord progressions.';
+
+  @override
+  String get backupResultsConfirmTitle => 'Add results from your computer?';
+
+  @override
+  String get backupResultsPromiseTitle => 'Nothing else changes';
+
+  @override
+  String get backupResultsPromiseBody =>
+      'Suzu adds these to songs that don’t have them yet. Your playlists, favourites, ratings, tag fixes, settings and music files stay as they are.';
+
+  @override
+  String get backupResultsAddAction => 'Add';
+
+  @override
+  String get backupResultsAdding => 'Adding…';
+
+  @override
+  String backupResultsAddedBothSnack(int analysisCount, int chordsCount) {
+    String _temp0 = intl.Intl.pluralLogic(
+      analysisCount,
+      locale: localeName,
+      other: '$analysisCount songs',
+      one: '1 song',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      chordsCount,
+      locale: localeName,
+      other: '$chordsCount songs',
+      one: '1 song',
+    );
+    return 'Added song analysis to $_temp0 and chords to $_temp1';
+  }
+
+  @override
+  String backupResultsAddedAnalysisSnack(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count songs',
+      one: '1 song',
+    );
+    return 'Added song analysis to $_temp0';
+  }
+
+  @override
+  String backupResultsAddedChordsSnack(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count songs',
+      one: '1 song',
+    );
+    return 'Added chords to $_temp0';
+  }
+
+  @override
+  String get backupResultsNothingToAddSnack =>
+      'Nothing to add. Your songs already have their song analysis and chords.';
 }

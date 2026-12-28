@@ -125,6 +125,14 @@ class RestoreActions {
     }
   }
 
+  /// Adds the results of a file from the computer (`holdsOnlyResults`). No setting changes.
+  Future<AddedResults> addResults(BackupDocument results) async {
+    final added = await _service.addResults(results);
+    await _useRestoredAnalysis(added.analysisMediaStoreIds);
+    await _ref.read(backupViewModelProvider.notifier).refresh();
+    return added;
+  }
+
   /// Before the settings are read again: they may start the analysis.
   Future<void> _useRestoredAnalysis(List<int> mediaStoreIds) async {
     if (mediaStoreIds.isEmpty) return;

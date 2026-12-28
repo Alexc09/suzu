@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 
 import '../../../core/format/clock_time_format.dart';
 import '../../../core/l10n/app_localizations.dart';
+import '../../../data/backup/backup_service.dart' show AddedResults;
 
 /// Bytes per KB in "14 KB".
 const int _bytesPerKilobyte = 1024;
@@ -43,3 +44,12 @@ String backupSize(AppLocalizations l10n, int sizeBytes) {
     NumberFormat('0.0', l10n.localeName).format(kilobytes / _kilobytesPerMegabyte),
   );
 }
+
+/// The message after "Add results from your computer?".
+String addedResultsMessage(AppLocalizations l10n, AddedResults added) =>
+    switch ((added.analysisMediaStoreIds.length, added.chordSongs)) {
+      (0, 0) => l10n.backupResultsNothingToAddSnack,
+      (final analysis, 0) => l10n.backupResultsAddedAnalysisSnack(analysis),
+      (0, final chords) => l10n.backupResultsAddedChordsSnack(chords),
+      (final analysis, final chords) => l10n.backupResultsAddedBothSnack(analysis, chords),
+    };
