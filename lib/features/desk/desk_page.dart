@@ -18,6 +18,7 @@ import '../../data/settings/desk_settings_store.dart';
 import '../../platform/providers.dart';
 import '../../platform/screen_awake_holds.dart';
 import '../../platform/system_bars_service.dart';
+import 'desk_actions.dart';
 import 'desk_buttons.dart';
 import 'desk_night.dart';
 import 'desk_scene.dart';
@@ -292,6 +293,8 @@ class _DeskPageState extends ConsumerState<DeskPage> {
     final scene = widget.scenes[sceneIndex];
     final song = ref.watch(deskSongProvider);
     final isPlaying = ref.watch(deskIsPlayingProvider);
+    final player = ref.watch(deskPlayerProvider);
+    final place = ref.watch(deskSongPlaceProvider);
     final isReduced = AppMotion.isReduced(context);
     final screen = MediaQuery.sizeOf(context);
     final data = DeskSceneData(
@@ -299,13 +302,25 @@ class _DeskPageState extends ConsumerState<DeskPage> {
       artist: song.artist,
       coverBytes: song.coverBytes,
       hue: ref.watch(deskCoverHueProvider) ?? tonalDefaultHue,
-      progress: ref.watch(deskProgressProvider),
+      progress: place.progress,
       clock: _clock,
       isPlaying: isPlaying,
       isNight: _night.isNight,
       isMoving: isPlaying && _isOnTop && _isAppInFront && !isReduced,
       isUpright: screen.height > screen.width,
       levels: ref.watch(soundLevelsServiceProvider).levels,
+      actions: DeskActions(
+        playPause: player.playPause,
+        next: player.next,
+        previous: player.previous,
+        close: _close,
+        openScenes: _pickScene,
+        jumpTo: place.jumpTo,
+        beginDrag: place.beginDrag,
+        moveDrag: place.moveDrag,
+        endDrag: place.endDrag,
+        cancelDrag: place.cancelDrag,
+      ),
     );
     final stage = _SceneEntrance(
       key: ValueKey(scene.id),
@@ -316,7 +331,6 @@ class _DeskPageState extends ConsumerState<DeskPage> {
         drift: isReduced ? Offset.zero : deskDriftAt(_clock.value),
       ),
     );
-    final player = ref.watch(deskPlayerProvider);
     final buttons = DeskButtons(
       isShown: _areButtonsShown,
       isUnderSheet: !_isOnTop,
@@ -328,6 +342,7 @@ class _DeskPageState extends ConsumerState<DeskPage> {
       isPlaying: isPlaying,
       isUpright: data.isUpright,
       hasHint: _hasHint,
+      hasControls: !scene.hasOwnControls,
       commands: DeskCommands(
         close: _close,
         toggleNight: _pressed(_toggleNight),

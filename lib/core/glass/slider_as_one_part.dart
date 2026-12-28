@@ -1,5 +1,12 @@
 import 'package:flutter/material.dart';
 
+/// One move of a slider without steps, as a share of the whole: the same as Flutter's slider on each
+/// platform.
+double sliderStepShare(TargetPlatform platform) => switch (platform) {
+  TargetPlatform.iOS || TargetPlatform.macOS => 0.1,
+  _ => 0.05,
+};
+
 /// Makes the Flutter slider in [child] one part for the screen reader, as large as the slider, with
 /// its name, value and moves.
 ///
@@ -37,16 +44,13 @@ class SliderAsOnePart extends StatelessWidget {
   final ValueChanged<double>? onMove;
   final Widget child;
 
-  /// One move, as a share of the whole: the same as Flutter's slider on each platform.
-  double _stepShare(TargetPlatform platform) => switch ((divisions, platform)) {
-    (final divisions?, _) => 1 / divisions,
-    (_, TargetPlatform.iOS || TargetPlatform.macOS) => 0.1,
-    _ => 0.05,
-  };
-
   @override
   Widget build(BuildContext context) {
-    final step = _stepShare(Theme.of(context).platform) * (max - min);
+    final divisions = this.divisions;
+    final stepShare = divisions == null
+        ? sliderStepShare(Theme.of(context).platform)
+        : 1 / divisions;
+    final step = stepShare * (max - min);
     final more = (value + step).clamp(min, max);
     final less = (value - step).clamp(min, max);
     final onMove = this.onMove;

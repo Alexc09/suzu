@@ -1162,6 +1162,10 @@ Old radio, "Computer, 1990s", Neon night and Calm.
 - **Scenes:** swipe sideways (or use the arrow keys), or pick one in the sheet "Scenes".
 - **Night:** "Dim at night" (on at first) darkens the scene from 22:00 to 7:00. The Night button overrides it until that
   changes.
+- **Touching a scene:** in Calm and Neon night a tap on the cover plays or pauses, and a tap or a drag on the line jumps
+  in the song. Neither shows or hides the buttons. While a finger drags, the scene shows its place, and the player jumps
+  when the finger leaves (`desk_song_place.dart`). A swipe that starts on the line never changes the scene; one that
+  starts on the cover does. The parts for this are in `desk_touch.dart`.
 - **Burn-in:** the picture shifts a few pixels every 8 minutes.
 - **Bars that follow the music:** the twelve bars of "Computer, 1990s" show how loud the sound is that is heard at that
   moment, from low notes (left) to high ones (right), after the equalizer, the effects and fades. The sound is measured

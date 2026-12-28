@@ -9,6 +9,7 @@ import '../../../core/theme/oklch.dart';
 import '../desk_parts.dart';
 import '../desk_progress_bar.dart';
 import '../desk_scene.dart';
+import '../desk_touch.dart';
 
 /// A night in neon light: a low striped sun, and a grid on the ground that comes slowly towards you.
 /// Measures: tonal-desk.css.
@@ -37,7 +38,11 @@ Widget _build(BuildContext context, DeskSceneData data) {
       Positioned(
         left: isUpright ? 90 : 70,
         top: isUpright ? 104 : 90,
-        child: _Cover(data: data, size: isUpright ? 232 : 200),
+        child: DeskKey(
+          label: null,
+          onPressed: data.actions.playPause,
+          builder: (context, isPressed) => _Cover(data: data, size: isUpright ? 232 : 200),
+        ),
       ),
       if (isUpright)
         Positioned(
@@ -106,12 +111,16 @@ class _Words extends StatelessWidget {
     ),
     below: [
       const SizedBox(height: 22),
-      DeskProgressBar(
-        progress: data.progress,
-        height: 3,
-        color: oklch(0.86, 0.11, 200),
-        trackColor: oklch(0.42, 0.08, 300, 0.55),
-        glow: deskGlow(blur: 8, color: oklch(0.75, 0.14, 200)),
+      DeskDragArea(
+        data: data,
+        isSpoken: true,
+        child: DeskProgressBar(
+          progress: data.progress,
+          height: 3,
+          color: oklch(0.86, 0.11, 200),
+          trackColor: oklch(0.42, 0.08, 300, 0.55),
+          glow: deskGlow(blur: 8, color: oklch(0.75, 0.14, 200)),
+        ),
       ),
     ],
   );

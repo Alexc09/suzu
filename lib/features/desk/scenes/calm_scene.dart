@@ -8,6 +8,7 @@ import '../../../core/theme/oklch.dart';
 import '../desk_parts.dart';
 import '../desk_progress_bar.dart';
 import '../desk_scene.dart';
+import '../desk_touch.dart';
 
 /// The cover, a large clock and a slow glow in the cover's colour. Measures: tonal-desk.css.
 const calmScene = DeskScene(id: 'calm', name: _name, backdrop: _backdrop, build: _build);
@@ -24,14 +25,21 @@ Widget _build(BuildContext context, DeskSceneData data) {
     isCentered: isUpright,
     below: [
       const SizedBox(height: 22),
-      DeskProgressBar(
-        progress: data.progress,
-        height: 4,
-        color: oklch(0.82, 0.08, data.hue),
-        trackColor: Colors.white.withValues(alpha: 0.14),
+      DeskDragArea(
+        data: data,
+        isSpoken: true,
+        child: DeskProgressBar(
+          progress: data.progress,
+          height: 4,
+          color: oklch(0.82, 0.08, data.hue),
+          trackColor: Colors.white.withValues(alpha: 0.14),
+        ),
       ),
       const SizedBox(height: 10),
-      DeskTime(progress: data.progress, isCentered: isUpright),
+      // The line says the time already.
+      ExcludeSemantics(
+        child: DeskTime(progress: data.progress, isCentered: isUpright),
+      ),
     ],
   );
   return Stack(
@@ -46,12 +54,16 @@ Widget _build(BuildContext context, DeskSceneData data) {
       Positioned(
         left: isUpright ? 56 : 64,
         top: isUpright ? 168 : 56,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(_coverRadius),
-            boxShadow: [deskShadow(y: 22, blur: 60, opacity: 0.55)],
+        child: DeskKey(
+          label: null,
+          onPressed: data.actions.playPause,
+          builder: (context, isPressed) => DecoratedBox(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(_coverRadius),
+              boxShadow: [deskShadow(y: 22, blur: 60, opacity: 0.55)],
+            ),
+            child: DeskCover(data: data, size: 300, radius: _coverRadius),
           ),
-          child: DeskCover(data: data, size: 300, radius: _coverRadius),
         ),
       ),
       // Large text makes the clock grow upwards, away from the cover and the words.
