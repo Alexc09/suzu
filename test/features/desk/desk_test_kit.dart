@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/core/clock.dart';
 import 'package:music_player/data/config/tuning.dart';
@@ -97,24 +98,10 @@ class DeskKit {
       );
       addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
     }
-    final seeded = await tester.runAsync(() => nowPlayingDatabase(analysed: const []));
-    db = seeded!.$1;
-    ids = seeded.$2;
-    await player.setQueue([
-      for (var i = 0; i < songCount; i++) queueItem(ids[i], title: madeUpTitles[i]),
-    ], playWhenReady: isPlaying);
+    await seed(songCount: songCount, isPlaying: isPlaying);
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [
-          databaseProvider.overrideWithValue(db),
-          clockProvider.overrideWithValue(clock),
-          tuningProvider.overrideWithValue(const Tuning()),
-          playerServiceProvider.overrideWithValue(player),
-          libraryServiceProvider.overrideWithValue(FakeLibraryService()),
-          sharedSettingsStoreProvider.overrideWithValue(settings),
-          systemBarsServiceProvider.overrideWithValue(bars),
-          screenAwakeServiceProvider.overrideWithValue(screen),
-        ],
+        overrides: overrides,
         child: themedApp(
           Builder(
             builder: (context) => TextButton(
@@ -131,6 +118,28 @@ class DeskKit {
     await tester.tap(find.text('open'));
     await settle();
   }
+
+  /// The songs and the queue, without the page.
+  Future<void> seed({int songCount = 3, bool isPlaying = false}) async {
+    final seeded = await tester.runAsync(() => nowPlayingDatabase(analysed: const []));
+    db = seeded!.$1;
+    ids = seeded.$2;
+    await player.setQueue([
+      for (var i = 0; i < songCount; i++) queueItem(ids[i], title: madeUpTitles[i]),
+    ], playWhenReady: isPlaying);
+  }
+
+  /// After [seed].
+  List<Override> get overrides => [
+    databaseProvider.overrideWithValue(db),
+    clockProvider.overrideWithValue(clock),
+    tuningProvider.overrideWithValue(const Tuning()),
+    playerServiceProvider.overrideWithValue(player),
+    libraryServiceProvider.overrideWithValue(FakeLibraryService()),
+    sharedSettingsStoreProvider.overrideWithValue(settings),
+    systemBarsServiceProvider.overrideWithValue(bars),
+    screenAwakeServiceProvider.overrideWithValue(screen),
+  ];
 
   /// For the database and the page's fades: 0.5 s of the page's time.
   Future<void> settle() async {

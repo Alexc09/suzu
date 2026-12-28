@@ -8,6 +8,7 @@ import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_typography.dart';
 import '../../core/theme/oklch.dart';
 import '../../core/widgets/pressable.dart';
+import '../../core/widgets/whole_words.dart';
 
 /// The same on every scene and in every theme of the app: the design's own colours.
 final Color _content = oklch(0.96, 0, 0);
@@ -261,17 +262,18 @@ class _SceneName extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           spacing: 6,
           children: [
-            Text(
-              name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontFamily: AppFonts.display,
-                fontFamilyFallback: AppFonts.displayFallback,
-                fontSize: 15,
-                height: 1.2,
-                fontWeight: AppFontWeights.semiBoldPlus,
-                color: _content,
+            WholeWords.oneLine(
+              child: Text(
+                name,
+                maxLines: 1,
+                style: TextStyle(
+                  fontFamily: AppFonts.display,
+                  fontFamilyFallback: AppFonts.displayFallback,
+                  fontSize: 15,
+                  height: 1.2,
+                  fontWeight: AppFontWeights.semiBoldPlus,
+                  color: _content,
+                ),
               ),
             ),
             Row(
