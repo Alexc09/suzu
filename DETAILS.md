@@ -25,7 +25,8 @@ Contents:
 15. [Long mixes](#long-mixes)
 16. [The queue and "Playing from"](#the-queue-and-playing-from)
 17. [Trim song](#trim-song)
-18. [Backups and what is stored where](#backups-and-what-is-stored-where)
+18. [Memories (Your stats)](#memories-your-stats)
+19. [Backups and what is stored where](#backups-and-what-is-stored-where)
 
 ## How the app is split
 
@@ -1206,6 +1207,24 @@ is read again.
    is ended before that, its next scan knows the shorter file by a note with the new length, made before the cut
    (`unfinished_trims_store.dart`), so the song keeps its tags.
 
+## Memories (Your stats)
+
+Memories looks back at the plays on this phone, one page per month. While Suzu has plays for under a month, a page is a
+week from Monday. A page without plays is left out.
+
+- **What counts as played** is the rule of Most played: at least 30 seconds or half of the song. Listening time also
+  counts the seconds of skipped songs.
+- **When.** A play belongs to the day and month it started in. Its listening time is split at midnight.
+- **Played most:** of songs with equally many plays, the one that came into the library first. **Again and again:** the
+  song with the most plays on one day, at least 2; of equal ones the earliest day.
+- **Heard for the first time:** the first play of the song that counts, ever, was in this month.
+- **A year ago today** shows once the first play is a year old: the song played most on that date, and its note if it
+  was written that day. On 29 February it looks at 28 February.
+- A song whose file is gone is not shown, but its listening time stays. Plays dated after today or before 2025 come
+  from a wrong clock and are left out.
+- Each page is read when it is opened. A finished song loads only the current page again
+  (`lib/data/repositories/memories_repository.dart`, `lib/features/stats/memories_view_model.dart`).
+
 ## Backups and what is stored where
 
 Where in the code: `lib/data/backup/`, `lib/data/database/tables.dart`. The file format is in
@@ -1215,7 +1234,7 @@ Where in the code: `lib/data/backup/`, `lib/data/database/tables.dart`. The file
 
 | What | Where |
 | --- | --- |
-| Songs, folders, playlists, favourites, ratings, plays, smart playlists, label fixes, pinned labels | SQLite database (drift), `lib/data/database/tables.dart` |
+| Songs, folders, playlists, favourites, ratings, notes on songs, plays, smart playlists, label fixes, pinned labels | SQLite database (drift), `lib/data/database/tables.dart` |
 | AI tags, scores and the 1,280-number embedding | table `SongAnalysis` (the embedding is a blob). It also holds the version of each part, the BPM and key, and the measured loudness. |
 | Chords | table `SongChordResults` (one row per song and model, as JSON), and `SongChordPicks` for the songs where the user chose a model |
 | Sound settings: equalizer and levelling per output, and one set of effects for all outputs | one JSON file written by the Kotlin side (`K/sound/SoundSettingsStore.kt`), because the playback service applies them |
