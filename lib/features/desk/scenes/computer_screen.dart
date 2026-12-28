@@ -38,10 +38,11 @@ class ComputerScreen extends StatelessWidget {
   Widget build(BuildContext context) => DeskLevels(
     levels: data.levels,
     isMoving: data.isMoving,
-    builder: (context, heights) => _buildScreen(heights),
+    isPlaying: data.isPlaying,
+    builder: (context, bars) => _buildScreen(bars, isReduced: AppMotion.isReduced(context)),
   );
 
-  Widget _buildScreen(ValueListenable<List<double>?> heights) => DeskSteps(
+  Widget _buildScreen(ValueListenable<DeskBars?> bars, {required bool isReduced}) => DeskSteps(
     // The next song's title starts at its beginning.
     key: ValueKey((data.title, data.artist)),
     isMoving: data.isMoving,
@@ -56,24 +57,31 @@ class ComputerScreen extends StatelessWidget {
         _TimeAndState(data: data),
         _gap,
         if (levelsHeight case final height?)
-          SizedBox(height: height, child: _buildLevels(share, heights))
+          SizedBox(
+            height: height,
+            child: _buildLevels(share, bars, isReduced: isReduced),
+          )
         else
-          Expanded(child: _buildLevels(share, heights)),
+          Expanded(child: _buildLevels(share, bars, isReduced: isReduced)),
       ],
     ),
   );
 
-  Widget _buildLevels(ValueListenable<double> share, ValueListenable<List<double>?> heights) =>
-      RepaintBoundary(
-        child: CustomPaint(
-          painter: ComputerLevelsPainter(
-            share: share,
-            heights: heights,
-            wavesPerPeriod: _wavesPerPeriod,
-            isPlaying: data.isPlaying,
-          ),
-        ),
-      );
+  Widget _buildLevels(
+    ValueListenable<double> share,
+    ValueListenable<DeskBars?> bars, {
+    required bool isReduced,
+  }) => RepaintBoundary(
+    child: CustomPaint(
+      painter: ComputerLevelsPainter(
+        share: share,
+        bars: bars,
+        isReduced: isReduced,
+        wavesPerPeriod: _wavesPerPeriod,
+        isPlaying: data.isPlaying,
+      ),
+    ),
+  );
 }
 
 /// Title and artist, running to the left without an end. With animations removed they stand still
@@ -274,39 +282,46 @@ class _TimeAndState extends StatelessWidget {
   }
 }
 
-/// Twelve bars, as high as the bands of the sound are loud. Where the sound is not measured, and until
-/// its first levels are there, they go slowly up and down, each in its own time. Paused they lie low.
+/// Twelve bars, as high as the bands of the sound are loud, each with a line that stays a moment at
+/// its peak. Where the sound is not measured, and until its first levels are there, they go slowly up
+/// and down, each in its own time. Paused they sink to a low line; with animations removed they are
+/// a flat low row.
 class ComputerLevelsPainter extends CustomPainter {
   ComputerLevelsPainter({
     required this.share,
-    required this.heights,
+    required this.bars,
     required this.wavesPerPeriod,
     required this.isPlaying,
-  }) : super(repaint: Listenable.merge([share, heights]));
+    required this.isReduced,
+  }) : super(repaint: Listenable.merge([share, bars]));
 
   static const int _count = 12;
-  static const double _gap = 4;
+  static const double _gap = 5;
   static const double _lowest = 0.25;
-  static const double _paused = 0.1;
-  static const double _lineHeight = 4;
-  static const double _linePeriod = 6;
+  static const double _empty = 0.04;
+  static const double _reduced = 0.08;
+  static const double _peakLineHeight = 2;
+  static const double _segmentHeight = 4;
+  static const double _segmentPeriod = 6;
 
-  static final _lines = Paint()
+  static final _segments = Paint()
     ..shader = deskStripes(
       cssDegrees: 0,
-      width: _lineHeight,
-      period: _linePeriod,
+      width: _segmentHeight,
+      period: _segmentPeriod,
       stripe: oklch(0.72, 0.15, 145),
       between: oklch(0.72, 0.15, 145, 0),
       edge: 0.04,
     );
+  static final _peakLine = Paint()..color = oklch(0.90, 0.12, 145);
 
   final ValueListenable<double> share;
 
-  /// The levels of the sound; null while they are not known.
-  final ValueListenable<List<double>?> heights;
+  /// Null while the levels of the sound are not known.
+  final ValueListenable<DeskBars?> bars;
   final int wavesPerPeriod;
   final bool isPlaying;
+  final bool isReduced;
 
   /// The design's spread of heights (30 to 89% of the room) and of head starts (0 to 0.3 waves).
   static double _fullHeightOf(int bar) => (30 + bar * 53 % 60) / 100;
@@ -314,36 +329,45 @@ class ComputerLevelsPainter extends CustomPainter {
 
   /// How much of the room the bar number [bar] fills now.
   double heightOf(int bar) {
-    final measured = heights.value;
-    if (!isPlaying || measured == null) return _fullHeightOf(bar) * levelOf(bar);
-    return math.max(measured[bar], _fullHeightOf(bar) * _paused);
+    if (isReduced) return _reduced;
+    final measured = bars.value;
+    if (measured != null) return math.max(measured.heights[bar], _empty);
+    return isPlaying ? _madeUpHeightOf(bar) : _empty;
   }
 
-  /// How much of its full height the bar number [bar] has now by its own movement.
-  double levelOf(int bar) {
-    if (!isPlaying) return _paused;
+  double _madeUpHeightOf(int bar) {
     final wave = (share.value * wavesPerPeriod + _headStartOf(bar)) % 1;
     final upAndDown = 1 - (2 * wave - 1).abs();
-    return _lowest + (1 - _lowest) * Curves.easeInOut.transform(upAndDown);
+    return _fullHeightOf(bar) * (_lowest + (1 - _lowest) * Curves.easeInOut.transform(upAndDown));
+  }
+
+  /// Where the line of the bar number [bar] is, as a share of the room; null without a line.
+  double? peakOf(int bar) {
+    final peak = isPlaying && !isReduced ? bars.value?.peaks[bar] : null;
+    return peak == null || peak <= _empty ? null : peak;
   }
 
   @override
   void paint(Canvas canvas, Size size) {
     final width = (size.width - (_count - 1) * _gap) / _count;
     for (var bar = 0; bar < _count; bar++) {
-      final highest = heights.value == null ? _fullHeightOf(bar) : 1.0;
       canvas
         ..save()
+        // The segments begin at the bottom.
         ..translate(bar * (width + _gap), size.height)
-        ..scale(1, heightOf(bar) / highest)
-        ..drawRect(Rect.fromLTRB(0, -size.height * highest, width, 0), _lines)
-        ..restore();
+        ..drawRect(Rect.fromLTRB(0, -size.height * heightOf(bar), width, 0), _segments);
+      if (peakOf(bar) case final peak?) {
+        final bottom = -math.min(size.height * peak, size.height - _peakLineHeight);
+        canvas.drawRect(Rect.fromLTRB(0, bottom - _peakLineHeight, width, bottom), _peakLine);
+      }
+      canvas.restore();
     }
   }
 
   @override
   bool shouldRepaint(ComputerLevelsPainter oldDelegate) =>
       oldDelegate.share != share ||
-      oldDelegate.heights != heights ||
-      oldDelegate.isPlaying != isPlaying;
+      oldDelegate.bars != bars ||
+      oldDelegate.isPlaying != isPlaying ||
+      oldDelegate.isReduced != isReduced;
 }
