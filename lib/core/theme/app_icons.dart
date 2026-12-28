@@ -107,6 +107,7 @@ abstract final class AppIcons {
   static const IconData eventRepeat = IconData(0xeb7b, fontFamily: fontFamily); // event_repeat
   static const IconData expandMore = IconData(0xe5cf, fontFamily: fontFamily); // expand_more
   static const IconData fastForward = IconData(0xe01f, fontFamily: fontFamily); // fast_forward
+  static const IconData fastRewind = IconData(0xe020, fontFamily: fontFamily); // fast_rewind
   static const IconData favorite = IconData(0xe87e, fontFamily: fontFamily); // favorite
   static const IconData fileExport = IconData(0xf3b2, fontFamily: fontFamily); // file_export
   static const IconData fileOpen = IconData(0xeaf3, fontFamily: fontFamily); // file_open

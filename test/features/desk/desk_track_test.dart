@@ -13,6 +13,24 @@ void main() {
     expect(up.shareAt(const Offset(0, 25), area), 0.75);
   });
 
+  test('a scale begins and ends inside its area', () {
+    const scale = DeskInsetLineTrack(inset: 20);
+    const area = Size(240, 88);
+    expect(scale.shareAt(const Offset(20, 0), area), 0);
+    expect(scale.shareAt(const Offset(70, 88), area), 0.25);
+    expect(scale.shareAt(const Offset(220, 0), area), 1);
+    expect(scale.shareAt(const Offset(0, 0), area), -0.1);
+  });
+
+  test('a knob turns by the way to the right and up, wherever it is grabbed', () {
+    const knob = DeskKnobTrack(travel: 260);
+    const from = Offset(12, 40);
+    double turn(Offset way) => knob.shareAt(from + way, Size.zero) - knob.shareAt(from, Size.zero);
+    expect(turn(const Offset(130, 0)), closeTo(0.5, 1e-9));
+    expect(turn(const Offset(0, -130)), closeTo(0.5, 1e-9));
+    expect(turn(const Offset(-26, 26)), closeTo(-0.2, 1e-9));
+  });
+
   test('an arc counts the angle around its pivot', () {
     const pivot = Offset(300, 40);
     Offset at(double angle, [double radius = 120]) => pivot + Offset.fromDirection(angle, radius);

@@ -16535,6 +16535,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Paused'**
   String get deskPaused;
+
+  /// Under the left knob of the scene Old radio, as printed on an old radio: the knob points left for off and right for on. Very short.
+  ///
+  /// In en, this message translates to:
+  /// **'OFF · ON'**
+  String get deskRadioOffOn;
+
+  /// Under the right knob of the scene Old radio, as printed on an old radio: turning it moves through the song. Very short.
+  ///
+  /// In en, this message translates to:
+  /// **'TUNE'**
+  String get deskRadioTune;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

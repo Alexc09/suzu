@@ -12189,4 +12189,10 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get deskPaused => 'Pause';
+
+  @override
+  String get deskRadioOffOn => 'OFF · ON';
+
+  @override
+  String get deskRadioTune => 'TUNE';
 }

@@ -1,8 +1,9 @@
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:music_player/features/desk/desk_progress_bar.dart';
 import 'package:music_player/features/desk/desk_scene.dart';
+import 'package:music_player/features/desk/desk_touch.dart';
+import 'package:music_player/features/desk/scenes/computer_controls.dart';
 import 'package:music_player/features/desk/scenes/computer_scene.dart';
 import 'package:music_player/features/desk/scenes/computer_screen.dart';
 import 'package:music_player/platform/fake_sound_levels_service.dart';
@@ -217,7 +218,7 @@ void main() {
     expect(find.text('0:50'), findsOneWidget);
     expect(find.text('Paused'), findsOneWidget);
     expect(find.textContaining(RegExp(r'3:05\sPM')), findsOneWidget);
-    expect(painterOf<DeskProgressPainter>(tester).progress.value.share, 0.25);
+    expect(painterOf<ComputerSeekPainter>(tester).progress.value.share, 0.25);
   });
 
   testWidgets('one second paints title and bars 20 times, the time and the progress once', (
@@ -234,5 +235,148 @@ void main() {
     song.progress.value = const DeskProgress(Duration(minutes: 2, seconds: 1), songLength);
     expect(await countPaints<RenderParagraph>(tester, second), 1, reason: 'only the time');
     await tester.pumpWidget(const SizedBox());
+  });
+
+  group('to touch', () {
+    late DeskTestSong song;
+    late DeskActionLog log;
+    setUp(() {
+      song = DeskTestSong();
+      song.progress.value = const DeskProgress(Duration(seconds: 50), Duration(seconds: 200));
+      log = DeskActionLog();
+    });
+
+    Future<void> show(
+      WidgetTester tester, {
+      bool isUpright = true,
+      bool isPlaying = true,
+      double textScale = 1,
+    }) async {
+      usePhoneWindow(tester, size: isUpright ? const Size(412, 915) : const Size(915, 412));
+      final data = song.data(
+        actions: log.actions,
+        isPlaying: isPlaying,
+        isMoving: false,
+        isUpright: isUpright,
+      );
+      await tester.pumpWidget(deskApp(computerScene, data, textScale: textScale));
+    }
+
+    Finder keyOf(String label) =>
+        find.byWidgetPredicate((widget) => widget is DeskKey && widget.label == label);
+    final cross = find.byType(DeskKey).first;
+    final suzu = find.byType(DeskKey).last;
+    final bar = find.byType(ComputerSeekBar);
+
+    Future<List<String>> press(WidgetTester tester, Finder key) async {
+      log.calls.clear();
+      await tester.tap(key);
+      await tester.pump(DeskKey.shortestPress);
+      return [...log.calls];
+    }
+
+    testWidgets('every key does what it shows; Play while playing and Pause while paused nothing', (
+      tester,
+    ) async {
+      for (final isUpright in [true, false]) {
+        await show(tester, isUpright: isUpright);
+        expect(await press(tester, keyOf('Previous')), ['previous']);
+        expect(await press(tester, keyOf('Play')), isEmpty);
+        expect(await press(tester, keyOf('Pause')), ['playPause']);
+        expect(await press(tester, keyOf('Next')), ['next']);
+        expect(await press(tester, cross), ['close']);
+        expect(await press(tester, suzu), ['openScenes']);
+        await show(tester, isUpright: isUpright, isPlaying: false);
+        expect(await press(tester, keyOf('Play')), ['playPause']);
+        expect(await press(tester, keyOf('Pause')), isEmpty);
+      }
+    });
+
+    testWidgets('the parts have the sizes of the design, and the X takes touches on 48 x 48', (
+      tester,
+    ) async {
+      await show(tester);
+      expect(tester.getRect(cross), const Rect.fromLTWH(350, 125, 34, 30));
+      expect(tester.getSize(keyOf('Play')), const Size(83.5, 48));
+      expect(tester.getSize(suzu).height, 48);
+      expect(tester.getSize(bar), const Size(352, 24));
+      await tester.tapAt(tester.getCenter(cross) + const Offset(-23, 23));
+      await tester.pump(DeskKey.shortestPress);
+      expect(log.calls, ['close']);
+    });
+
+    testWidgets('the bars have at least 64 dp, upright and sideways', (tester) async {
+      final levels = find.byWidgetPredicate(
+        (widget) => widget is CustomPaint && widget.painter is ComputerLevelsPainter,
+      );
+      for (final isUpright in [true, false]) {
+        await show(tester, isUpright: isUpright);
+        expect(tester.getSize(levels).height, greaterThanOrEqualTo(64));
+      }
+    });
+
+    testWidgets('the window ends above the task bar, with large text too', (tester) async {
+      for (final isUpright in [true, false]) {
+        for (final textScale in [1.0, largeTextScale, 3.0]) {
+          await show(tester, isUpright: isUpright, textScale: textScale);
+          final keys = tester.getRect(find.byType(ComputerKeys));
+          expect(keys.bottom + 10, lessThan((isUpright ? 915 : 412) - 60), reason: '$textScale');
+        }
+      }
+    });
+
+    testWidgets('the seek bar jumps to a tap, and the middle of its thumb is under the finger', (
+      tester,
+    ) async {
+      await show(tester);
+      final box = tester.getRect(bar);
+      await tester.tapAt(box.center);
+      await tester.tapAt(box.topCenter - const Offset(0, 11));
+      await tester.tapAt(box.centerLeft + const Offset(9, 0));
+      await tester.tapAt(box.centerRight - const Offset(1, 0));
+      expect(log.calls, ['jump 0.50', 'jump 0.50', 'jump 0.00', 'jump 1.00']);
+
+      final painter = painterOf<ComputerSeekPainter>(tester);
+      expect(painter.thumbOn(box.size).center.dx, closeTo(9 + 334 * 0.25, 1e-9));
+    });
+
+    testWidgets('the thumb drags, and looks pushed in from the first touch on', (tester) async {
+      await show(tester);
+      bool isHeld() => painterOf<ComputerSeekPainter>(tester).isHeld.value;
+      final finger = await tester.startGesture(tester.getCenter(bar));
+      expect(isHeld(), isTrue);
+      await finger.moveBy(const Offset(33.4, 0));
+      expect(isHeld(), isTrue);
+      await finger.up();
+      expect(isHeld(), isFalse);
+      expect(log.calls, ['begin 0.50', 'move 0.60', 'end']);
+    });
+
+    testWidgets('a pressed key is pushed in and springs back', (tester) async {
+      await show(tester);
+      final bevel = find.descendant(of: keyOf('Next'), matching: find.byType(ComputerBevel));
+      bool isRaised() => tester.widget<ComputerBevel>(bevel).isRaised;
+      final icon = find.descendant(of: keyOf('Next'), matching: find.byType(Icon));
+      final place = tester.getTopLeft(icon);
+      final finger = await tester.startGesture(tester.getCenter(keyOf('Next')));
+      await tester.pump(DeskKey.shortestPress);
+      expect(isRaised(), isFalse);
+      expect(tester.getTopLeft(icon) - place, const Offset(1, 1));
+      await finger.up();
+      await tester.pump();
+      expect(isRaised(), isTrue);
+    });
+
+    testWidgets('a screen reader gets the keys, the state and one slider, not what the page has', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      await show(tester);
+      for (final label in ['Previous', 'Play', 'Pause', 'Next', 'Position in song', 'Playing']) {
+        expect(find.bySemanticsLabel(label), findsOneWidget, reason: label);
+      }
+      expect(find.bySemanticsLabel(RegExp('Suzu|Close|0:50')), findsNothing);
+      semantics.dispose();
+    });
   });
 }

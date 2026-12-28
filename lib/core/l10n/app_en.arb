@@ -4699,5 +4699,13 @@
   "deskPaused": "Paused",
   "@deskPaused": {
     "description": "On the little screen of the scene Computer, 1990s while the song is paused. Short."
+  },
+  "deskRadioOffOn": "OFF · ON",
+  "@deskRadioOffOn": {
+    "description": "Under the left knob of the scene Old radio, as printed on an old radio: the knob points left for off and right for on. Very short."
+  },
+  "deskRadioTune": "TUNE",
+  "@deskRadioTune": {
+    "description": "Under the right knob of the scene Old radio, as printed on an old radio: turning it moves through the song. Very short."
   }
 }

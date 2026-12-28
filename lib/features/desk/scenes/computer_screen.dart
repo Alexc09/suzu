@@ -29,7 +29,8 @@ class ComputerScreen extends StatelessWidget {
   /// One timer for both: a step moves the title by 2 dp, a bar by at most 4.
   static const _stepsPerSecond = 20;
 
-  static const _gap = SizedBox(height: 10);
+  /// Sideways the lines are closer together, which leaves the bars 64 dp beside the cover.
+  SizedBox get _gap => SizedBox(height: levelsHeight == null ? 5 : 10);
 
   final DeskSceneData data;
   final double? levelsHeight;
@@ -232,18 +233,21 @@ class _TimeAndState extends StatelessWidget {
       child: RepaintBoundary(
         child: ValueListenableBuilder(
           valueListenable: data.progress,
-          builder: (context, now, _) => FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.bottomLeft,
-            child: Text(
-              formatSongDuration(now.position),
-              maxLines: 1,
-              textScaler: scaler,
-              style: deskMonoStyle.copyWith(
-                fontWeight: FontWeight.w700,
-                fontSize: _timeSize,
-                height: 1,
-                color: _screenInk,
+          // The seek bar tells a screen reader the time.
+          builder: (context, now, _) => ExcludeSemantics(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.bottomLeft,
+              child: Text(
+                formatSongDuration(now.position),
+                maxLines: 1,
+                textScaler: scaler,
+                style: deskMonoStyle.copyWith(
+                  fontWeight: FontWeight.w700,
+                  fontSize: _timeSize,
+                  height: 1,
+                  color: _screenInk,
+                ),
               ),
             ),
           ),
@@ -252,32 +256,29 @@ class _TimeAndState extends StatelessWidget {
     );
   }
 
-  /// Silent for a screen reader: the page's Play and Pause button says what a tap does.
   Widget _buildState(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final color = _screenInk.withValues(alpha: _stateOpacity);
-    return ExcludeSemantics(
-      child: Row(
-        children: [
-          Icon(
-            data.isPlaying ? AppIcons.playArrow : AppIcons.pause,
-            size: MediaQuery.textScalerOf(context).scale(_stateSize),
+    return Row(
+      children: [
+        Icon(
+          data.isPlaying ? AppIcons.playArrow : AppIcons.pause,
+          size: MediaQuery.textScalerOf(context).scale(_stateSize),
+          color: color,
+          fill: 1,
+        ),
+        const SizedBox(width: 4),
+        Text(
+          data.isPlaying ? l10n.deskPlaying : l10n.deskPaused,
+          maxLines: 1,
+          style: deskMonoStyle.copyWith(
+            fontWeight: FontWeight.w600,
+            fontSize: _stateSize,
+            height: 1.3,
             color: color,
-            fill: 1,
           ),
-          const SizedBox(width: 4),
-          Text(
-            data.isPlaying ? l10n.deskPlaying : l10n.deskPaused,
-            maxLines: 1,
-            style: deskMonoStyle.copyWith(
-              fontWeight: FontWeight.w600,
-              fontSize: _stateSize,
-              height: 1.3,
-              color: color,
-            ),
-          ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
