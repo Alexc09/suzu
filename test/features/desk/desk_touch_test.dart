@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music_player/features/desk/desk_focus.dart';
 import 'package:music_player/features/desk/desk_parts.dart';
 import 'package:music_player/features/desk/desk_scene.dart';
 import 'package:music_player/features/desk/desk_touch.dart';
@@ -290,6 +291,56 @@ void main() {
       await tester.pump(const Duration(milliseconds: 500));
       expect(turn(), closeTo(math.sin(0.5 * _armTurn), 1e-3));
       await tester.pumpAndSettle();
+    });
+  });
+
+  group('with a keyboard', () {
+    bool hasRing(WidgetTester tester, Type part) => tester
+        .widgetList<CustomPaint>(
+          find.descendant(of: find.byType(part), matching: find.byType(CustomPaint)),
+        )
+        .any((paint) => paint.foregroundPainter is DeskFocusRingPainter);
+
+    setUp(() => FocusManager.instance.highlightStrategy = FocusHighlightStrategy.alwaysTraditional);
+    tearDown(() => FocusManager.instance.highlightStrategy = FocusHighlightStrategy.automatic);
+
+    testWidgets('Tab reaches a key, which gets a ring; Enter and Space press it once', (
+      tester,
+    ) async {
+      await show(tester);
+      expect(hasRing(tester, DeskKey), isFalse);
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      expect(hasRing(tester, DeskKey), isTrue);
+
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.enter);
+      await tester.pump();
+      expect(keyColor(tester), Colors.red);
+      await tester.sendKeyRepeatEvent(LogicalKeyboardKey.enter);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.enter);
+      expect(log.calls, ['playPause']);
+      await tester.sendKeyEvent(LogicalKeyboardKey.space);
+      expect(log.calls, ['playPause', 'playPause']);
+      await tester.pump(DeskKey.shortestPress);
+      expect(keyColor(tester), Colors.blue);
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      expect(log.calls, hasLength(2), reason: 'a key leaves the arrows to the page');
+    });
+
+    testWidgets('the arrows move the song by 5 seconds at the slider, not at the arm', (
+      tester,
+    ) async {
+      await show(tester);
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      expect(hasRing(tester, DeskDragArea), isTrue);
+      expect(await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight), isTrue);
+      expect(await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft), isTrue);
+      expect(log.calls, ['jump 0.28', 'jump 0.23']);
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      expect(hasRing(tester, DeskKey), isTrue, reason: 'the silent arm is passed by');
     });
   });
 
