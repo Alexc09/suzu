@@ -2159,6 +2159,162 @@ abstract class SongFileEvents {
 }
 
 // ---------------------------------------------------------------------------
+// A full backup: the small backup and every song in one zip, in the picked folder. The work goes on
+// without this screen, one at a time.
+
+class FullBackupSongData {
+  FullBackupSongData({required this.mediaStoreId, required this.path, required this.title});
+
+  int mediaStoreId;
+  String path;
+
+  /// To name the song if it can't be read.
+  String title;
+}
+
+/// How large a full backup may be in ways other than bytes. The same when one is written and read.
+class FullBackupLimitsData {
+  FullBackupLimitsData({
+    required this.maxEntries,
+    required this.maxListBytes,
+    required this.maxNamePartBytes,
+    required this.maxNameParts,
+  });
+
+  /// Files in the zip.
+  int maxEntries;
+
+  /// The zip's list of files.
+  int maxListBytes;
+
+  /// The name of one file or folder.
+  int maxNamePartBytes;
+
+  /// Folders above each other, with the file itself.
+  int maxNameParts;
+}
+
+class FullBackupRequestData {
+  FullBackupRequestData({
+    required this.smallZipPath,
+    required this.treeUri,
+    required this.songs,
+    required this.songBytes,
+    required this.limits,
+  });
+
+  /// The usual backup, in the app's own storage.
+  String smallZipPath;
+  String treeUri;
+  List<FullBackupSongData> songs;
+
+  /// All songs together, as the library knows it.
+  int songBytes;
+  FullBackupLimitsData limits;
+}
+
+/// How a full backup ended. Only after [saved] is there a new file in the folder.
+enum FullBackupEndData {
+  saved,
+
+  /// With `neededBytes` and, when the storage says it, `freeBytes`.
+  noRoom,
+
+  /// The card holds no file as large as `neededBytes` (4 GB or more).
+  cardLimit,
+
+  /// The folder is gone, the app may no longer use it, or it can't rename files.
+  folderGone,
+
+  /// Not one song could be read; they are in `leftOut`.
+  noSongReadable,
+
+  /// By the user.
+  stopped,
+
+  /// Android ended the work or the app.
+  cutOff,
+  failed,
+}
+
+class FullBackupLeftOutData {
+  FullBackupLeftOutData({required this.path, required this.title, required this.reason});
+
+  String path;
+  String title;
+
+  /// Android's own words, in English.
+  String reason;
+}
+
+/// Running while [end] is null.
+class FullBackupStateData {
+  FullBackupStateData({
+    required this.end,
+    required this.folder,
+    required this.songCount,
+    required this.songsDone,
+    required this.percent,
+    required this.fileName,
+    required this.savedBytes,
+    required this.leftOut,
+    required this.neededBytes,
+    required this.freeBytes,
+  });
+
+  FullBackupEndData? end;
+
+  /// Null only for a [FullBackupEndData.cutOff] of which no more is known.
+  ExportFolder? folder;
+
+  /// While running all songs that were asked for; after [FullBackupEndData.saved] those in the
+  /// backup; else null.
+  int? songCount;
+
+  /// Null after the end, like [percent] (0 to 100).
+  int? songsDone;
+  int? percent;
+
+  /// Of the saved file; of a cut-off one the name it was to get, if it is known.
+  String? fileName;
+  int? savedBytes;
+
+  /// Empty but for [FullBackupEndData.saved] and [FullBackupEndData.noSongReadable].
+  List<FullBackupLeftOutData> leftOut;
+  int? neededBytes;
+  int? freeBytes;
+}
+
+@HostApi()
+abstract class FullBackupHostApi {
+  /// True: the file at `smallZipPath` was taken over (moved) and the backup runs. False while
+  /// another one runs; the file is then still there. Fails when the file can't be taken over.
+  @async
+  bool startBackup(FullBackupRequestData request);
+
+  /// Answers after the last [FullBackupEvents.onFullBackupChanged] of the backup.
+  @async
+  void stop();
+
+  /// The backup that is running, or how the last one ended, also in an earlier run of the app, until
+  /// [forgetEnd]. Null when there is nothing to tell.
+  @async
+  FullBackupStateData? state();
+
+  /// The user has seen the end. Nothing happens while a backup runs.
+  @async
+  void forgetEnd();
+}
+
+/// Kotlin → Flutter.
+@FlutterApi()
+abstract class FullBackupEvents {
+  /// The start, each step and the end; at most 200 for each backup. Also, soon after the app's start,
+  /// that an earlier one was cut off.
+  void onFullBackupChanged(FullBackupStateData state);
+}
+
+// ---------------------------------------------------------------------------
 // The sleep timer. It runs in the playback service, so it also stops the music after the app was
 // closed; the app starts it, shows it and turns it off.
 

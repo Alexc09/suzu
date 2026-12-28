@@ -20,6 +20,9 @@ import dev.musicplayer.music_player.bridge.ClosingTurn
 import dev.musicplayer.music_player.bridge.ContrastBridge
 import dev.musicplayer.music_player.bridge.ContrastEvents
 import dev.musicplayer.music_player.bridge.ContrastHostApi
+import dev.musicplayer.music_player.bridge.FullBackupBridge
+import dev.musicplayer.music_player.bridge.FullBackupEvents
+import dev.musicplayer.music_player.bridge.FullBackupHostApi
 import dev.musicplayer.music_player.bridge.LibraryBridge
 import dev.musicplayer.music_player.bridge.LibraryHostApi
 import dev.musicplayer.music_player.bridge.PickedFileBridge
@@ -93,6 +96,14 @@ class SystemBridges(
         connections.add(ClosingTurn.FIRST, release = backupGate::onScreenEngineStopped) {
             AutomaticBackupHostApi.setUp(messenger, null)
         }
+        connectFullBackup()
+    }
+
+    /** A backup with all songs in it. The work belongs to the process and goes on without this screen. */
+    private fun connectFullBackup() {
+        val fullBackup = FullBackupBridge.create(context, FullBackupEvents(messenger))
+        FullBackupHostApi.setUp(messenger, fullBackup)
+        connections.add(ClosingTurn.FIRST, release = fullBackup::close) { FullBackupHostApi.setUp(messenger, null) }
     }
 
     /** Battery helper (milestone 2). */
