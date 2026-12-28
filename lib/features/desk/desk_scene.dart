@@ -47,6 +47,7 @@ class DeskSceneData {
     required this.isNight,
     required this.isMoving,
     required this.isUpright,
+    this.levels,
     this.actions = DeskActions.none,
   });
 
@@ -77,6 +78,10 @@ class DeskSceneData {
 
   /// Whether the canvas is 412 x 915; otherwise it is 915 x 412.
   final bool isUpright;
+
+  /// How loud twelve bands of the sound are, from low to high, each 0 to 1. Listen to it with
+  /// `DeskLevels` only. Null in a small picture and on a platform that does not measure the sound.
+  final Stream<List<double>>? levels;
 
   /// For the parts to touch (desk_touch.dart).
   final DeskActions actions;

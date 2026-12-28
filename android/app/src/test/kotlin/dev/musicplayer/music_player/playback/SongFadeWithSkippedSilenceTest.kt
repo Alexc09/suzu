@@ -14,6 +14,7 @@ import dev.musicplayer.music_player.sound.SongLoudness
 import dev.musicplayer.music_player.sound.SongLoudnessTracker
 import dev.musicplayer.music_player.sound.SoundAudioProcessor
 import dev.musicplayer.music_player.sound.SoundChainSpec
+import dev.musicplayer.music_player.sound.SoundLevelTap
 import dev.musicplayer.music_player.sound.SoundRenderersFactory
 import java.io.File
 import java.nio.ByteBuffer
@@ -47,7 +48,7 @@ class SongFadeWithSkippedSilenceTest {
     private fun play(isSkipOn: Boolean, silenceSeconds: Int, bufferMs: Long, speed: Float = 1f, fadeMs: Long = LONG_FADE_MS): List<Float> {
         val outputs = PacedAudioOutputs(context).apply { bufferUs = bufferMs * 1000 }
         val loudness = SongLoudnessTracker({ _, _ -> SongLoudness(-14.0, LoudnessSource.MEASURED) }, { null })
-        val renderers = SoundRenderersFactory(context, SoundAudioProcessor(SoundChainSpec.UNCHANGED), loudness) { sink ->
+        val renderers = SoundRenderersFactory(context, SoundAudioProcessor(SoundChainSpec.UNCHANGED), loudness, SoundLevelTap()) { sink ->
             PacedDecodingSink(sink.apply { setAudioOutputProvider(outputs) }) { DECODE_SPEED }
         }
         val player = ExoPlayer.Builder(context, renderers).build()

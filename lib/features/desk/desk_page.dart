@@ -308,6 +308,7 @@ class _DeskPageState extends ConsumerState<DeskPage> {
       isNight: _night.isNight,
       isMoving: isPlaying && _isOnTop && _isAppInFront && !isReduced,
       isUpright: screen.height > screen.width,
+      levels: ref.watch(soundLevelsServiceProvider).levels,
       actions: DeskActions(
         playPause: player.playPause,
         next: player.next,

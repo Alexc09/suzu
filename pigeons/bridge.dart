@@ -1083,6 +1083,22 @@ abstract class EffectsEvents {
   void onSongMonoChanged(bool isMono);
 }
 
+/// The levels of the sound that is heard now, for moving pictures ("Suzu on your desk").
+@HostApi()
+abstract class SoundLevelsHostApi {
+  /// Sends [SoundLevelsEvents.onSoundLevels] from now on, while music plays.
+  void startSoundLevels();
+
+  void stopSoundLevels();
+}
+
+/// Kotlin → Flutter, about 20 times a second between start and stop; nothing while paused.
+@FlutterApi()
+abstract class SoundLevelsEvents {
+  /// Twelve bands from low to high, each 0 to 1.
+  void onSoundLevels(Float64List levels);
+}
+
 // ---------------------------------------------------------------------------
 // Backup folder (milestone 4): binary files in a folder picked with
 // `SystemHostApi.pickExportFolder`. Backups use it; other features may write

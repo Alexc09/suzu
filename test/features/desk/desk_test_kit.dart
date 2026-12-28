@@ -14,6 +14,7 @@ import 'package:music_player/features/desk/desk_scenes_sheet.dart';
 import 'package:music_player/platform/fake_library_service.dart';
 import 'package:music_player/platform/fake_player_service.dart';
 import 'package:music_player/platform/fake_screen_awake_service.dart';
+import 'package:music_player/platform/fake_sound_levels_service.dart';
 import 'package:music_player/platform/fake_system_bars_service.dart';
 import 'package:music_player/platform/providers.dart';
 
@@ -76,6 +77,7 @@ class DeskKit {
   final FixedClock clock;
   final FakePlayerService player = idlePlayer();
   final FakeSystemBarsService bars = FakeSystemBarsService();
+  final FakeSoundLevelsService levels = FakeSoundLevelsService();
   final FakeScreenAwakeService screen = FakeScreenAwakeService();
   final GlobalKey<NavigatorState> navigator = GlobalKey();
   late AppDatabase db;
@@ -137,6 +139,7 @@ class DeskKit {
     playerServiceProvider.overrideWithValue(player),
     libraryServiceProvider.overrideWithValue(FakeLibraryService()),
     sharedSettingsStoreProvider.overrideWithValue(settings),
+    soundLevelsServiceProvider.overrideWithValue(levels),
     systemBarsServiceProvider.overrideWithValue(bars),
     screenAwakeServiceProvider.overrideWithValue(screen),
   ];

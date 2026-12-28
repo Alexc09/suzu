@@ -29,6 +29,7 @@ class DeskTestSong {
     bool? isMoving,
     bool isNight = false,
     bool isUpright = true,
+    Stream<List<double>>? levels,
     DeskActions actions = DeskActions.none,
   }) => DeskSceneData(
     title: title,
@@ -41,6 +42,7 @@ class DeskTestSong {
     isNight: isNight,
     isMoving: isMoving ?? isPlaying,
     isUpright: isUpright,
+    levels: levels,
     actions: actions,
   );
 }

@@ -19,6 +19,9 @@ import dev.musicplayer.music_player.bridge.SleepTimerHostApi
 import dev.musicplayer.music_player.bridge.SoundBridge
 import dev.musicplayer.music_player.bridge.SoundEvents
 import dev.musicplayer.music_player.bridge.SoundHostApi
+import dev.musicplayer.music_player.bridge.SoundLevelsBridge
+import dev.musicplayer.music_player.bridge.SoundLevelsEvents
+import dev.musicplayer.music_player.bridge.SoundLevelsHostApi
 import dev.musicplayer.music_player.car.CarLibraryStore
 import dev.musicplayer.music_player.playback.BluetoothAutoPlaySetting
 import dev.musicplayer.music_player.playback.PlaybackChoicesStore
@@ -65,6 +68,11 @@ class PlaybackBridges(
         EffectsHostApi.setUp(messenger, effects)
         connections.add(ClosingTurn.FIRST, releaseTurn = ClosingTurn.SOUND_RELEASE, release = effects::release) {
             EffectsHostApi.setUp(messenger, null)
+        }
+        val levels = SoundLevelsBridge(SoundEngine.inThisProcess(context).levelTap, SoundLevelsEvents(messenger))
+        SoundLevelsHostApi.setUp(messenger, levels)
+        connections.add(ClosingTurn.FIRST, releaseTurn = ClosingTurn.SOUND_RELEASE, release = levels::release) {
+            SoundLevelsHostApi.setUp(messenger, null)
         }
         // Android Auto and Bluetooth auto-play (milestone 6).
         CarHostApi.setUp(

@@ -28,6 +28,7 @@ class SoundRenderersFactory(
     context: Context,
     private val soundProcessor: SoundAudioProcessor,
     private val tracker: SongLoudnessTracker,
+    private val levelTap: SoundLevelTap,
     /** Wraps the audio sink (Settings › Playback › Gapless playback); none by default. */
     private val wrapSink: (AudioSink) -> AudioSink = { it },
 ) : DefaultRenderersFactory(context) {
@@ -38,12 +39,14 @@ class SoundRenderersFactory(
         enableFloatOutput: Boolean,
         enableAudioOutputPlaybackParams: Boolean,
     ): AudioSink {
+        val outputs = LevelTappingOutputProvider(context, levelTap)
         val sink = HiResAudioSink.Builder(context)
             .setEnableFloatOutput(true)
             .setEnableAudioOutputPlaybackParameters(enableAudioOutputPlaybackParams)
             .setAudioProcessorChain(SoundAudioProcessorChain(soundProcessor))
+            .setAudioOutputProvider(outputs)
             .build()
-        val stereoSwitching = StereoSwitchingAudioSink(sink, soundProcessor)
+        val stereoSwitching = StereoSwitchingAudioSink(AudioCapabilitiesSink(sink, outputs), soundProcessor)
         return TagReadingAudioSink(wrapSink(DropReportingAudioSink(stereoSwitching, soundProcessor)), tracker)
     }
 
