@@ -113,6 +113,7 @@ class _ListeningSections extends ConsumerWidget {
           header: SmallSectionHeader(
             icon: AppIcons.favorite,
             isIconFilled: true,
+            leadsToPage: true,
             title: l10n.homeFavourites,
             trailing: state.favouriteCount == 0 ? null : l10n.songCount(state.favouriteCount),
           ),

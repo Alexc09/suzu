@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../theme/app_icons.dart';
 import '../theme/app_dimensions.dart';
 import '../theme/app_theme.dart';
 import 'whole_words.dart';
@@ -53,12 +54,16 @@ class SmallSectionHeader extends StatelessWidget {
     required this.title,
     this.trailing,
     this.isIconFilled = false,
+    this.leadsToPage = false,
   });
 
   final IconData icon;
   final String title;
   final String? trailing;
   final bool isIconFilled;
+
+  /// Shows a › at the end: a tap on the heading opens a page.
+  final bool leadsToPage;
 
   @override
   Widget build(BuildContext context) {
@@ -78,6 +83,7 @@ class SmallSectionHeader extends StatelessWidget {
           ),
           if (trailing != null)
             Text(trailing!, style: textTheme.labelMedium?.copyWith(color: colors.onSurfaceVariant)),
+          if (leadsToPage) Icon(AppIcons.chevronRight, size: 18, color: colors.onSurfaceVariant),
         ],
       ),
     );

@@ -9,6 +9,7 @@ import 'package:music_player/core/settings/ai_enabled.dart';
 import 'package:music_player/core/shuffle/list_source.dart';
 import 'package:music_player/core/theme/app_icons.dart';
 import 'package:music_player/core/theme/app_theme_choice.dart';
+import 'package:music_player/core/widgets/section_header.dart';
 import 'package:music_player/data/chords/library_progressions.dart';
 import 'package:music_player/data/chords/library_progressions_repository.dart';
 import 'package:music_player/data/chords/own_progressions_repository.dart';
@@ -669,6 +670,14 @@ void main() {
       expect(links.openFavouritesCount, 2);
       final semantics = tester.ensureSemantics();
       expect(tester.getSemantics(note), isSemantics(isButton: true, hasTapAction: true));
+      expect(
+        find.descendant(
+          of: find.byType(SmallSectionHeader),
+          matching: find.byIcon(AppIcons.chevronRight),
+        ),
+        findsOneWidget,
+        reason: 'Favourites leads on, Most played does not',
+      );
       semantics.dispose();
     });
 
