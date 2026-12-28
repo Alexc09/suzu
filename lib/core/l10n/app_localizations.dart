@@ -16163,6 +16163,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Note deleted'**
   String get songNoteDeleted;
+
+  /// Song info: under songNoteAdd on the dashed row.
+  ///
+  /// In en, this message translates to:
+  /// **'A few words about this song. Only you see it.'**
+  String get songNoteAddHint;
+
+  /// Song info: small line over the note, with the day it was written.
+  ///
+  /// In en, this message translates to:
+  /// **'Your note · {date}'**
+  String songNoteWithDate(String date);
+
+  /// The user's own note, in the quotation marks of the language.
+  ///
+  /// In en, this message translates to:
+  /// **'“{words}”'**
+  String songNoteQuoted(String words);
+
+  /// Link under the note on Song info. A screen reader says songNoteChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Change'**
+  String get songNoteCardChange;
+
+  /// Screen reader: the link songNoteDelete on Song info.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete note'**
+  String get songNoteDeleteLabel;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

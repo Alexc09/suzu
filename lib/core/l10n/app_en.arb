@@ -4523,5 +4523,15 @@
   "songNoteChanged": "Note changed",
   "@songNoteChanged": {"description": "Message with Undo."},
   "songNoteDeleted": "Note deleted",
-  "@songNoteDeleted": {"description": "Message with Undo."}
+  "@songNoteDeleted": {"description": "Message with Undo."},
+"songNoteAddHint": "A few words about this song. Only you see it.",
+  "@songNoteAddHint": {"description": "Song info: under songNoteAdd on the dashed row."},
+  "songNoteWithDate": "Your note · {date}",
+  "@songNoteWithDate": {"description": "Song info: small line over the note, with the day it was written.", "placeholders": {"date": {"type": "String", "example": "Nov 28"}}},
+  "songNoteQuoted": "“{words}”",
+  "@songNoteQuoted": {"description": "The user's own note, in the quotation marks of the language.", "placeholders": {"words": {"type": "String", "example": "By the sea, last night."}}},
+  "songNoteCardChange": "Change",
+  "@songNoteCardChange": {"description": "Link under the note on Song info. A screen reader says songNoteChange."},
+  "songNoteDeleteLabel": "Delete note",
+  "@songNoteDeleteLabel": {"description": "Screen reader: the link songNoteDelete on Song info."}
 }

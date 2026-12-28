@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:intl/intl.dart';
 
 import '../../core/l10n/app_localizations.dart';
 import '../../core/theme/app_dimensions.dart';
@@ -10,6 +9,7 @@ import '../../core/widgets/bottom_sheet_frame.dart';
 import '../../core/widgets/own_route.dart';
 import '../../core/widgets/pill_button.dart';
 import '../../data/song_note_providers.dart' show maxNoteLength;
+import 'note_date.dart';
 
 /// What the user chose in [SongNoteSheet].
 sealed class SongNoteAnswer {
@@ -156,7 +156,6 @@ class _SongNoteSheetState extends State<SongNoteSheet> {
 
   Widget _helpAndCount(AppLocalizations l10n) {
     final writtenAt = widget.writtenAt;
-    final locale = Localizations.localeOf(context).toLanguageTag();
     final style = Theme.of(
       context,
     ).textTheme.bodySmall?.copyWith(color: context.colors.onSurfaceVariant);
@@ -169,7 +168,7 @@ class _SongNoteSheetState extends State<SongNoteSheet> {
           child: Text(
             writtenAt == null
                 ? l10n.songNoteHelp
-                : l10n.songNoteHelpWritten(DateFormat.yMMMMd(locale).format(writtenAt)),
+                : l10n.songNoteHelpWritten(noteDate(context, writtenAt)),
             style: style,
           ),
         ),

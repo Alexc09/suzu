@@ -10803,4 +10803,23 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get songNoteDeleted => 'Note deleted';
+
+  @override
+  String get songNoteAddHint => 'A few words about this song. Only you see it.';
+
+  @override
+  String songNoteWithDate(String date) {
+    return 'Your note · $date';
+  }
+
+  @override
+  String songNoteQuoted(String words) {
+    return '“$words”';
+  }
+
+  @override
+  String get songNoteCardChange => 'Change';
+
+  @override
+  String get songNoteDeleteLabel => 'Delete note';
 }
