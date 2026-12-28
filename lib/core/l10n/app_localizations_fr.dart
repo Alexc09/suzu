@@ -11792,4 +11792,156 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get songFileJobNote => 'Continue si vous fermez ceci';
+
+  @override
+  String get memoriesTitle => 'Memories';
+
+  @override
+  String get memoriesMonths => 'Months, newest first. Swipe for older ones';
+
+  @override
+  String get memoriesWeeks => 'Weeks, newest first. Swipe for older ones';
+
+  @override
+  String get memoriesThisWeek => 'This week';
+
+  @override
+  String get memoriesLastWeek => 'Last week';
+
+  @override
+  String memoriesDates(String first, String last) {
+    return '$first – $last';
+  }
+
+  @override
+  String memoriesHours(int hours) {
+    String _temp0 = intl.Intl.pluralLogic(
+      hours,
+      locale: localeName,
+      other: '$hours hours',
+      one: '1 hour',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String memoriesMinutes(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: '$minutes minutes',
+      one: '1 minute',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String memoriesSoFar(String time) {
+    return 'So far · $time';
+  }
+
+  @override
+  String memoriesDatesAndTime(String dates, String time) {
+    return '$dates · $time';
+  }
+
+  @override
+  String memoriesPlayedMost(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Played most · $count times',
+      two: 'Played most · twice',
+      one: 'Played most · once',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String memoriesPlayedOnDay(int count, String day, String title) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'On $day you played $title $count times.',
+      two: 'On $day you played $title twice.',
+      one: 'On $day you played $title once.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String memoriesFirstHeard(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count songs heard for the first time',
+      one: '1 song heard for the first time',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String memoriesFirstWeek(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Your first week with Suzu: $count songs heard for the first time',
+      one: 'Your first week with Suzu: 1 song heard for the first time',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String memoriesFirstMonth(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Your first month with Suzu: $count songs heard for the first time',
+      one: 'Your first month with Suzu: 1 song heard for the first time',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String memoriesMoreCovers(int count) {
+    return '+$count';
+  }
+
+  @override
+  String memoriesNoteQuote(String words) {
+    return '“$words”';
+  }
+
+  @override
+  String memoriesNoteSong(String title, String date) {
+    return '$title · $date';
+  }
+
+  @override
+  String get memoriesSongsGone => 'The songs you played then are no longer on this phone.';
+
+  @override
+  String get memoriesYearAgo => 'A year ago today';
+
+  @override
+  String memoriesYearAgoPlays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'You played it $count times that day.',
+      two: 'You played it twice that day.',
+      one: 'You played it once that day.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get memoriesEmptyTitle => 'Your memories start here';
+
+  @override
+  String get memoriesEmptyText =>
+      'As you listen, Suzu keeps each month for you: the song you played most, the one you played again and again, and songs you heard for the first time.';
+
+  @override
+  String get memoriesWeeksNote => 'Each month gets its own page once it ends.';
 }
