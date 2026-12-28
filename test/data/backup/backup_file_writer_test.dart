@@ -206,6 +206,12 @@ void main() {
       final phone = await _oldPhone();
       // The one that made the old file.
       final old = _entriesOf(File(oldBackupPath).readAsBytesSync());
+      // Notes on songs came later.
+      old[backupEntryName] = utf8.encode(
+        utf8
+            .decode(old[backupEntryName]!)
+            .replaceFirst('"playEvents":', '"notes":[],"playEvents":'),
+      );
 
       await phone.serviceWith(Isolate.run).backUpNow();
 

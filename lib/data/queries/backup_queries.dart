@@ -16,6 +16,7 @@ typedef BackupCounts = ({
   int smartPlaylists,
   int favourites,
   int ratings,
+  int notes,
   int tagFixes,
   int analysedSongs,
   int chordSongs,
@@ -35,6 +36,7 @@ extension BackupQueries on AppDatabase {
       smartPlaylists: await count(smartPlaylists),
       favourites: await count(favourites),
       ratings: await count(ratings),
+      notes: await count(songNotes),
       tagFixes: await count(labelFixes) + await count(tagFamilyFixes),
       analysedSongs: await analysisQueries.presentAnalysedSongCount(),
       chordSongs: await presentSongsWithChordsCount(),
@@ -64,6 +66,7 @@ extension BackupQueries on AppDatabase {
       favourites,
     )..orderBy([(f) => OrderingTerm(expression: f.addedAt)])).get();
     final ratingRows = await select(ratings).get();
+    final noteRows = await select(songNotes).get();
     final playRows =
         await (select(playEvents)..orderBy([
               (e) => OrderingTerm(expression: e.startedAt),
@@ -89,6 +92,7 @@ extension BackupQueries on AppDatabase {
       for (final e in entryRows) e.songId,
       for (final f in favouriteRows) f.songId,
       for (final r in ratingRows) r.songId,
+      for (final n in noteRows) n.songId,
       for (final p in playRows) p.songId,
       for (final f in labelFixRows) ?f.songId,
       for (final f in familyFixRows) ?f.songId,
@@ -148,6 +152,10 @@ extension BackupQueries on AppDatabase {
       ratings: [
         for (final r in ratingRows)
           BackupRating(song: place(r.songId), stars: r.stars, ratedAt: r.ratedAt),
+      ],
+      notes: [
+        for (final n in noteRows)
+          BackupSongNote(song: place(n.songId), words: n.words, writtenAt: n.writtenAt),
       ],
       playEvents: [
         for (final p in playRows)
@@ -273,6 +281,19 @@ extension BackupQueries on AppDatabase {
         (batch) => batch.insertAll(ratings, [
           for (final r in planned)
             RatingsCompanion.insert(songId: Value(r.songId), stars: r.stars, ratedAt: r.ratedAt),
+        ]),
+      );
+    }
+    if (plan.notes case final planned?) {
+      await delete(songNotes).go();
+      await batch(
+        (batch) => batch.insertAll(songNotes, [
+          for (final n in planned)
+            SongNotesCompanion.insert(
+              songId: Value(n.songId),
+              words: n.words,
+              writtenAt: n.writtenAt,
+            ),
         ]),
       );
     }

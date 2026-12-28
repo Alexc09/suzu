@@ -10,6 +10,7 @@ class UserTables {
     required this._playlistSongs,
     required this._favourites,
     required this._ratings,
+    required this._notes,
     required this._labelFixes,
     required this._tagFamilyFixes,
     required this._pinnedLabels,
@@ -22,6 +23,7 @@ class UserTables {
   final List<PlaylistSong> _playlistSongs;
   final List<Favourite> _favourites;
   final List<Rating> _ratings;
+  final List<SongNote> _notes;
   final List<LabelFix> _labelFixes;
   final List<TagFamilyFixRow> _tagFamilyFixes;
   final List<PinnedLabel> _pinnedLabels;
@@ -37,6 +39,7 @@ extension UserTablesQueries on AppDatabase {
       playlistSongs: await select(playlistSongs).get(),
       favourites: await select(favourites).get(),
       ratings: await select(ratings).get(),
+      notes: await select(songNotes).get(),
       labelFixes: await select(labelFixes).get(),
       tagFamilyFixes: await select(tagFamilyFixes).get(),
       pinnedLabels: await select(pinnedLabels).get(),
@@ -60,6 +63,7 @@ extension UserTablesQueries on AppDatabase {
     await replace(playlistSongs, tables._playlistSongs);
     await replace(favourites, tables._favourites);
     await replace(ratings, tables._ratings);
+    await replace(songNotes, tables._notes);
     await replace(labelFixes, tables._labelFixes);
     await replace(tagFamilyFixes, tables._tagFamilyFixes);
     await replace(pinnedLabels, tables._pinnedLabels);

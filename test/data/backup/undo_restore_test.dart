@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/data/backup/backup_document.dart';
 import 'package:music_player/data/backup/backup_service.dart';
 import 'package:music_player/data/database/app_database.dart';
+import 'package:music_player/data/queries/song_note_queries.dart';
 import 'package:music_player/data/repositories/library_repository.dart';
 import 'package:music_player/data/settings/key_value_settings.dart';
 import 'package:music_player/data/settings/settings_store.dart';
@@ -50,6 +51,7 @@ void main() {
       ]);
 
       await db.favouriteQueries.addFavourite(deleted, at);
+      await db.saveSongNote(deleted, 'By the sea.', at);
       await seedPlaylist(db, 'Gone', []);
       await db.delete(db.playlists).go(); // So ids don't start at 1.
       await seedPlaylist(db, 'Mine', [renamed, deleted, renamed]);
@@ -105,6 +107,7 @@ void main() {
       addTearDown(other.close);
       final otherId = (await seedSongs(other.db, [first])).single;
       await other.db.favouriteQueries.setRating(otherId, 5, at);
+      await other.db.saveSongNote(otherId, 'In the hills.', at);
       await seedPlaylist(other.db, 'Theirs', [otherId]);
       await seedPlay(other.db, otherId, at.add(const Duration(days: 1)));
       final document = await other.service.snapshot();

@@ -13,6 +13,7 @@ class RestorePlan {
     this.playlists,
     this.favourites,
     this.ratings,
+    this.notes,
     this.plays,
     this.labelFixes,
     this.tagFamilyFixes,
@@ -29,6 +30,7 @@ class RestorePlan {
   playlists;
   final List<({int songId, DateTime addedAt})>? favourites;
   final List<({int songId, int stars, DateTime ratedAt})>? ratings;
+  final List<({int songId, String words, DateTime writtenAt})>? notes;
 
   /// Merged into the play history, never replacing it.
   final List<
@@ -62,6 +64,7 @@ class RestorePlan {
     return (
       favourites: favourites?.where((favourite) => isShown(favourite.songId)).length ?? 0,
       ratings: ratings?.where((rating) => isShown(rating.songId)).length ?? 0,
+      notes: notes?.where((note) => isShown(note.songId)).length ?? 0,
       tagFixes:
           (labelFixes?.where((fix) => isShown(fix.songId)).length ?? 0) +
           (tagFamilyFixes?.where((fix) => isShown(fix.songId)).length ?? 0),
@@ -70,7 +73,7 @@ class RestorePlan {
 }
 
 /// What came back, as the app shows it.
-typedef RestoredCounts = ({int favourites, int ratings, int tagFixes});
+typedef RestoredCounts = ({int favourites, int ratings, int notes, int tagFixes});
 
 /// What could not come back because its song is not on this phone, per kind, and which songs.
 class RestoreSkips {
@@ -78,6 +81,7 @@ class RestoreSkips {
     this.playlistSongs = 0,
     this.favourites = 0,
     this.ratings = 0,
+    this.notes = 0,
     this.tagFixes = 0,
     this.plays = 0,
     this.missingSongs = const [],
@@ -86,6 +90,7 @@ class RestoreSkips {
   final int playlistSongs;
   final int favourites;
   final int ratings;
+  final int notes;
   final int tagFixes;
   final int plays;
 
@@ -96,7 +101,8 @@ class RestoreSkips {
 }
 
 /// Turns [document] into a [RestorePlan] with [match]'s song ids, and counts what is skipped.
-/// Two backup songs that match one song here give one favourite and one rating (the first).
+/// Two backup songs that match one song here give one favourite, one rating and one note (the
+/// first).
 ({RestorePlan plan, RestoreSkips skips}) planRestore(
   BackupDocument document,
   BackupSongMatch match,
@@ -145,6 +151,18 @@ class RestoreSkips {
       ratingsSkipped++;
     } else if (ratedIds.add(id)) {
       ratings.add((songId: id, stars: rating.stars, ratedAt: rating.ratedAt));
+    }
+  }
+
+  var notesSkipped = 0;
+  final notedIds = <int>{};
+  final notes = <({int songId, String words, DateTime writtenAt})>[];
+  for (final note in document.notes ?? const <BackupSongNote>[]) {
+    final id = songIdOf(note.song);
+    if (id == null) {
+      notesSkipped++;
+    } else if (notedIds.add(id)) {
+      notes.add((songId: id, words: note.words, writtenAt: note.writtenAt));
     }
   }
 
@@ -228,6 +246,7 @@ class RestoreSkips {
     playlists: playlists,
     favourites: document.favourites == null ? null : favourites,
     ratings: document.ratings == null ? null : ratings,
+    notes: document.notes == null ? null : notes,
     plays: document.playEvents == null ? null : plays,
     labelFixes: document.labelFixes == null ? null : labelFixes,
     tagFamilyFixes: document.tagFamilyFixes == null ? null : tagFamilyFixes,
@@ -241,6 +260,7 @@ class RestoreSkips {
     playlistSongs: playlistSongsSkipped,
     favourites: favouritesSkipped,
     ratings: ratingsSkipped,
+    notes: notesSkipped,
     tagFixes: fixesSkipped,
     plays: playsSkipped,
     missingSongs: [for (final song in missing.toList()..sort()) document.songs[song]],

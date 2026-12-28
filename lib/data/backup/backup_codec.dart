@@ -48,6 +48,11 @@ Map<String, Object?> backupToJson(BackupDocument document) => {
       for (final rating in ratings)
         {'song': rating.song, 'stars': rating.stars, 'ratedAt': _time(rating.ratedAt)},
     ],
+  if (document.notes case final notes?)
+    'notes': [
+      for (final note in notes)
+        {'song': note.song, 'words': note.words, 'writtenAt': _time(note.writtenAt)},
+    ],
   if (document.playEvents case final playEvents?)
     'playEvents': [
       for (final play in playEvents)
@@ -192,6 +197,7 @@ class _Reader {
       playlists: _list('playlists', _playlist),
       favourites: _list('favourites', _favourite),
       ratings: _list('ratings', _rating),
+      notes: _list('notes', _note),
       playEvents: _list('playEvents', _playEvent),
       labelFixes: _list('labelFixes', _labelFix),
       tagFamilyFixes: _tagFamilyFixes(),
@@ -318,6 +324,17 @@ class _Reader {
       song: _songIndex(e['song']),
       stars: stars,
       ratedAt: _timeOf(e['ratedAt'], 'rating ratedAt'),
+    );
+  }
+
+  /// Null for a note without words: nothing to keep. One longer than the app allows stays whole.
+  BackupSongNote? _note(Map<String, Object?> e) {
+    final words = _string(e, 'words').trim();
+    if (words.isEmpty) return null;
+    return BackupSongNote(
+      song: _songIndex(e['song']),
+      words: words,
+      writtenAt: _timeOf(e['writtenAt'], 'note writtenAt'),
     );
   }
 

@@ -654,6 +654,11 @@ void main() {
           songs: const [song],
           ratings: [BackupRating(song: 0, stars: 3, ratedAt: at)],
         ),
+        'note': BackupDocument(
+          createdAt: at,
+          songs: const [song],
+          notes: [BackupSongNote(song: 0, words: 'By the sea.', writtenAt: at)],
+        ),
         'play': BackupDocument(
           createdAt: at,
           songs: const [song],

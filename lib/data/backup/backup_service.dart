@@ -340,8 +340,8 @@ class BackupService {
     );
   }
 
-  /// Replaces playlists, favourites, ratings, tag fixes, pins, settings and sound settings with
-  /// [backup]'s, adds its plays to the history, and gives songs without AI results or chords the
+  /// Replaces playlists, favourites, ratings, notes, tag fixes, pins, settings and sound settings
+  /// with [backup]'s, adds its plays to the history, and gives songs without AI results or chords the
   /// backup's.
   /// How things were first is kept in the outcome for Undo, and
   /// saved in the folder too when one is picked. When it fails, playlists, settings and sound are

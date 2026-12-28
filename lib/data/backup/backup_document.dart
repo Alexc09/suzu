@@ -21,6 +21,7 @@ class BackupDocument {
     this.playlists,
     this.favourites,
     this.ratings,
+    this.notes,
     this.playEvents,
     this.labelFixes,
     this.tagFamilyFixes,
@@ -43,6 +44,10 @@ class BackupDocument {
   final List<BackupPlaylist>? playlists;
   final List<BackupFavourite>? favourites;
   final List<BackupRating>? ratings;
+
+  /// What the user wrote on songs. Null in backups made before notes existed: a restore then
+  /// leaves the phone's own.
+  final List<BackupSongNote>? notes;
   final List<BackupPlayEvent>? playEvents;
   final List<BackupLabelFix>? labelFixes;
   final List<BackupTagFamilyFix>? tagFamilyFixes;
@@ -156,6 +161,14 @@ class BackupRating {
   final int song;
   final int stars;
   final DateTime ratedAt;
+}
+
+class BackupSongNote {
+  const BackupSongNote({required this.song, required this.words, required this.writtenAt});
+
+  final int song;
+  final String words;
+  final DateTime writtenAt;
 }
 
 class BackupChordPick {

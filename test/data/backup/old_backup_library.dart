@@ -6,10 +6,13 @@ import '../test_kit.dart';
 import 'backup_test_kit.dart';
 
 /// The backup of [seedOldBackupLibrary] made when the whole zip was still put together in memory,
-/// and its fingerprint.
+/// before notes on songs were in backups.
 const String oldBackupPath = 'test/data/backup/files/backup-made-in-memory.zip';
+
+/// The fingerprint of [oldBackupPath] with an empty `notes` list before its `playEvents`: worked out
+/// from that file, not with the app's code.
 const String oldBackupFingerprint =
-    'd36884b7c7084a8caee1f5b03e9ccbb87cc9f094231811cb769f419bc2778141';
+    '8e3704bcf818e01479ac3881886bc9f2acd4137beb20cbfa995e8971f8bbcf00';
 
 /// Made-up settings of the phone that made [oldBackupPath].
 const Map<String, Object?> oldBackupSettings = {'themeMode': 'dark', 'lyrics.onlineLookup': true};

@@ -212,6 +212,10 @@ final BackupDocument _document = BackupDocument(
   ratings: [
     for (var song = 0; song < 35; song++) BackupRating(song: song, stars: 4, ratedAt: _madeAt),
   ],
+  notes: [
+    for (var song = 0; song < 20; song++)
+      BackupSongNote(song: song, words: 'Note $song', writtenAt: _madeAt),
+  ],
   settings: const {EffectsStore.ownSoundsKey: <Object?>[]},
   ownProgressions: [
     OwnProgression(
@@ -240,13 +244,14 @@ class _Outcome extends Fake implements RestoreOutcome {
   BackupDocument get restored => _document;
 
   @override
-  RestoredCounts get shown => (favourites: 232, ratings: 31, tagFixes: 0);
+  RestoredCounts get shown => (favourites: 232, ratings: 31, notes: 17, tagFixes: 0);
 
   @override
   RestoreSkips get skips => RestoreSkips(
     playlistSongs: 14,
     favourites: 8,
     ratings: 4,
+    notes: 3,
     tagFixes: 2,
     plays: 120,
     missingSongs: [

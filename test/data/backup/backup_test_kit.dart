@@ -176,6 +176,10 @@ Future<Map<String, Object?>> userDataOf(AppDatabase db) async {
       for (final r in await db.select(db.ratings).get())
         (names[r.songId], r.stars, r.ratedAt.toUtc()),
     },
+    'notes': {
+      for (final n in await db.select(db.songNotes).get())
+        (names[n.songId], n.words, n.writtenAt.toUtc()),
+    },
     'plays': {
       for (final e in await db.select(db.playEvents).get())
         (names[e.songId], e.startedAt.toUtc(), e.playedMs, e.outcome, e.playKey),
