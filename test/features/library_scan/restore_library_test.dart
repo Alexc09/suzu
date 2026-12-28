@@ -181,15 +181,17 @@ void main() {
     });
   });
 
-  test('the app ends between the ticks and the places: neighbours stay off afterwards', () async {
-    phone(['Songs/A/', 'Songs/B/', 'Songs/C/']);
-    settings.failsAtKey = MusicPlacesStore.addedKey;
-    await expectLater(switchOn(added: ['Songs/A', 'Songs/C']), throwsStateError);
-    settings.failsAtKey = null;
-    app.invalidate(keyValueSettingsProvider);
-    await switchOn(added: ['Songs/A', 'Songs/C']);
-    expect(await foldersInLibrary(), {'Songs/A/', 'Songs/C/'});
-  });
+  for (final key in [UntickedFoldersStore.untickedKey, MusicPlacesStore.addedKey]) {
+    test('the app ends before $key is saved: neighbours stay off afterwards', () async {
+      phone(['Songs/A/', 'Songs/B/', 'Songs/C/']);
+      settings.failsAtKey = key;
+      await expectLater(switchOn(added: ['Songs/A', 'Songs/C']), throwsStateError);
+      settings.failsAtKey = null;
+      app.invalidate(keyValueSettingsProvider);
+      await switchOn(added: ['Songs/A', 'Songs/C']);
+      expect(await foldersInLibrary(), {'Songs/A/', 'Songs/C/'});
+    });
+  }
 
   test('a scan without music access, or one that fails, says so', () async {
     phone(['Music/']);
