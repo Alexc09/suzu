@@ -209,6 +209,7 @@ class _RoundButton extends StatelessWidget {
     final isLit = isOn ?? false;
     return MergeSemantics(
       child: Semantics(
+        enabled: isOn == null ? null : true,
         toggled: isOn,
         child: SizedBox.square(
           dimension: _size,
