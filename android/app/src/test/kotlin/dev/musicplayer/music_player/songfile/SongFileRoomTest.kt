@@ -57,6 +57,28 @@ class SongFileRoomTest {
     }
 
     @Test
+    fun aFileWrittenOnceNeedsOnlyItsOwnStorage() {
+        fun once(bytes: Long, treeUri: Uri) = SongFileRoom(
+            privateFolder,
+            freeBytesIn = { if (it.path == "/storage/1234-ABCD") cardFree else phoneFree },
+            mounts = { mounts },
+        ).checkWrittenOnce(bytes, treeUri)
+        val needed = 14 * MB + SongFileRoom.SPARE_BYTES
+        cardFree = needed
+        phoneFree = 0
+        assertEquals(SongFileRoomCheck(needed, needed, null), once(14 * MB, card))
+        for (folder in listOf(tree("primary:Songs"), tree("home:"), tree("raw:1", DOWNLOADS))) {
+            assertEquals(SongFileRoomCheck(needed, 0, SongFileProblem.NO_SPACE), once(14 * MB, folder))
+        }
+        assertEquals("a cloud folder", SongFileRoomCheck(needed, null, null), once(14 * MB, tree("x", "com.cloud")))
+        cardFree = Long.MAX_VALUE
+        assertNull(once(SongFileRoom.MAX_FAT_FILE_BYTES, card).problem)
+        assertEquals(SongFileProblem.TOO_LARGE, once(SongFileRoom.MAX_FAT_FILE_BYTES + 1, card).problem)
+        mounts = mounts.replace("vfat", "exfat")
+        assertNull(once(SongFileRoom.MAX_FAT_FILE_BYTES + 1, card).problem)
+    }
+
+    @Test
     fun aCloudFolderNeedsTheRoomOnThePhone() {
         phoneFree = 2 * 14 * MB + SongFileRoom.SPARE_BYTES - 1
         assertEquals(SongFileProblem.NO_SPACE, check(14 * MB, tree("cloud", "some.cloud")).problem)

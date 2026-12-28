@@ -1,0 +1,63 @@
+package dev.musicplayer.music_player.fullbackup
+
+import android.app.Application
+import android.provider.MediaStore
+import dev.musicplayer.music_player.songfile.FakeMusicStore
+import dev.musicplayer.music_player.songwrite.SongsBeingWritten
+import java.io.FileNotFoundException
+import java.util.concurrent.CancellationException
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import kotlin.concurrent.thread
+import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
+class BackupSongFilesTest {
+    private val app: Application get() = RuntimeEnvironment.getApplication()
+    private val content = madeUpBytes(4, 10_000)
+    private val beingWritten = SongsBeingWritten()
+    private val song = BackupSong(1, "/storage/emulated/0/Music/Suzu/a.mp3", "a")
+    private lateinit var store: FakeMusicStore
+    private val files by lazy { BackupSongFiles(app.contentResolver, beingWritten) }
+
+    @Before
+    fun setUp() {
+        store = Robolectric.setupContentProvider(FakeMusicStore::class.java, MediaStore.AUTHORITY)
+        store.addFile("a.mp3", content)
+    }
+
+    @Test
+    fun `reads the song's own file and leaves it as it is`() {
+        files.open(song) { false }.use { assertArrayEquals(content, it.input.readBytes()) }
+        assertArrayEquals(content, store.filesOnStorage()["a.mp3"])
+        assertThrows(FileNotFoundException::class.java) { files.open(song.copy(mediaStoreId = 9)) { false } }
+    }
+
+    @Test
+    fun `waits while the app writes the song, and a stop ends the wait`() {
+        val isWriting = CountDownLatch(1)
+        val mayEnd = CountDownLatch(1)
+        val writer = thread { beingWritten.during(1) { isWriting.countDown(); mayEnd.await() } }
+        assertTrue(isWriting.await(5, TimeUnit.SECONDS))
+        assertThrows(CancellationException::class.java) { files.open(song) { true } }
+        val isOpen = CountDownLatch(1)
+        val reader = thread { files.open(song) { false }.use { isOpen.countDown() } }
+        assertFalse(isOpen.await(300, TimeUnit.MILLISECONDS))
+        mayEnd.countDown()
+        assertTrue(isOpen.await(5, TimeUnit.SECONDS))
+        listOf(writer, reader).forEach { it.join(5_000) }
+        assertEquals(1, store.filesOnStorage().size)
+    }
+}

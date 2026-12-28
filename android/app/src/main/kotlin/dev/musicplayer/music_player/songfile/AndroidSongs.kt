@@ -14,10 +14,24 @@ import dev.musicplayer.music_player.analysis.AudioDecodeException
 import dev.musicplayer.music_player.analysis.MediaCodecReader
 import dev.musicplayer.music_player.analysis.NativeMp3
 import dev.musicplayer.music_player.songwrite.SongFileType
+import java.io.FileDescriptor
 import java.io.FileInputStream
 import java.io.FileNotFoundException
 import java.io.IOException
 import java.nio.channels.FileChannel
+
+private const val NANOS_PER_SECOND = 1_000_000_000L
+
+/** Size and time of an open file as they are now. Throws [ErrnoException]. */
+internal fun stampOf(file: FileDescriptor): SongStamp {
+    val stat = Os.fstat(file)
+    val modifiedNs = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+        stat.st_mtim.tv_sec * NANOS_PER_SECOND + stat.st_mtim.tv_nsec
+    } else {
+        stat.st_mtime * NANOS_PER_SECOND
+    }
+    return SongStamp(stat.st_size, modifiedNs)
+}
 
 /** Songs of the phone, by their address in the media store or in a picked folder. */
 class AndroidSongs(private val context: Context) : SongOpener {
@@ -47,15 +61,7 @@ private class AndroidSong(private val context: Context, private val address: Uri
         else -> null
     } ?: SampleBits.SIXTEEN.count
 
-    override fun stamp(): SongStamp {
-        val stat = Os.fstat(file.fileDescriptor)
-        val modifiedNs = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
-            stat.st_mtim.tv_sec * NANOS_PER_SECOND + stat.st_mtim.tv_nsec
-        } else {
-            stat.st_mtime * NANOS_PER_SECOND
-        }
-        return SongStamp(stat.st_size, modifiedNs)
-    }
+    override fun stamp(): SongStamp = stampOf(file.fileDescriptor)
 
     override fun header(): SongHeader {
         val extractor = MediaExtractor()
@@ -152,7 +158,6 @@ private class AndroidSong(private val context: Context, private val address: Uri
         const val MP3 = "mp3"
         const val FLAC = "flac"
         const val WAV = "wav"
-        const val NANOS_PER_SECOND = 1_000_000_000L
         const val MICROS_PER_SECOND = 1_000_000L
 
         /** Rate, channels, declared frames. */

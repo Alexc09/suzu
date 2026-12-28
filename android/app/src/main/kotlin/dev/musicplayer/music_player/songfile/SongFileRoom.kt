@@ -35,12 +35,28 @@ class SongFileRoom(
         )
         val card = cardId?.let { Room(expectedBytes + SPARE_BYTES, freeBytesIn(File(STORAGE, it))) }
         val tightest = listOfNotNull(phone, card).filter { it.freeBytes != null }.minByOrNull { it.leftBytes } ?: phone
-        val problem = when {
-            cardId != null && expectedBytes > MAX_FAT_FILE_BYTES && isFat(cardId) -> SongFileProblem.TOO_LARGE
-            tightest.leftBytes < 0 -> SongFileProblem.NO_SPACE
+        return answer(tightest, expectedBytes, cardId)
+    }
+
+    /** For a file that is written straight into the picked folder, so its storage holds it once and no other does. */
+    fun checkWrittenOnce(expectedBytes: Long, treeUri: Uri): SongFileRoomCheck {
+        val cardId = cardIdOf(treeUri)
+        val freeBytes = when {
+            cardId != null -> freeBytesIn(File(STORAGE, cardId))
+            storageRootOf(treeUri) != null || treeUri.authority == DOWNLOADS_AUTHORITY -> freeBytesIn(privateFolder.parentFile ?: privateFolder)
+            // A cloud folder, or one on another computer: its size is not known.
             else -> null
         }
-        return SongFileRoomCheck(tightest.neededBytes, tightest.freeBytes, problem)
+        return answer(Room(expectedBytes + SPARE_BYTES, freeBytes), expectedBytes, cardId)
+    }
+
+    private fun answer(room: Room, expectedBytes: Long, cardId: String?): SongFileRoomCheck {
+        val problem = when {
+            cardId != null && expectedBytes > MAX_FAT_FILE_BYTES && isFat(cardId) -> SongFileProblem.TOO_LARGE
+            room.leftBytes < 0 -> SongFileProblem.NO_SPACE
+            else -> null
+        }
+        return SongFileRoomCheck(room.neededBytes, room.freeBytes, problem)
     }
 
     /** A storage that does not say how much is free counts as large enough. */
@@ -74,6 +90,9 @@ class SongFileRoom(
         private const val FAT = "vfat"
         private const val MOUNTS = "/proc/self/mounts"
         private const val STORAGE = "/storage"
+
+        /** Shows the phone's Download folder, with ids that hold no path. */
+        private const val DOWNLOADS_AUTHORITY = "com.android.providers.downloads.documents"
 
         /** "home" is how the folder picker names the Documents folder. */
         private val PHONE_STORAGE_ROOTS = setOf(ExportFolderPaths.PRIMARY_STORAGE_ROOT, "home")
