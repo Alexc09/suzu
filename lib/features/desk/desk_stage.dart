@@ -87,8 +87,11 @@ class _DeskStageState extends State<DeskStage> {
             child: RepaintBoundary(
               child: IgnorePointer(
                 ignoring: widget.isSmallPicture,
-                child: MinTouchTargetArea(
-                  child: Builder(builder: (context) => widget.scene.build(context, widget.data)),
+                child: ExcludeFocus(
+                  excluding: widget.isSmallPicture,
+                  child: MinTouchTargetArea(
+                    child: Builder(builder: (context) => widget.scene.build(context, widget.data)),
+                  ),
                 ),
               ),
             ),

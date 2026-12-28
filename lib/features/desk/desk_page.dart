@@ -264,24 +264,28 @@ class _DeskPageState extends ConsumerState<DeskPage> {
     if (isSwipe) _moveScene(moved.dx < 0 ? 1 : -1);
   }
 
-  KeyEventResult _onKey(FocusNode node, KeyEvent event) {
-    final step = switch (event.logicalKey) {
-      LogicalKeyboardKey.arrowRight => 1,
-      LogicalKeyboardKey.arrowLeft => -1,
-      _ => 0,
+  /// Only what no part with the keyboard focus took: Space presses that part, and the arrows move a
+  /// line through the song.
+  KeyEventResult _onKey(FocusNode page, KeyEvent event) {
+    final action = _actionOf(event.logicalKey, isPartFocused: !page.hasPrimaryFocus);
+    if (event is KeyDownEvent) (action ?? _showButtons)();
+    return action == null ? KeyEventResult.ignored : KeyEventResult.handled;
+  }
+
+  /// Null when the key is not the page's. A media key that is not needed goes on to the phone.
+  VoidCallback? _actionOf(LogicalKeyboardKey key, {required bool isPartFocused}) {
+    final playPause = ref.read(deskPlayerProvider).playPause;
+    final isPlaying = ref.read(deskIsPlayingProvider);
+    return switch (key) {
+      LogicalKeyboardKey.arrowRight => () => _moveScene(1),
+      LogicalKeyboardKey.arrowLeft => () => _moveScene(-1),
+      LogicalKeyboardKey.escape => _close,
+      _ when isPartFocused => null,
+      LogicalKeyboardKey.space || LogicalKeyboardKey.mediaPlayPause => playPause,
+      LogicalKeyboardKey.mediaPlay when !isPlaying => playPause,
+      LogicalKeyboardKey.mediaPause when isPlaying => playPause,
+      _ => null,
     };
-    final isEscape = event.logicalKey == LogicalKeyboardKey.escape;
-    final isOurs = step != 0 || isEscape;
-    if (event is KeyDownEvent) {
-      if (isEscape) {
-        _close();
-      } else if (step != 0) {
-        _moveScene(step);
-      } else {
-        _showButtons();
-      }
-    }
-    return isOurs ? KeyEventResult.handled : KeyEventResult.ignored;
   }
 
   @override
