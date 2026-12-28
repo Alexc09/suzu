@@ -26,13 +26,13 @@
     { "name": "BTC (chord recognition by Jonggwon Park)", "licence": "mit", "licenceFile": "assets/licences/btc-mit.txt" },
     { "name": "librosa", "licence": "isc", "licenceFile": "assets/licences/librosa-isc.txt" },
     { "name": "Tsumugi Chords", "licence": "mit", "licenceFile": "assets/licences/tsumugi-chords-mit.txt" },
-    { "name": "ONNX Runtime", "licence": "mit", "androidLibraries": ["com.microsoft.onnxruntime:onnxruntime-android"] },
+    { "name": "ONNX Runtime", "licence": "mit", "androidLibraries": ["com.microsoft.onnxruntime:onnxruntime-android"], "licenceFile": "assets/licences/onnxruntime-mit.txt" },
     { "name": "Media3 (ExoPlayer, media session, metadata reader, Transformer)", "licence": "apache-2.0", "androidLibraries": ["androidx.media3:media3-exoplayer", "androidx.media3:media3-session", "androidx.media3:media3-inspector", "androidx.media3:media3-transformer"] },
     { "name": "WorkManager", "licence": "apache-2.0", "androidLibraries": ["androidx.work:work-runtime-ktx"] },
     { "name": "TagLib for Android", "licence": "apache-2.0", "androidLibraries": ["io.github.kyant0:taglib"] },
     { "name": "TagLib", "licence": "lgpl-2.1", "androidLibraries": ["io.github.kyant0:taglib"], "licenceFile": "assets/licences/taglib-lgpl-2.1.txt" },
     { "name": "AndroidX Core", "licence": "apache-2.0", "androidLibraries": ["androidx.core:core"] },
-    { "name": "AutoEq (headphone corrections by Jaakko Pasanen)", "licence": "mit" },
+    { "name": "AutoEq (headphone corrections by Jaakko Pasanen)", "licence": "mit", "licenceFile": "assets/licences/autoeq-mit.txt" },
     { "name": "Kotlin coroutines", "licence": "apache-2.0", "androidLibraries": ["org.jetbrains.kotlinx:kotlinx-coroutines-android", "org.jetbrains.kotlinx:kotlinx-coroutines-guava"] }
   ]
 }

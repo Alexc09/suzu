@@ -101,10 +101,10 @@ void main() {
       expect(libraries.where((name) => !covered.contains(name)), isEmpty);
     });
 
-    test('ships the licence text of native code under MIT, BSD, MPL or AGPL', () {
+    test('ships the MIT, BSD, MPL and AGPL texts that Flutter does not list', () {
       final missing = [
         for (final l in result.libraries)
-          if (l.nativeLibraries.isNotEmpty &&
+          if (l.flutterPackages.isEmpty &&
               _noticeLicences.contains(l.licence) &&
               l.licenceFile == null)
             l.name,
