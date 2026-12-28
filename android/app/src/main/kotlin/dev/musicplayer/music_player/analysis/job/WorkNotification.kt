@@ -29,10 +29,15 @@ import kotlinx.coroutines.sync.withLock
 
 /**
  * The small, silent notification Android requires while a worker runs as a foreground service
- * (so it is not stopped after 10 minutes). Type mediaProcessing on Android 15+, dataSync before
- * (its documented uses include local file processing). One for each run of a worker.
+ * (so it is not stopped after 10 minutes). One for each run of a worker. [serviceType] is the kind of
+ * work Android is told: one of ServiceInfo's FOREGROUND_SERVICE_TYPE numbers that the manifest gives
+ * WorkManager's service.
  */
-class WorkNotification(private val context: Context, private val notificationId: Int) {
+class WorkNotification(
+    private val context: Context,
+    private val notificationId: Int,
+    private val serviceType: Int = processingServiceType(),
+) {
 
     /**
      * Asks WorkManager to run [worker] as a foreground service; [fill] adds the words. Android
@@ -155,13 +160,8 @@ class WorkNotification(private val context: Context, private val notificationId:
             plain(it)
             StaleWorkNotifications.markWork(it, worker.id.toString())
         }
-        val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
-            ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROCESSING
-        } else {
-            ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
-        }
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            ForegroundInfo(notificationId, notification, type)
+            ForegroundInfo(notificationId, notification, serviceType)
         } else {
             ForegroundInfo(notificationId, notification)
         }
@@ -185,6 +185,14 @@ class WorkNotification(private val context: Context, private val notificationId:
     }
 
     companion object {
+        /** Work on sound: mediaProcessing on Android 15+, dataSync before (its documented uses include local file processing). */
+        private fun processingServiceType(): Int =
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROCESSING
+            } else {
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
+            }
+
         /** Counts how often a job's notification came, went or was handed on, in the whole app. */
         private val jobsChanged = MutableStateFlow(0)
 
@@ -217,6 +225,7 @@ class WorkNotification(private val context: Context, private val notificationId:
         const val CHORDS_ID = 2002
         const val LIBRARY_CHORDS_ID = 2003
         const val SONG_FILE_ID = 2004
-        internal val ALL_IDS = listOf(LIBRARY_ID, CHORDS_ID, LIBRARY_CHORDS_ID, SONG_FILE_ID)
+        const val FULL_BACKUP_ID = 2005
+        internal val ALL_IDS = listOf(LIBRARY_ID, CHORDS_ID, LIBRARY_CHORDS_ID, SONG_FILE_ID, FULL_BACKUP_ID)
     }
 }
