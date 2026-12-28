@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music_player/core/glass/glass.dart';
 import 'package:music_player/core/theme/app_icons.dart';
 import 'package:music_player/features/desk/desk_buttons.dart';
 import 'package:music_player/features/desk/desk_page.dart';
@@ -181,6 +182,27 @@ void main() {
       await tester.pump();
       expect(kit.areButtonsShown, isTrue);
       await kit.close();
+    });
+
+    testWidgets('the hint lies under the top row, also below a camera hole', (tester) async {
+      final hint = find.text('Swipe sideways for another scene');
+      Rect pill() => tester.getRect(find.ancestor(of: hint, matching: find.byType(GlassPane)));
+      for (final (size, top) in const [(Size(412, 915), 84.0), (Size(915, 412), 72.0)]) {
+        final kit = DeskKit(tester);
+        await kit.open(size: size);
+        expect(pill().top, top);
+        expect(pill().center.dx, size.width / 2);
+
+        const hole = 40.0;
+        tester.view.padding = FakeViewPadding(top: hole * tester.view.devicePixelRatio);
+        addTearDown(tester.view.resetPadding);
+        await tester.pump();
+        final row = tester.getRect(find.byTooltip('Choose a scene'));
+        expect(row.top, greaterThan(hole));
+        expect(pill().top, greaterThan(row.bottom));
+        tester.view.resetPadding();
+        await kit.close();
+      }
     });
 
     testWidgets('a new scene shows the buttons again', (tester) async {

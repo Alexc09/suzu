@@ -116,24 +116,22 @@ class DeskButtons extends StatelessWidget {
                   left: clear(side, cutouts.left),
                   right: clear(side, cutouts.right),
                   top: clear(isUpright ? 22 : 14, cutouts.top),
-                  child: _TopRow(
-                    sceneName: sceneName,
-                    sceneIndex: sceneIndex,
-                    sceneCount: sceneCount,
-                    isNight: isNight,
-                    commands: commands,
+                  child: Column(
+                    spacing: isUpright ? 14 : 10,
+                    children: [
+                      _TopRow(
+                        sceneName: sceneName,
+                        sceneIndex: sceneIndex,
+                        sceneCount: sceneCount,
+                        isNight: isNight,
+                        commands: commands,
+                      ),
+                      if (hasHint && !isUnderSheet)
+                        // A part of the scene under it can still be touched.
+                        IgnorePointer(child: _Hint(isNight: isNight)),
+                    ],
                   ),
                 ),
-                if (hasHint && !isUnderSheet)
-                  Positioned(
-                    left: side,
-                    right: side,
-                    bottom: isUpright ? 148 : 120,
-                    // A part of the scene under it can still be touched.
-                    child: IgnorePointer(
-                      child: Center(child: _Hint(isNight: isNight)),
-                    ),
-                  ),
                 if (hasControls && !isUnderSheet)
                   Positioned(
                     left: side,
