@@ -12653,4 +12653,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get deskPaused => 'Пауза';
+
+  @override
+  String get deskStartStop => 'Start · Stop';
 }

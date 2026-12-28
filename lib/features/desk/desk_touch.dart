@@ -213,6 +213,7 @@ class DeskDragArea extends StatefulWidget {
     this.track = const DeskLineTrack(),
     this.isGrabbed = false,
     required this.isSpoken,
+    this.onTap,
     this.onTouched,
     this.cornerRadius = 10,
     required this.child,
@@ -222,13 +223,16 @@ class DeskDragArea extends StatefulWidget {
   final DeskTrack track;
 
   /// False: the song goes to where the finger is, also for a tap, as on a line. True: the part moves
-  /// as far as the finger does, from where it is, and a tap does nothing, as with an arm. The area
-  /// may then lie inside what turns or moves with the song.
+  /// as far as the finger does, from where it is, and a tap only does [onTap], as with an arm. The
+  /// area may then lie inside what turns or moves with the song.
   final bool isGrabbed;
 
   /// The screen reader and the keyboard get a slider "Position in song". Only one part of a scene may
   /// have it, and the time in words is then left out for the reader.
   final bool isSpoken;
+
+  /// For a part that is grabbed; nothing when null.
+  final VoidCallback? onTap;
 
   /// A finger came down, or left again: for a part that looks pressed then.
   final ValueChanged<bool>? onTouched;
@@ -287,7 +291,11 @@ class _DeskDragAreaState extends State<DeskDragArea> {
   }
 
   void _tap(TapUpDetails tap) {
-    if (!widget.isGrabbed) widget.data.actions.jumpTo(_shareAt(tap.localPosition).clamp(0.0, 1.0));
+    if (widget.isGrabbed) {
+      widget.onTap?.call();
+    } else {
+      widget.data.actions.jumpTo(_shareAt(tap.localPosition).clamp(0.0, 1.0));
+    }
   }
 
   @override

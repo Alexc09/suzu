@@ -11469,4 +11469,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get deskPaused => 'Dijeda';
+
+  @override
+  String get deskStartStop => 'Start · Stop';
 }

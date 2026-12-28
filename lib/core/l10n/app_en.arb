@@ -4699,5 +4699,9 @@
   "deskPaused": "Paused",
   "@deskPaused": {
     "description": "On the little screen of the scene Computer, 1990s while the song is paused. Short."
+  },
+  "deskStartStop": "Start · Stop",
+  "@deskStartStop": {
+    "description": "On a key of the record player in the scene Record player: it starts and stops the record. Shown in capitals. Short."
   }
 }

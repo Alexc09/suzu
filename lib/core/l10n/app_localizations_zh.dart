@@ -11066,4 +11066,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get deskPaused => '已暂停';
+
+  @override
+  String get deskStartStop => 'Start · Stop';
 }

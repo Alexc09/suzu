@@ -12098,4 +12098,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get deskPaused => 'Paused';
+
+  @override
+  String get deskStartStop => 'Start · Stop';
 }
