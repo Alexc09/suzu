@@ -5,9 +5,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/core/clock.dart' as core;
+import 'package:music_player/core/l10n/app_localizations.dart';
 import 'package:music_player/core/widgets/action_rows.dart';
 import 'package:music_player/core/widgets/bottom_sheet_frame.dart';
 import 'package:music_player/core/widgets/pill_button.dart';
+import 'package:music_player/core/widgets/undo_snackbar.dart';
 import 'package:music_player/data/backup/backup_analysis.dart';
 import 'package:music_player/data/backup/backup_chords.dart';
 import 'package:music_player/data/backup/backup_document.dart';
@@ -195,10 +197,39 @@ void main() {
         ),
       );
       expect(find.byType(ListMoreButton, skipOffstage: false), findsOneWidget);
+      for (final words in ['Notes on songs', 'Your choice of music folders']) {
+        expect(find.textContaining(words, skipOffstage: false), findsWidgets, reason: words);
+      }
       final faults = await layoutFaultsOf(tester, 'Restore done $name');
       expectNoLayoutFaults(faults);
     });
   }
+
+  testWidgets('What the results from the computer added', (tester) async {
+    await pumpLayoutApp(tester);
+    final faults = <String>{};
+    final messages = <String, String Function(AppLocalizations)>{
+      'both': (l10n) => l10n.backupResultsAddedBothSnack(1200, 1200),
+      'nothing': (l10n) => l10n.backupResultsNothingToAddSnack,
+    };
+    for (final MapEntry(key: name, value: wordsOf) in messages.entries) {
+      faults.addAll(
+        await layoutFaultsOf(
+          tester,
+          'Results added $name',
+          before: () async {
+            final context = layoutContext(tester);
+            final message = wordsOf(AppLocalizations.of(context));
+            showAppSnackBar(context, message: message);
+            await tester.pump();
+            await tester.pump(const Duration(milliseconds: 800));
+            expect(find.text(message), findsOne);
+          },
+        ),
+      );
+    }
+    expectNoLayoutFaults(faults);
+  });
 }
 
 /// A backup with something of everything.
