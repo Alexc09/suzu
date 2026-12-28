@@ -1157,16 +1157,22 @@ Now playing > ⋮ > "Suzu on your desk" shows the playing song over the whole sc
 stays on and the phone's own bars are hidden while the page is open. There are six scenes: Record player, Cassette deck,
 Old radio, "Computer, 1990s", Neon night and Calm.
 
-- **Buttons:** Close, Night, Choose a scene, Previous, Play or Pause and Next. They hide after 5 seconds (3 at night),
-  and a tap shows or hides them. With a screen reader they stay.
+- **Buttons:** Close, Night and Choose a scene. They hide after 5 seconds (3 at night), and a tap on an empty place shows
+  or hides them. With a screen reader they stay. Previous, Play or Pause and Next are parts of every scene.
+- **Keyboard:** Tab goes from part to part (a ring shows where it is), Enter and Space press it, and the arrows move the
+  part "Position in song" by 5 seconds. With no part chosen Space plays or pauses and the arrows change the scene.
 - **Scenes:** swipe sideways (or use the arrow keys), or pick one in the sheet "Scenes".
 - **Night:** "Dim at night" (on at first) darkens the scene from 22:00 to 7:00. The Night button overrides it until that
   changes.
 - **Touching a scene:** in Calm and Neon night a tap on the cover plays or pauses, and a tap or a drag on the line jumps
-  in the song. Neither shows or hides the buttons. While a finger drags, the scene shows its place, and the player jumps
+  in the song. No part of a scene shows or hides the buttons. While a finger drags, the scene shows its place, and the player jumps
   when the finger leaves (`desk_song_place.dart`). A swipe that starts on the line never changes the scene; one that
   starts on the cover does. The parts for this are in `desk_touch.dart`.
 - **Burn-in:** the picture shifts a few pixels every 8 minutes.
+- **Record player:** a tap on the record plays or pauses, as Start · Stop does. The arm drags through the song, also from
+  beside the record while paused.
+- **Cassette deck:** ▶ stays down while playing and ❚❚ while paused; pressed again they do nothing. ◀◀ and ▶▶ skip, or wind
+  at 8 times the speed while held; the player jumps when the key is let go. Winding on stops a second before the end.
 - **Old radio:** the needle follows a finger on the dial, and the Tune knob moves through the song by a drag to the
   right or up (260 dp for the whole song). The left knob plays and pauses, the two ivory keys skip.
 - **Computer, 1990s:** a tap on the seek bar jumps there and its thumb drags. Play and Pause are two keys: the one that

@@ -68,8 +68,10 @@ pure black, pastel Candy, Sky, and Cloud.
 ## Put it on your desk.
 
 Lean your phone against something and let the playing song fill the screen, upright or sideways: as a record player, a
-cassette deck, an old radio, a 1990s computer, a neon night, or a calm page with a clock. Swipe to change the scene. The
-screen stays on, and dims at night if you like. It is called "Suzu on your desk", in the player's menu.
+cassette deck, an old radio, a 1990s computer, a neon night, or a calm page with a clock. They work like the real thing:
+press the deck's keys, move the record player's arm, tune the radio. The computer's bars move with the sound you hear.
+Swipe to change the scene. The screen stays on, and dims at night if you like. It is called "Suzu on your desk", in the
+player's menu.
 
 <img src="docs/images/desk.webp" alt="One song in the six scenes of Suzu on your desk, sideways: a record player with the cover on the label, a cassette deck with the title on the tape, a wooden radio, a 1990s computer with green level bars, a neon night with a striped sun, and a calm page with a clock.">
 
