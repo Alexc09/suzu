@@ -3107,7 +3107,7 @@
   "@backupWrongNewerBody": {"description": "NEW wording, not in the design. Body of that sheet.", "placeholders": {"fileName": {"type": "String"}}},
   "backupNothingChangedTitle": "Nothing was changed",
   "@backupNothingChangedTitle": {"description": "Card in the wrong file sheet."},
-  "backupNothingChangedBody": "Your playlists, favourites, ratings, tag fixes, settings, own sounds in EQ & FX and own chord progressions are as they were.",
+  "backupNothingChangedBody": "Your playlists, favourites, ratings, notes, tag fixes, settings, own sounds in EQ & FX and own chord progressions are as they were.",
   "@backupNothingChangedBody": {"description": "Card body."},
   "backupChooseAnother": "Choose another",
   "@backupChooseAnother": {"description": "Button: pick another file."},
@@ -4489,5 +4489,11 @@
   "songFileJobPercent": "{percent}% · goes on when you close this",
   "@songFileJobPercent": {"description": "EQ & FX: under songFileJobTitle.", "placeholders": {"percent": {"type": "int", "example": "37"}}},
   "songFileJobNote": "Goes on when you close this",
-  "@songFileJobNote": {"description": "EQ & FX: under songFileJobTitle while it is not known how far the save is."}
+  "@songFileJobNote": {"description": "EQ & FX: under songFileJobTitle while it is not known how far the save is."},
+  "backupHoldsNotes": "Notes on songs",
+  "@backupHoldsNotes": {"description": "Count row after Your chord progressions: the notes the user wrote on songs. The value is backupNotesCount. Also in the list of what was left out of a restore."},
+  "backupNotesCount": "{count, plural, =0{None} =1{1 note} other{{count} notes}}",
+  "@backupNotesCount": {"description": "Value of the Notes on songs row.", "placeholders": {"count": {"type": "int"}}},
+  "backupRestoreWarningStrongWithNotes": "This replaces your current playlists, favourites, ratings, notes, tag fixes, settings, own sounds in EQ & FX and own chord progressions.",
+  "@backupRestoreWarningStrongWithNotes": {"description": "Bold start of the warning in “Restore this backup?”, for a backup that also holds notes on songs (also when it holds none of them)."}
 }

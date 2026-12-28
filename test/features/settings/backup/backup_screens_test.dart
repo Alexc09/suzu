@@ -1167,6 +1167,79 @@ void main() {
       );
     });
 
+    testWidgets('Notes on songs: counted after the chord progressions, named in the warning, and '
+        'among what was left out', (tester) async {
+      Finder label(Type inside) =>
+          find.descendant(of: find.byType(inside), matching: find.text('Notes on songs'));
+      Finder counts(Type inside, String value) => find.descendant(
+        of: find.ancestor(of: label(inside), matching: find.byType(BackupCountRow)),
+        matching: find.text(value),
+      );
+      final warning = find.textContaining('favourites, ratings, notes, tag', findRichText: true);
+      Future<void> open(String when) async {
+        await tester.scrollUntilVisible(find.text(when), 200);
+        await tester.ensureVisible(find.text(when));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(when));
+        await tester.pumpAndSettle();
+      }
+
+      final at = DateTime.utc(2026, 12, 5);
+      BackupSongKey key(int number, String title) => BackupSongKey(
+        path: scannedSong(number).path,
+        relativePath: scannedSong(number).relativePath,
+        fileName: scannedSong(number).fileName,
+        title: title,
+        artist: scannedSong(number).artist,
+        album: scannedSong(number).album,
+        durationMs: scannedSong(number).durationMs,
+      );
+      for (final (name, notes) in [
+        (
+          'backup-2026-12-05-0300.zip',
+          [
+            for (var song = 0; song < 2; song++)
+              BackupSongNote(song: song, words: 'a', writtenAt: at),
+          ],
+        ),
+        ('backup-2026-12-05-0200.zip', null),
+      ]) {
+        final document = BackupDocument(
+          createdAt: at,
+          songs: [key(1, 'First song'), key(2, 'Gone song')],
+          settings: const {EffectsStore.ownSoundsKey: <Object?>[]},
+          ownProgressions: const [],
+          notes: notes,
+        );
+        phone.folder.addFile(_folderUri, name, encodeBackupZip(document));
+      }
+
+      await show(tester, const BackupPage());
+      expect(counts(BackupPage, 'None'), findsOneWidget);
+      expect(
+        tester.getTopLeft(label(BackupPage)).dy,
+        greaterThan(tester.getTopLeft(find.text('Your chord progressions')).dy),
+      );
+      await open('Yesterday, 2:00 AM');
+      expect(label(RestoreConfirmSheet), findsNothing, reason: 'from before notes');
+      expect(warning, findsNothing);
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+
+      await open('Yesterday, 3:00 AM');
+      expect(counts(RestoreConfirmSheet, '2 notes'), findsOneWidget);
+      expect(warning, findsOneWidget);
+      await tester.ensureVisible(find.text('Restore'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Restore'));
+      await tester.pumpAndSettle();
+      expect(counts(RestoreDoneSheet, '1 note'), findsOneWidget);
+      expect(counts(RestoreDoneSheet, '1'), findsOneWidget, reason: 'the one left out');
+      await tester.tap(find.text('Done'));
+      await tester.pumpAndSettle();
+      expect(counts(BackupPage, '1 note'), findsOneWidget);
+    });
+
     testWidgets('a backup without AI results shows no Song analysis row', (tester) async {
       phone.folder.addFile(_folderUri, 'backup-2026-12-05-0300.zip', backupBytes);
       await show(tester, const RestorePage());

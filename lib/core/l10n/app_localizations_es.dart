@@ -11792,4 +11792,23 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get songFileJobNote => 'Continúa si cierras esto';
+
+  @override
+  String get backupHoldsNotes => 'Notes on songs';
+
+  @override
+  String backupNotesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count notes',
+      one: '1 note',
+      zero: 'None',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get backupRestoreWarningStrongWithNotes =>
+      'This replaces your current playlists, favourites, ratings, notes, tag fixes, settings, own sounds in EQ & FX and own chord progressions.';
 }

@@ -105,6 +105,7 @@ class _RestoreConfirmSheetState extends State<RestoreConfirmSheet> {
               tagFixes: document.tagFixCount,
               ownSounds: document.ownSoundCount,
               ownProgressions: document.ownProgressions?.length,
+              notes: document.notes?.length,
               analysis: switch (document.analysis) {
                 null => null,
                 final analysis => (
@@ -147,8 +148,11 @@ class _RestoreConfirmSheetState extends State<RestoreConfirmSheet> {
                         TextSpan(
                           children: [
                             TextSpan(
-                              // Every backup with own progressions says something about sounds too.
-                              text: document.ownProgressions != null
+                              // Each of these came later than the next: a backup with notes has own
+                              // progressions too, and one with those says something about sounds.
+                              text: document.notes != null
+                                  ? l10n.backupRestoreWarningStrongWithNotes
+                                  : document.ownProgressions != null
                                   ? l10n.backupRestoreWarningStrongWithProgressions
                                   : document.ownSoundCount == null
                                   ? l10n.backupRestoreWarningStrong
@@ -336,6 +340,7 @@ class _RestoreDoneSheetState extends State<RestoreDoneSheet> {
             tagFixes: widget.outcome.shown.tagFixes,
             ownSounds: restored.ownSoundCount,
             ownProgressions: restored.ownProgressions?.length,
+            notes: restored.notes == null ? null : widget.outcome.shown.notes,
             analysis: _analysisThatCameBack(l10n),
             chords: _chordsThatCameBack(l10n),
             hasSettings: restored.settings != null,
@@ -360,6 +365,7 @@ class _RestoreDoneSheetState extends State<RestoreDoneSheet> {
                   (AppIcons.queueMusic, l10n.backupMissingPlaylistSongs, skips.playlistSongs),
                   (AppIcons.favorite, l10n.backupHoldsFavourites, skips.favourites),
                   (AppIcons.star, l10n.backupHoldsRatings, skips.ratings),
+                  (AppIcons.stickyNote2, l10n.backupHoldsNotes, skips.notes),
                   (AppIcons.editNote, l10n.backupHoldsTagFixes, skips.tagFixes),
                   (AppIcons.playCircle, l10n.backupMissingPlays, skips.plays),
                 ])

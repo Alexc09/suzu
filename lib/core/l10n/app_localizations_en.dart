@@ -8448,7 +8448,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get backupNothingChangedBody =>
-      'Your playlists, favourites, ratings, tag fixes, settings, own sounds in EQ & FX and own chord progressions are as they were.';
+      'Your playlists, favourites, ratings, notes, tag fixes, settings, own sounds in EQ & FX and own chord progressions are as they were.';
 
   @override
   String get backupChooseAnother => 'Choose another';
@@ -11721,4 +11721,23 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get songFileJobNote => 'Goes on when you close this';
+
+  @override
+  String get backupHoldsNotes => 'Notes on songs';
+
+  @override
+  String backupNotesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count notes',
+      one: '1 note',
+      zero: 'None',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get backupRestoreWarningStrongWithNotes =>
+      'This replaces your current playlists, favourites, ratings, notes, tag fixes, settings, own sounds in EQ & FX and own chord progressions.';
 }

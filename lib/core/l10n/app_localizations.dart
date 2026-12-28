@@ -11865,7 +11865,7 @@ abstract class AppLocalizations {
   /// Card body.
   ///
   /// In en, this message translates to:
-  /// **'Your playlists, favourites, ratings, tag fixes, settings, own sounds in EQ & FX and own chord progressions are as they were.'**
+  /// **'Your playlists, favourites, ratings, notes, tag fixes, settings, own sounds in EQ & FX and own chord progressions are as they were.'**
   String get backupNothingChangedBody;
 
   /// Button: pick another file.
@@ -16061,6 +16061,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Goes on when you close this'**
   String get songFileJobNote;
+
+  /// Count row after Your chord progressions: the notes the user wrote on songs. The value is backupNotesCount. Also in the list of what was left out of a restore.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes on songs'**
+  String get backupHoldsNotes;
+
+  /// Value of the Notes on songs row.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{None} =1{1 note} other{{count} notes}}'**
+  String backupNotesCount(int count);
+
+  /// Bold start of the warning in “Restore this backup?”, for a backup that also holds notes on songs (also when it holds none of them).
+  ///
+  /// In en, this message translates to:
+  /// **'This replaces your current playlists, favourites, ratings, notes, tag fixes, settings, own sounds in EQ & FX and own chord progressions.'**
+  String get backupRestoreWarningStrongWithNotes;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

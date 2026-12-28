@@ -244,6 +244,7 @@ abstract final class AppIcons {
   static const IconData speed = IconData(0xe9e4, fontFamily: fontFamily); // speed
   static const IconData spellcheck = IconData(0xe8ce, fontFamily: fontFamily); // spellcheck
   static const IconData star = IconData(0xf09a, fontFamily: fontFamily); // star
+  static const IconData stickyNote2 = IconData(0xf1fc, fontFamily: fontFamily); // sticky_note_2
   static const IconData stop = IconData(0xe047, fontFamily: fontFamily); // stop
   static const IconData starRate = IconData(0xf0ec, fontFamily: fontFamily); // star_rate
   static const IconData storage = IconData(0xe1db, fontFamily: fontFamily); // storage
