@@ -82,6 +82,7 @@ abstract final class AppIcons {
   ); // create_new_folder
   static const IconData delete = IconData(0xe92e, fontFamily: fontFamily); // delete
   static const IconData description = IconData(0xe873, fontFamily: fontFamily); // description
+  static const IconData desk = IconData(0xf8f4, fontFamily: fontFamily); // desk
   static const IconData directionsCar = IconData(0xeff7, fontFamily: fontFamily); // directions_car
   static const IconData directionsWalk = IconData(
     0xe536,

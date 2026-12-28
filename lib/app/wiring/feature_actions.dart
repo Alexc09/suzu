@@ -13,6 +13,8 @@ import '../../data/music_map/map_walk.dart';
 import '../../data/providers.dart';
 import '../../data/queries/library_song.dart';
 import '../../data/smart_playlist_providers.dart';
+import '../../features/desk/desk_page.dart';
+import '../../features/desk/desk_view_model.dart';
 import '../../features/export/export_choice_sheet.dart';
 import '../../features/export/export_sources.dart';
 import '../../features/home/home_library_links.dart';
@@ -56,6 +58,7 @@ import '../trim/song_trim_steps.dart';
 import '../delete/delete_flow.dart';
 import '../shell/list_over_shell.dart';
 import '../shell/main_tab.dart';
+import '../theme_settings.dart';
 import 'app_navigation.dart';
 import 'lyrics_wiring.dart';
 import 'player_wiring.dart';
@@ -301,10 +304,14 @@ List<Override> featureActionOverrides() => [
           backToTagAiGuess(context, songId: songId, field: field),
     ),
   ),
+  deskCoverHueProvider.overrideWith(
+    (ref) => ref.watch(themeSettingsProvider.select((settings) => settings.coverHue)),
+  ),
   nowPlayingMenuSeamsProvider.overrideWith(
     (ref) => NowPlayingMenuSeams(
       openTagEditor: (context, songId) => _openTagEditor(context, [songId]),
       openTrimSong: _openTrimSong,
+      openDesk: openDeskPage,
       openAddToPlaylist: (context, songId) => _addToPlaylist(ref, context, [songId]),
     ),
   ),

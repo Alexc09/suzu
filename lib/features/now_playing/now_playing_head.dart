@@ -27,7 +27,7 @@ import '../../shared/effects/effects_wording.dart';
 import 'speed_pitch_sheet.dart';
 
 /// The ⋮ menu in the head (design `#npMenu`): Show lyrics or Show cover, Speed and pitch,
-/// Sleep timer, Song info, Edit tags, Trim song and Save as a song file when the app wires them, and
+/// Sleep timer, Suzu on your desk, Song info, Edit tags, Trim song and Save as a song file when the app wires them, and
 /// last Delete from phone, as in every song's ⋮ (design §2 "Player ⋮").
 class NowPlayingMenuButton extends ConsumerWidget {
   const NowPlayingMenuButton({
@@ -56,6 +56,7 @@ class NowPlayingMenuButton extends ConsumerWidget {
         final seams = ref.read(nowPlayingMenuSeamsProvider);
         final openTagEditor = seams.openTagEditor;
         final openTrimSong = seams.openTrimSong;
+        final openDesk = seams.openDesk;
         // What only a library song has is left out for a file opened from another app.
         final isLibrarySong = !isOpenedFile(songId);
         showAppMenu(context, [
@@ -75,6 +76,12 @@ class NowPlayingMenuButton extends ConsumerWidget {
             label: isTimerOn ? l10n.sleepTimerMenuOn : l10n.sleepTimerTitle,
             onSelected: () => showSleepTimerSheet(context),
           ),
+          if (openDesk != null)
+            AppMenuItem(
+              icon: AppIcons.desk,
+              label: l10n.deskTitle,
+              onSelected: () => openDesk(context),
+            ),
           if (isLibrarySong)
             AppMenuItem(
               icon: AppIcons.info,
