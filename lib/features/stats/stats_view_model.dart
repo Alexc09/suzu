@@ -5,6 +5,7 @@ import '../../data/database/app_database.dart';
 import '../../data/database/reload_on_table_updates.dart';
 import '../../data/logic/listening_table.dart';
 import '../../data/providers.dart';
+import '../../data/repositories/library_repository.dart';
 import '../../data/repositories/play_history_repository.dart';
 
 /// A song as Stats › Listening shows it.
@@ -23,6 +24,27 @@ class StatsSong {
   final String title;
   final String artist;
   final int playCount;
+}
+
+/// The rows of [songIds] whose file is here, by id: a song whose file is gone can't play, so it is
+/// left out, as on Home.
+Future<Map<int, Song>> playableSongs(LibraryRepository library, Iterable<int> songIds) async => {
+  for (final song in await library.songsByIds(songIds))
+    if (!song.isMissing) song.id: song,
+};
+
+extension StatsSongs on Map<int, Song> {
+  /// The song as Stats shows it, or null when it is not among these.
+  StatsSong? shown(int? songId, int playCount) => switch (this[songId]) {
+    final song? => StatsSong(
+      id: song.id,
+      mediaStoreId: song.mediaStoreId,
+      title: song.title,
+      artist: song.artist,
+      playCount: playCount,
+    ),
+    null => null,
+  };
 }
 
 /// What Stats › Listening shows: when the user listened, the most played songs and the top artists
@@ -68,29 +90,17 @@ final statsListeningProvider = FutureProvider.autoDispose<StatsListening>((ref) 
         songCount: sizes.mostPlayedSongCount,
         artistCount: sizes.topArtistCount,
       );
-  final rows = await ref.read(libraryRepositoryProvider).songsByIds([
+  final songs = await playableSongs(ref.read(libraryRepositoryProvider), [
     for (final played in stats.mostPlayed) played.songId,
     ?stats.topArtistSongId,
   ]);
-  final byId = {for (final Song row in rows) row.id: row};
-  StatsSong? shown(int? songId, int playCount) {
-    final song = byId[songId];
-    // A song whose file is gone can't play, so it is left out, as on Home.
-    if (song == null || song.isMissing) return null;
-    return StatsSong(
-      id: song.id,
-      mediaStoreId: song.mediaStoreId,
-      title: song.title,
-      artist: song.artist,
-      playCount: playCount,
-    );
-  }
-
   return StatsListening(
     table: stats.table,
-    mostPlayed: [for (final played in stats.mostPlayed) ?shown(played.songId, played.playCount)],
+    mostPlayed: [
+      for (final played in stats.mostPlayed) ?songs.shown(played.songId, played.playCount),
+    ],
     topArtists: stats.topArtists,
-    topArtistSong: shown(stats.topArtistSongId, 0),
+    topArtistSong: songs.shown(stats.topArtistSongId, 0),
     hasPlays: stats.hasPlays,
   );
 });
