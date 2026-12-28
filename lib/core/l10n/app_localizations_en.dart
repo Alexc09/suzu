@@ -8357,8 +8357,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get backupChooseFile => 'Choose a backup file…';
 
   @override
-  String get backupChooseFileSubtitle =>
-      'From another folder, your old phone, or results from your computer';
+  String get backupChooseFileSubtitle => 'From another folder, or a backup from your old phone';
 
   @override
   String backupRestoreNoneTitle(String folder) {

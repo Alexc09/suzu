@@ -2,6 +2,23 @@
   "version": 1,
   "releases": [
     {
+      "version": "1.6.0",
+      "changes": [
+        {
+          "en": "“Suzu on your desk”: the playing song fills the screen as a record player, a cassette deck, an old radio and more. It is in the player’s menu."
+        },
+        {
+          "en": "“Memories” in Your stats: a photo album of your music, with a page for each month"
+        },
+        {
+          "en": "Write a note on a song, such as where you were when you heard it. Only you see it."
+        },
+        {
+          "en": "Restoring a backup and importing a playlist now also find songs with Korean names that a Mac saved"
+        }
+      ]
+    },
+    {
       "version": "1.5.0",
       "changes": [
         {

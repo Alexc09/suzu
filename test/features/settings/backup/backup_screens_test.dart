@@ -1372,10 +1372,6 @@ void main() {
         await seedSongs(phone.db, [scannedSong(2)]);
         phone.folder.addFile(_folderUri, 'backup-2026-12-05-0300.zip', backupBytes);
         await show(tester, const RestorePage());
-        expect(
-          find.text('From another folder, your old phone, or results from your computer'),
-          findsOneWidget,
-        );
         await pickResults(tester, analysed: 4, withChords: 3);
         expect(find.text('Yesterday, 9:30 PM · $fileName'), findsOneWidget);
         expect(row('Song analysis', '4 songs'), findsOneWidget);

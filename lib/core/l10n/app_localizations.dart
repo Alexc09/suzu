@@ -11721,7 +11721,7 @@ abstract class AppLocalizations {
   /// Small line under the dashed Choose a backup file… action.
   ///
   /// In en, this message translates to:
-  /// **'From another folder, your old phone, or results from your computer'**
+  /// **'From another folder, or a backup from your old phone'**
   String get backupChooseFileSubtitle;
 
   /// Restore page empty state.
@@ -16242,7 +16242,7 @@ abstract class AppLocalizations {
   /// **'{title} · {date}'**
   String memoriesNoteSong(String title, String date);
 
-  /// NEW wording, not in the design. Memories: on the page of a month or week whose songs were all deleted.
+  /// Memories: on the page of a month or week whose songs were all deleted.
   ///
   /// In en, this message translates to:
   /// **'The songs you played then are no longer on this phone.'**
