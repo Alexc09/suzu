@@ -19,6 +19,19 @@ final Color _nightOnIcon = oklch(0.2, 0.03, 60);
 
 const double _pillRadius = 999;
 
+/// CSS `brightness(.62)`.
+const double _nightBrightness = 0.62;
+
+/// [color] as it shows at night. The colours themselves get darker: a filter over all buttons is a
+/// layer of its own, and some phones draw that with jagged edges.
+Color _dimmed(Color color, {required bool isNight}) => isNight
+    ? color.withValues(
+        red: color.r * _nightBrightness,
+        green: color.g * _nightBrightness,
+        blue: color.b * _nightBrightness,
+      )
+    : color;
+
 /// What the buttons over a scene do.
 @immutable
 class DeskCommands {
@@ -75,9 +88,6 @@ class DeskButtons extends StatelessWidget {
   final bool hasHint;
   final DeskCommands commands;
 
-  /// CSS `brightness(.62)`.
-  static const Color _nightDimming = Color.from(alpha: 1, red: 0.62, green: 0.62, blue: 0.62);
-
   /// Between a camera hole or a rounded corner and the buttons.
   static const double _gapToCutout = 4;
 
@@ -96,44 +106,37 @@ class DeskButtons extends StatelessWidget {
           child: AnimatedOpacity(
             opacity: isShown ? 1 : 0,
             duration: fade,
-            // Always there, so that the buttons keep their state when the night comes or goes.
-            child: ColorFiltered(
-              colorFilter: ColorFilter.mode(
-                isNight ? _nightDimming : Colors.white,
-                BlendMode.modulate,
-              ),
-              child: Stack(
-                children: [
+            child: Stack(
+              children: [
+                Positioned(
+                  left: clear(side, cutouts.left),
+                  right: clear(side, cutouts.right),
+                  top: clear(isUpright ? 22 : 14, cutouts.top),
+                  child: _TopRow(
+                    sceneName: sceneName,
+                    sceneIndex: sceneIndex,
+                    sceneCount: sceneCount,
+                    isNight: isNight,
+                    commands: commands,
+                  ),
+                ),
+                if (hasHint && !isUnderSheet)
                   Positioned(
-                    left: clear(side, cutouts.left),
-                    right: clear(side, cutouts.right),
-                    top: clear(isUpright ? 22 : 14, cutouts.top),
-                    child: _TopRow(
-                      sceneName: sceneName,
-                      sceneIndex: sceneIndex,
-                      sceneCount: sceneCount,
-                      isNight: isNight,
-                      commands: commands,
+                    left: side,
+                    right: side,
+                    bottom: isUpright ? 148 : 120,
+                    child: Center(child: _Hint(isNight: isNight)),
+                  ),
+                if (!isUnderSheet)
+                  Positioned(
+                    left: side,
+                    right: side,
+                    bottom: clear(isUpright ? 38 : 18, cutouts.bottom),
+                    child: Center(
+                      child: _Controls(isPlaying: isPlaying, isNight: isNight, commands: commands),
                     ),
                   ),
-                  if (hasHint && !isUnderSheet)
-                    Positioned(
-                      left: side,
-                      right: side,
-                      bottom: isUpright ? 148 : 120,
-                      child: const Center(child: _Hint()),
-                    ),
-                  if (!isUnderSheet)
-                    Positioned(
-                      left: side,
-                      right: side,
-                      bottom: clear(isUpright ? 38 : 18, cutouts.bottom),
-                      child: Center(
-                        child: _Controls(isPlaying: isPlaying, commands: commands),
-                      ),
-                    ),
-                ],
-              ),
+              ],
             ),
           ),
         ),
@@ -166,25 +169,37 @@ class _TopRow extends StatelessWidget {
     return Row(
       spacing: 8,
       children: [
-        _RoundButton(icon: AppIcons.close, label: l10n.deskClose, onPressed: commands.close),
+        _RoundButton(
+          icon: AppIcons.close,
+          label: l10n.deskClose,
+          isNight: isNight,
+          onPressed: commands.close,
+        ),
         Expanded(
           child: Center(
             // As wide for every scene, so that it stays still while swiping.
             child: SizedBox(
               width: _nameMaxWidth,
-              child: _SceneName(name: sceneName, index: sceneIndex, count: sceneCount),
+              child: _SceneName(
+                name: sceneName,
+                index: sceneIndex,
+                count: sceneCount,
+                isNight: isNight,
+              ),
             ),
           ),
         ),
         _RoundButton(
           icon: AppIcons.bedtime,
           label: l10n.deskNight,
+          isNight: isNight,
           isOn: isNight,
           onPressed: commands.toggleNight,
         ),
         _RoundButton(
           icon: AppIcons.gridView,
           label: l10n.deskChooseScene,
+          isNight: isNight,
           onPressed: commands.openScenes,
         ),
       ],
@@ -193,10 +208,17 @@ class _TopRow extends StatelessWidget {
 }
 
 class _RoundButton extends StatelessWidget {
-  const _RoundButton({required this.icon, required this.label, required this.onPressed, this.isOn});
+  const _RoundButton({
+    required this.icon,
+    required this.label,
+    required this.isNight,
+    required this.onPressed,
+    this.isOn,
+  });
 
   final IconData icon;
   final String label;
+  final bool isNight;
   final VoidCallback onPressed;
 
   /// Null for a button that turns nothing on or off.
@@ -218,7 +240,10 @@ class _RoundButton extends StatelessWidget {
             kind: GlassKind.playerControls,
             radius: _size / 2,
             child: DecoratedBox(
-              decoration: BoxDecoration(shape: BoxShape.circle, color: isLit ? _nightOnFill : null),
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: isLit ? _dimmed(_nightOnFill, isNight: isNight) : null,
+              ),
               child: IconButton(
                 onPressed: onPressed,
                 tooltip: label,
@@ -227,7 +252,7 @@ class _RoundButton extends StatelessWidget {
                   icon,
                   size: _iconSize,
                   fill: isLit ? 1 : 0,
-                  color: isLit ? _nightOnIcon : _content,
+                  color: _dimmed(isLit ? _nightOnIcon : _content, isNight: isNight),
                 ),
               ),
             ),
@@ -240,11 +265,17 @@ class _RoundButton extends StatelessWidget {
 
 /// The name of the scene, with a dot for each scene under it.
 class _SceneName extends StatelessWidget {
-  const _SceneName({required this.name, required this.index, required this.count});
+  const _SceneName({
+    required this.name,
+    required this.index,
+    required this.count,
+    required this.isNight,
+  });
 
   final String name;
   final int index;
   final int count;
+  final bool isNight;
 
   static const double _dot = 6;
   static const double _currentDotWidth = 16;
@@ -272,7 +303,7 @@ class _SceneName extends StatelessWidget {
                   fontSize: 15,
                   height: 1.2,
                   fontWeight: AppFontWeights.semiBoldPlus,
-                  color: _content,
+                  color: _dimmed(_content, isNight: isNight),
                 ),
               ),
             ),
@@ -285,7 +316,10 @@ class _SceneName extends StatelessWidget {
                     width: i == index ? _currentDotWidth : _dot,
                     height: _dot,
                     decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: i == index ? 0.95 : 0.35),
+                      color: _dimmed(
+                        Colors.white,
+                        isNight: isNight,
+                      ).withValues(alpha: i == index ? 0.95 : 0.35),
                       borderRadius: BorderRadius.circular(_dot / 2),
                     ),
                   ),
@@ -299,7 +333,9 @@ class _SceneName extends StatelessWidget {
 }
 
 class _Hint extends StatelessWidget {
-  const _Hint();
+  const _Hint({required this.isNight});
+
+  final bool isNight;
 
   @override
   Widget build(BuildContext context) => GlassPane(
@@ -318,7 +354,7 @@ class _Hint extends StatelessWidget {
             fontSize: 14,
             height: 1.2,
             fontWeight: FontWeight.w500,
-            color: _content,
+            color: _dimmed(_content, isNight: isNight),
           ),
         ),
       ),
@@ -328,9 +364,10 @@ class _Hint extends StatelessWidget {
 
 /// Previous, Play or Pause, Next.
 class _Controls extends StatelessWidget {
-  const _Controls({required this.isPlaying, required this.commands});
+  const _Controls({required this.isPlaying, required this.isNight, required this.commands});
 
   final bool isPlaying;
+  final bool isNight;
   final DeskCommands commands;
 
   static const double _skipSize = 60;
@@ -347,7 +384,12 @@ class _Controls extends StatelessWidget {
         onPressed: onPressed,
         tooltip: label,
         padding: EdgeInsets.zero,
-        icon: Icon(icon, size: _skipIconSize, fill: 1, color: _content),
+        icon: Icon(
+          icon,
+          size: _skipIconSize,
+          fill: 1,
+          color: _dimmed(_content, isNight: isNight),
+        ),
       ),
     );
     return GestureDetector(
@@ -374,12 +416,15 @@ class _Controls extends StatelessWidget {
                   child: Container(
                     width: _playSize,
                     height: _playSize,
-                    decoration: BoxDecoration(shape: BoxShape.circle, color: _playFill),
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: _dimmed(_playFill, isNight: isNight),
+                    ),
                     child: Icon(
                       isPlaying ? AppIcons.pause : AppIcons.playArrow,
                       size: _playIconSize,
                       fill: 1,
-                      color: _playIcon,
+                      color: _dimmed(_playIcon, isNight: isNight),
                     ),
                   ),
                 ),

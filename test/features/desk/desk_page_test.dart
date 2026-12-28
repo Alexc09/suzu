@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music_player/core/theme/app_icons.dart';
+import 'package:music_player/features/desk/desk_buttons.dart';
 import 'package:music_player/features/desk/desk_page.dart';
 import 'package:music_player/features/desk/desk_stage.dart';
 
@@ -263,6 +265,24 @@ void main() {
       );
       await kit.open();
       expect(kit.data.isNight, isFalse);
+      await kit.close();
+    });
+
+    testWidgets('dims the buttons by their colours, never through a layer', (tester) async {
+      final kit = DeskKit(tester, time: DateTime(2026, 3, 1, 12));
+      await kit.open();
+      Color closeIcon() => tester.widget<Icon>(find.byIcon(AppIcons.close)).color!;
+      final byDay = closeIcon();
+      final layers = find.descendant(
+        of: find.byType(DeskButtons),
+        matching: find.byWidgetPredicate((widget) => widget is ColorFiltered || widget is Opacity),
+      );
+      expect(layers, findsNothing);
+      await tester.tap(find.byTooltip('Night: dark and dim'));
+      await tester.pump();
+      expect(closeIcon().r, closeTo(byDay.r * 0.62, 0.001));
+      expect(closeIcon().a, 1);
+      expect(layers, findsNothing);
       await kit.close();
     });
 
