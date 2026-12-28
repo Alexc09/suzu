@@ -34,6 +34,8 @@
     <string name="full_backup_notification_title">曲をバックアップ中 · %1$d%%</string>
     <string name="full_backup_notification_title_no_percent">曲をバックアップ中</string>
     <string name="full_backup_notification_stop">中止</string>
+    <string name="song_restore_notification_title">曲を復元中 · %1$d%%</string>
+    <string name="song_restore_notification_title_no_percent">曲を復元中</string>
     <string name="car_recently_played">最近再生した曲</string>
     <string name="car_playlists">プレイリスト</string>
     <string name="car_sound_mixes">サウンドミックス</string>
