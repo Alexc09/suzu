@@ -37,25 +37,27 @@ class DeskStage extends StatefulWidget {
 }
 
 class _DeskStageState extends State<DeskStage> {
-  /// CSS `brightness(.36) saturate(.55) sepia(.3)` in one step (design tonal-desk.css).
-  static const _nightFilter = ColorFilter.matrix([
-    0.2001, 0.1737, 0.0241, 0, 0, //
-    0.0573, 0.3022, 0.0224, 0, 0, //
-    0.0500, 0.1454, 0.1578, 0, 0, //
-    0, 0, 0, 1, 0, //
-  ]);
-
-  /// Keeps the scene's state while the night filter comes and goes: the record must not jump back.
-  final _pictureKey = GlobalKey();
+  /// Multiplies what lies under it: what white becomes under the design's CSS filter
+  /// `brightness(.36) saturate(.55) sepia(.3)`. Not a ColorFiltered: that draws the whole scene in a
+  /// layer of its own, and some phones give those jagged edges.
+  static const _night = BoxDecoration(
+    color: Color.from(alpha: 1, red: 0.398, green: 0.382, blue: 0.353),
+    backgroundBlendMode: BlendMode.modulate,
+  );
 
   @override
   Widget build(BuildContext context) {
     final isDimmed = widget.data.isNight && !widget.isSmallPicture;
-    final picture = KeyedSubtree(key: _pictureKey, child: _buildPicture());
     return ClipRect(
       child: ExcludeSemantics(
         excluding: widget.isSmallPicture,
-        child: isDimmed ? ColorFiltered(colorFilter: _nightFilter, child: picture) : picture,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            _buildPicture(),
+            if (isDimmed) const IgnorePointer(child: DecoratedBox(decoration: _night)),
+          ],
+        ),
       ),
     );
   }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/core/l10n/app_localizations.dart';
 import 'package:music_player/features/desk/desk_movement.dart';
@@ -26,6 +27,16 @@ final _plainScene = DeskScene(
       },
     ),
   ),
+);
+
+/// What makes the scene dark at night.
+final _dimming = find.byWidgetPredicate(
+  (widget) =>
+      widget is DecoratedBox &&
+      switch (widget.decoration) {
+        BoxDecoration(:final backgroundBlendMode) => backgroundBlendMode == BlendMode.modulate,
+        _ => false,
+      },
 );
 
 void main() {
@@ -58,7 +69,7 @@ void main() {
       await tester.pumpWidget(
         deskApp(_plainScene, song.data(isPlaying: false, isNight: isNight, isUpright: !isNight)),
       );
-      expect(find.byType(ColorFiltered), isNight ? findsOneWidget : findsNothing);
+      expect(_dimming, isNight ? findsOneWidget : findsNothing);
       expect(_share, before);
     }
 
@@ -82,6 +93,31 @@ void main() {
     expect(tester.getTopLeft(find.byType(DeskSteps)), const Offset(5, -4));
     await tester.pumpWidget(stage(isSmallPicture: true));
     expect(tester.getTopLeft(find.byType(DeskSteps)), Offset.zero);
+    expect(_dimming, findsNothing);
+  });
+
+  testWidgets('night makes the scene dark and a little warm, without a layer over it', (
+    tester,
+  ) async {
+    usePhoneWindow(tester);
+    final white = DeskScene(
+      id: 'white',
+      name: (AppLocalizations l10n) => 'White',
+      backdrop: (data) => const BoxDecoration(color: Colors.white),
+      build: (context, data) => const SizedBox.expand(),
+    );
+    await tester.pumpWidget(deskApp(white, song.data(isNight: true)));
     expect(find.byType(ColorFiltered), findsNothing);
+    final boundary = tester.renderObject<RenderRepaintBoundary>(
+      find.ancestor(of: find.byType(DeskStage), matching: find.byType(RepaintBoundary)).first,
+    );
+    final color = await tester.runAsync(() async {
+      final image = await boundary.toImage();
+      final bytes = (await image.toByteData())!;
+      final middle = 4 * (image.height ~/ 2 * image.width + image.width ~/ 2);
+      image.dispose();
+      return [for (var i = 0; i < 4; i++) bytes.getUint8(middle + i)];
+    });
+    expect(color, [closeTo(101, 1), closeTo(97, 1), closeTo(90, 1), 255]);
   });
 }
