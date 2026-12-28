@@ -195,6 +195,11 @@ void main() {
       expect(t.maxBackupMegabytes, d.maxBackupMegabytes);
       expect(t.maxAnalysisMegabytes, d.maxAnalysisMegabytes);
       expect(t.maxChordsMegabytes, d.maxChordsMegabytes);
+      expect(t.maxFullBackupFiles, d.maxFullBackupFiles);
+      expect(t.maxFullBackupListMegabytes, d.maxFullBackupListMegabytes);
+      expect(t.maxFullBackupListBytes, 67108864);
+      expect(t.maxFullBackupNameBytes, d.maxFullBackupNameBytes);
+      expect(t.maxFullBackupNameParts, d.maxFullBackupNameParts);
       expect(
         Tuning.parse('{"version": 1, "backup": {"keepCount": 0}}').problems,
         contains(startsWith('backup.keepCount = 0 is not valid')),

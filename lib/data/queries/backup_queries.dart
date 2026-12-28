@@ -23,6 +23,9 @@ typedef BackupCounts = ({
   int ownProgressions,
 });
 
+/// A song file for a backup with the songs in it.
+typedef SongFileForBackup = ({int mediaStoreId, String path, String title, int sizeBytes});
+
 /// Reads and writes for Settings › Backup and Restore from backup.
 extension BackupQueries on AppDatabase {
   Future<BackupCounts> backupCounts() async {
@@ -42,6 +45,35 @@ extension BackupQueries on AppDatabase {
       chordSongs: await presentSongsWithChordsCount(),
       ownProgressions: await count(ownProgressions),
     );
+  }
+
+  /// The files of all songs that are on the phone, in the order of their paths.
+  Future<List<SongFileForBackup>> songFilesForBackup() async {
+    final rows = selectOnly(songs)
+      ..addColumns([songs.mediaStoreId, songs.path, songs.title, songs.sizeBytes])
+      ..where(songs.isMissing.equals(false))
+      ..orderBy([OrderingTerm(expression: songs.path), OrderingTerm(expression: songs.id)]);
+    return [
+      for (final row in await rows.get())
+        (
+          mediaStoreId: row.read(songs.mediaStoreId)!,
+          path: row.read(songs.path)!,
+          title: row.read(songs.title)!,
+          sizeBytes: row.read(songs.sizeBytes)!,
+        ),
+    ];
+  }
+
+  /// How many songs [songFilesForBackup] gives, and their size together.
+  Future<({int count, int bytes})> songFilesSize() async {
+    final count = countAll();
+    final bytes = songs.sizeBytes.sum();
+    final row =
+        await (selectOnly(songs)
+              ..addColumns([count, bytes])
+              ..where(songs.isMissing.equals(false)))
+            .getSingle();
+    return (count: row.read(count)!, bytes: row.read(bytes) ?? 0);
   }
 
   /// Everything a backup holds from the database, with each referred-to song listed once.
