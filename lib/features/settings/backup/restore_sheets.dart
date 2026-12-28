@@ -424,6 +424,7 @@ class _RestoreDoneSheetState extends State<RestoreDoneSheet> {
             isInSheet: true,
           ),
           BackupNote(l10n.backupDoneMusicNotTouched),
+          if (restored.settings != null) BackupNote(l10n.backupDoneFoldersNotInBackup),
           if (missing.isNotEmpty) ...[
             const SizedBox(height: AppSpacing.sm),
             BackupHeader(l10n.backupMissingHeader),

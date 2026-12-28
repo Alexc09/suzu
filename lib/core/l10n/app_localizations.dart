@@ -11916,6 +11916,12 @@ abstract class AppLocalizations {
   /// **'Your music files were not touched.'**
   String get backupDoneMusicNotTouched;
 
+  /// Note under backupDoneMusicNotTouched, when the settings came back: the folders ticked and unticked under Settings › Music folders stay as they are on this phone. Use the words of settingsMusicFolders.
+  ///
+  /// In en, this message translates to:
+  /// **'Your choice of music folders isn’t in a backup. You can check it in Settings › Music folders.'**
+  String get backupDoneFoldersNotInBackup;
+
   /// Button.
   ///
   /// In en, this message translates to:

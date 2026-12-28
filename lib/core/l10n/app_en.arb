@@ -3125,6 +3125,8 @@
   "@backupDoneWhatCameBack": {"description": "Header over the counts."},
   "backupDoneMusicNotTouched": "Your music files were not touched.",
   "@backupDoneMusicNotTouched": {"description": "Note."},
+  "backupDoneFoldersNotInBackup": "Your choice of music folders isn’t in a backup. You can check it in Settings › Music folders.",
+  "@backupDoneFoldersNotInBackup": {"description": "Note under backupDoneMusicNotTouched, when the settings came back: the folders ticked and unticked under Settings › Music folders stay as they are on this phone. Use the words of settingsMusicFolders."},
   "backupUndoRestore": "Undo restore",
   "@backupUndoRestore": {"description": "Button."},
   "backupDone": "Done",

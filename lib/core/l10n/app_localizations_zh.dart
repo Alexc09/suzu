@@ -7741,6 +7741,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get backupDoneMusicNotTouched => '你的音乐文件未受影响。';
 
   @override
+  String get backupDoneFoldersNotInBackup =>
+      'Your choice of music folders isn’t in a backup. You can check it in Settings › Music folders.';
+
+  @override
   String get backupUndoRestore => '撤销恢复';
 
   @override

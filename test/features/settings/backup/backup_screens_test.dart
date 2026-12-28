@@ -687,6 +687,7 @@ void main() {
       expect(find.text('Not on this phone'), findsOneWidget);
       expect(find.text('Gone song · Nobody'), findsOneWidget);
       expect(await phone.db.select(phone.db.playlists).get(), hasLength(1));
+      expect(find.textContaining('Your choice of music folders isn’t in a backup'), findsOneWidget);
 
       await tester.tap(find.text('Undo restore'));
       await tester.pumpAndSettle();
@@ -1239,6 +1240,21 @@ void main() {
       await tester.tap(find.text('Done'));
       await tester.pumpAndSettle();
       expect(counts(BackupPage, '1 note'), findsOneWidget);
+    });
+
+    testWidgets('a backup without settings says nothing about the music folders', (tester) async {
+      phone.folder.addFile(
+        _folderUri,
+        'backup-2026-12-05-0300.zip',
+        encodeBackupZip(BackupDocument(createdAt: DateTime.utc(2026, 12, 5), playlists: const [])),
+      );
+      await show(tester, const RestorePage());
+      await tester.tap(find.text('Yesterday, 3:00 AM'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Restore'));
+      await tester.pumpAndSettle();
+      expect(find.text('Your music files were not touched.'), findsOneWidget);
+      expect(find.textContaining('music folders'), findsNothing);
     });
 
     testWidgets('a backup without AI results shows no Song analysis row', (tester) async {

@@ -7712,6 +7712,10 @@ class AppLocalizationsKo extends AppLocalizations {
   String get backupDoneMusicNotTouched => '음악 파일은 건드리지 않았어요.';
 
   @override
+  String get backupDoneFoldersNotInBackup =>
+      'Your choice of music folders isn’t in a backup. You can check it in Settings › Music folders.';
+
+  @override
   String get backupUndoRestore => '복원 실행취소';
 
   @override

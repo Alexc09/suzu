@@ -8530,6 +8530,10 @@ class AppLocalizationsPt extends AppLocalizations {
   String get backupDoneMusicNotTouched => 'Seus arquivos de música não foram tocados.';
 
   @override
+  String get backupDoneFoldersNotInBackup =>
+      'Your choice of music folders isn’t in a backup. You can check it in Settings › Music folders.';
+
+  @override
   String get backupUndoRestore => 'Desfazer restauração';
 
   @override

@@ -8845,6 +8845,10 @@ class AppLocalizationsRu extends AppLocalizations {
   String get backupDoneMusicNotTouched => 'Музыкальные файлы не затрагивались.';
 
   @override
+  String get backupDoneFoldersNotInBackup =>
+      'Your choice of music folders isn’t in a backup. You can check it in Settings › Music folders.';
+
+  @override
   String get backupUndoRestore => 'Отменить восстановление';
 
   @override

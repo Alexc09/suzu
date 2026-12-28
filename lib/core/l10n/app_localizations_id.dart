@@ -7998,6 +7998,10 @@ class AppLocalizationsId extends AppLocalizations {
   String get backupDoneMusicNotTouched => 'File musikmu tidak disentuh.';
 
   @override
+  String get backupDoneFoldersNotInBackup =>
+      'Your choice of music folders isn’t in a backup. You can check it in Settings › Music folders.';
+
+  @override
   String get backupUndoRestore => 'Urungkan pemulihan';
 
   @override
