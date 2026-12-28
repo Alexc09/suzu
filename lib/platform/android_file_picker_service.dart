@@ -48,11 +48,14 @@ class _AndroidPickedFile implements PickedFile {
   String get name => _file.name;
 
   @override
+  String get address => _file.uri.toString();
+
+  @override
   Future<String> copy({required int maxBytes}) async {
     final sizeBytes = _file.lengthSync();
     if (sizeBytes != null && sizeBytes > maxBytes) throw PickedFileTooBigException(name);
     try {
-      final copyPath = await _hostApi.copyPickedFile(_file.uri.toString(), maxBytes);
+      final copyPath = await _hostApi.copyPickedFile(address, maxBytes);
       if (copyPath == null) throw PickedFileTooBigException(name);
       return copyPath;
     } on PlatformException catch (error) {

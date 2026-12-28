@@ -12,6 +12,7 @@ class BackupTuning {
     this.maxFullBackupListMegabytes = 64,
     this.maxFullBackupNameBytes = 255,
     this.maxFullBackupNameParts = 32,
+    this.maxFullBackupMusicListMegabytes = 64,
   });
 
   factory BackupTuning._read(_Reader r) {
@@ -56,6 +57,12 @@ class BackupTuning {
         min: 8,
         max: 128,
       ),
+      maxFullBackupMusicListMegabytes: r.integer(
+        'maxFullBackupMusicListMegabytes',
+        d.maxFullBackupMusicListMegabytes,
+        min: 1,
+        max: 256,
+      ),
     );
   }
 
@@ -92,6 +99,9 @@ class BackupTuning {
   /// How many folders are above each other in it at most, counted with the file itself.
   final int maxFullBackupNameParts;
 
+  /// The largest list of songs (`music.json`) in it.
+  final int maxFullBackupMusicListMegabytes;
+
   int get maxBackupJsonBytes => maxBackupMegabytes * _bytesPerMegabyte;
 
   int get maxAnalysisBytes => maxAnalysisMegabytes * _bytesPerMegabyte;
@@ -99,6 +109,8 @@ class BackupTuning {
   int get maxChordsBytes => maxChordsMegabytes * _bytesPerMegabyte;
 
   int get maxFullBackupListBytes => maxFullBackupListMegabytes * _bytesPerMegabyte;
+
+  int get maxFullBackupMusicListBytes => maxFullBackupMusicListMegabytes * _bytesPerMegabyte;
 
   /// No backup file without songs is bigger: its parts unpack to no more than this, and are zipped.
   int get maxFileBytes => maxBackupJsonBytes + maxAnalysisBytes + maxChordsBytes;

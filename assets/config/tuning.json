@@ -238,7 +238,8 @@
     "maxFullBackupFiles": 200000,
     "maxFullBackupListMegabytes": 64,
     "maxFullBackupNameBytes": 255,
-    "maxFullBackupNameParts": 32
+    "maxFullBackupNameParts": 32,
+    "maxFullBackupMusicListMegabytes": 64
   },
   "car": {
     "snapshotDelayMs": 2000,

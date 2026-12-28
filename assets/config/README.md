@@ -184,6 +184,7 @@ Tunable numbers for the AI features and the Sound page. Read by `lib/data/config
 | `backup.maxFullBackupListMegabytes` | 64 | 1–256 | The same for the size of the zip's list of files. |
 | `backup.maxFullBackupNameBytes` | 255 | 64–255 | The longest name of one file or folder in such a backup. Android's storage allows 255 bytes. |
 | `backup.maxFullBackupNameParts` | 32 | 8–128 | How many folders may be above each other in such a backup, counted with the file itself. |
+| `backup.maxFullBackupMusicListMegabytes` | 64 | 1–256 | The size of the list of songs (`music.json`) in such a backup. |
 
 ## not_music_folders.json
 

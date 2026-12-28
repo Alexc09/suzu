@@ -29,6 +29,7 @@ import 'pigeon_library_service.dart';
 import 'pigeon_player_service.dart';
 import 'pigeon_song_lyrics_service.dart';
 import 'pigeon_song_file_service.dart';
+import 'pigeon_song_restore_service.dart';
 import 'pigeon_song_zip_service.dart';
 import 'pigeon_sound_levels_service.dart';
 import 'pigeon_sound_service.dart';
@@ -45,6 +46,7 @@ import 'sound_levels_service.dart';
 import 'sound_service.dart';
 import 'song_rescue_service.dart';
 import 'song_trash_service.dart';
+import 'song_restore_service.dart';
 import 'song_zip_service.dart';
 import 'system_bars_service.dart';
 import 'system_service.dart';
@@ -79,6 +81,15 @@ final backupFolderServiceProvider = Provider<BackupFolderService>(
 final fullBackupServiceProvider = Provider<FullBackupService>((ref) {
   if (defaultTargetPlatform != TargetPlatform.android) return const NoFullBackupService();
   final service = PigeonFullBackupService();
+  ref.onDispose(service.dispose);
+  return service;
+});
+
+/// Songs back from a full backup. Only Android can do it for now. Tests override it with a
+/// `FakeSongRestoreService`.
+final songRestoreServiceProvider = Provider<SongRestoreService>((ref) {
+  if (defaultTargetPlatform != TargetPlatform.android) return const NoSongRestoreService();
+  final service = PigeonSongRestoreService();
   ref.onDispose(service.dispose);
   return service;
 });

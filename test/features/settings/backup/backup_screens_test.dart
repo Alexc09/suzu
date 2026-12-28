@@ -72,12 +72,13 @@ class _FakeBackupFilePicker implements BackupFilePicker {
     if (error != null) throw error!;
     if (picks.isEmpty) return null;
     final (:name, :bytes) = picks.removeAt(0);
-    if (bytes == null) return (name: name, copyPath: null);
+    final address = 'content://picked/$name';
+    if (bytes == null) return (name: name, address: address, copyPath: null);
     final path = '${_copies.path}/copy${copyPaths.length}';
     File(path).writeAsBytesSync(bytes);
     copyPaths.add(path);
     onCopied?.call(path);
-    return (name: name, copyPath: path);
+    return (name: name, address: address, copyPath: path);
   }
 }
 
