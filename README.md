@@ -47,7 +47,7 @@ and it finds the key by comparing the notes it hears with the notes that each ke
 Sound mixes group your whole library by similar traits: songs with close fingerprints go into up to eight groups,
 each named Calm or Energetic, often with a style its songs share. When a tag is off, tap "Wrong?" and fix it. Turn off AI features with a single switch.
 
-<img src="docs/images/ai.webp" alt="Song info with a song's style, voice, language, tempo, key, mood and instruments, each with a Wrong? button. Next to it, More like this with five similar songs, and the page with all sound mixes.">
+<img src="docs/images/ai.webp" alt="Song info with a song's stars, a place to add a note, and its style, voice, language, tempo, key and mood, each with a Wrong? button. Next to it, More like this with five similar songs, and the page with all sound mixes.">
 
 ## Your music as a little town.
 
