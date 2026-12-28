@@ -41,6 +41,7 @@ import 'sound_service.dart';
 import 'song_rescue_service.dart';
 import 'song_trash_service.dart';
 import 'song_zip_service.dart';
+import 'system_bars_service.dart';
 import 'system_service.dart';
 import 'tag_editor_service.dart';
 import 'time_to_act_service.dart';
@@ -162,6 +163,11 @@ final screenAwakeServiceProvider = Provider<ScreenAwakeService>(
 /// Whoever needs the screen on holds it here, never through [screenAwakeServiceProvider] itself.
 final screenAwakeHoldsProvider = Provider<ScreenAwakeHolds>(
   (ref) => ScreenAwakeHolds(ref.watch(screenAwakeServiceProvider)),
+);
+
+/// Tests override it with a `FakeSystemBarsService`.
+final systemBarsServiceProvider = Provider<SystemBarsService>(
+  (ref) => const FlutterSystemBarsService(),
 );
 
 /// Works out a song's chords in the background. Tests override it with a `FakeChordService`.
