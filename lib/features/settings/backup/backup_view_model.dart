@@ -8,6 +8,7 @@ import '../../../data/backup/backup_folder.dart';
 import '../../../data/backup/backup_providers.dart';
 import '../../../data/backup/backup_schedule.dart';
 import '../../../data/backup/backup_service.dart';
+import '../../../data/backup/full_backup_file_names.dart';
 import '../../../data/providers.dart';
 import '../../../data/queries/backup_queries.dart';
 import '../../../data/settings/backup_settings_store.dart';
@@ -25,6 +26,7 @@ class BackupState {
     this.settings = const BackupSettings(),
     this.isLoaded = false,
     this.backups = const [],
+    this.allBackups = const [],
     this.isFolderUnavailable = false,
     this.counts,
     this.ownSoundCount,
@@ -36,6 +38,9 @@ class BackupState {
 
   /// The app's backups in the folder, newest first.
   final List<FolderFile> backups;
+
+  /// [backups] and the ones with songs in them, newest first.
+  final List<FolderFile> allBackups;
 
   /// The folder could not be listed (gone, or access taken back).
   final bool isFolderUnavailable;
@@ -57,6 +62,7 @@ class BackupState {
     BackupSettings? settings,
     bool? isLoaded,
     List<FolderFile>? backups,
+    List<FolderFile>? allBackups,
     bool? isFolderUnavailable,
     BackupCounts? counts,
     int? ownSoundCount,
@@ -65,6 +71,7 @@ class BackupState {
     settings: settings ?? this.settings,
     isLoaded: isLoaded ?? this.isLoaded,
     backups: backups ?? this.backups,
+    allBackups: allBackups ?? this.allBackups,
     isFolderUnavailable: isFolderUnavailable ?? this.isFolderUnavailable,
     counts: counts ?? this.counts,
     ownSoundCount: ownSoundCount ?? this.ownSoundCount,
@@ -77,6 +84,7 @@ class BackupState {
       other.settings == settings &&
       other.isLoaded == isLoaded &&
       listEquals(other.backups, backups) &&
+      listEquals(other.allBackups, allBackups) &&
       other.isFolderUnavailable == isFolderUnavailable &&
       other.counts == counts &&
       other.ownSoundCount == ownSoundCount &&
@@ -87,6 +95,7 @@ class BackupState {
     settings,
     isLoaded,
     Object.hashAll(backups),
+    Object.hashAll(allBackups),
     isFolderUnavailable,
     counts,
     ownSoundCount,
@@ -164,11 +173,11 @@ class BackupViewModel extends Notifier<BackupState> {
     final settings = await _store.read();
     final counts = await ref.read(databaseProvider).backupCounts();
     final ownSounds = await ref.read(effectsStoreProvider).readOwnSounds();
-    var backups = const <FolderFile>[];
+    var files = const <FolderFile>[];
     var isUnavailable = false;
     if (settings.folder != null) {
       try {
-        backups = backupFilesNewestFirst(await ref.read(backupFolderProvider).listFiles());
+        files = await ref.read(backupFolderProvider).listFiles();
       } on BackupFolderException {
         isUnavailable = true;
       }
@@ -181,7 +190,8 @@ class BackupViewModel extends Notifier<BackupState> {
     state = state.copyWith(
       settings: settingsNow,
       isLoaded: true,
-      backups: isListedFolder ? backups : null,
+      backups: isListedFolder ? backupFilesNewestFirst(files) : null,
+      allBackups: isListedFolder ? allBackupFilesNewestFirst(files) : null,
       isFolderUnavailable: isListedFolder ? isUnavailable : null,
       counts: counts,
       ownSoundCount: ownSounds.all.length,

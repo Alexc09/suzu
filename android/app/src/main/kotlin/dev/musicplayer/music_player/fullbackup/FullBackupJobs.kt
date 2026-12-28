@@ -10,14 +10,14 @@ class FullBackupOrder(val request: FullBackupRequest, val limits: ZipDirectoryLi
 class FullBackupJobs(
     note: FullBackupStateNote,
     schedule: (onFailure: (Throwable) -> Unit) -> Unit,
-    private val save: (FullBackupOrder, isStopped: () -> Boolean, onProgress: (songsDone: Int, copiedBytes: Long) -> Unit) -> FullBackupEnd,
+    private val save: (FullBackupOrder, isStopped: () -> Boolean, onProgress: (FullBackupStep) -> Unit) -> FullBackupEnd,
     private val cleanUp: () -> Unit,
     private val takeInterrupted: () -> String?,
     turn: FullBackupTurn = FullBackupTurn(),
     logFailure: (String, Throwable?) -> Unit = { _, _ -> },
 ) : OneAtATimeJobs<FullBackupOrder, FullBackupState>(note, schedule, turn, "full backup", logFailure) {
     override fun firstStateOf(order: FullBackupOrder) =
-        FullBackupState.Running(order.request.treeUri, songsDone = 0, order.request.songs.size, percent = 0, isWriting = false)
+        FullBackupState.Running(order.request.treeUri, songsDone = 0, order.request.songs.count { !it.isMissing }, percent = 0, isWriting = false)
 
     override fun stopped(order: FullBackupOrder) = FullBackupState.Ended(order.request.treeUri, FullBackupEnd.Stopped)
 
@@ -25,10 +25,15 @@ class FullBackupJobs(
 
     override fun work(order: FullBackupOrder, signs: StopSigns, onStep: (FullBackupState) -> Unit): FullBackupState {
         val request = order.request
-        val progress = FullBackupProgress(request.songs.size, request.songBytes) { songsDone, percent ->
-            onStep(FullBackupState.Running(request.treeUri, songsDone, request.songs.size, percent, isWriting = true))
+        // Made at the first step, which knows how many songs there are after all.
+        var steps: FullBackupProgress? = null
+        fun report(step: FullBackupStep) {
+            val thinned = steps ?: FullBackupProgress(step.songCount, step.songBytes) { songsDone, percent ->
+                onStep(FullBackupState.Running(request.treeUri, songsDone, step.songCount, percent, isWriting = true))
+            }.also { steps = it }
+            thinned.report(step.songsDone, step.copiedBytes)
         }
-        val end = save(order, signs.isStopped, progress::report)
+        val end = save(order, signs.isStopped, ::report)
         if (end is FullBackupEnd.Failed) logFailure("The full backup failed: ${end.reason}", null)
         // The user did not ask for it when only Android stopped the work.
         val isCutOff = end == FullBackupEnd.Stopped && !signs.isStoppedByUser()

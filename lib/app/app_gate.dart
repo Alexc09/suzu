@@ -39,6 +39,7 @@ import 'wiring/player_failure_messages.dart';
 import 'wiring/sound_save_messages.dart';
 import 'wiring/playing_list_words.dart';
 import 'wiring/playing_playlist.dart';
+import 'wiring/full_backup_messages.dart';
 import 'wiring/interrupted_save_messages.dart';
 import 'wiring/library_chords_wiring.dart';
 import 'wiring/memory_pressure.dart';
@@ -230,6 +231,8 @@ class _MainShellState extends ConsumerState<_MainShell> {
     ref.read(startScreenThemeSyncProvider);
     // Says so when the app's end cut off a .zip export or a new song file, and deletes the half file.
     ref.read(interruptedSaveMessagesProvider);
+    // Says how a backup with all songs ended while the Backup page is closed, also in an earlier run.
+    ref.read(fullBackupMessagesProvider);
     // Says how the save of a new song file ended when its sheet is closed.
     ref.read(songFileEndMessagesProvider);
     // Songs the app's end broke while they were trimmed or their tags saved: asks to put them back.

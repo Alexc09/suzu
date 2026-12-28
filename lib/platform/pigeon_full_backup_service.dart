@@ -56,6 +56,7 @@ class PigeonFullBackupService implements FullBackupService, pg.FullBackupEvents 
                 mediaStoreId: song.mediaStoreId,
                 path: song.path,
                 title: song.title,
+                isMissing: song.isMissing,
               ),
           ],
           songBytes: request.songBytes,

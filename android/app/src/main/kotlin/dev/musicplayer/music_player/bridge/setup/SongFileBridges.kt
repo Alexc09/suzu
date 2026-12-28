@@ -73,7 +73,7 @@ class SongFileBridges(
     private val songWrite by lazy {
         SafeSongWrite(
             songFiles,
-            SongWriteNotes(File(activity.noBackupFilesDir, "song-writes")),
+            SongWriteNotes.of(activity),
             MediaStoreRescuedSongs(context.contentResolver),
             canSeeSongs = { AudioPermission.isGranted(context) },
         )

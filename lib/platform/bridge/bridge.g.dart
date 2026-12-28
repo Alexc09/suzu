@@ -4020,6 +4020,7 @@ class FullBackupSongData {
     required this.mediaStoreId,
     required this.path,
     required this.title,
+    required this.isMissing,
   });
 
   int mediaStoreId;
@@ -4029,11 +4030,15 @@ class FullBackupSongData {
   /// To name the song if it can't be read.
   String title;
 
+  /// The last scan did not find it: its file was deleted, or its card was out.
+  bool isMissing;
+
   List<Object?> _toList() {
     return <Object?>[
       mediaStoreId,
       path,
       title,
+      isMissing,
     ];
   }
 
@@ -4046,6 +4051,7 @@ class FullBackupSongData {
       mediaStoreId: result[0]! as int,
       path: result[1]! as String,
       title: result[2]! as String,
+      isMissing: result[3]! as bool,
     );
   }
 
@@ -4058,7 +4064,7 @@ class FullBackupSongData {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(mediaStoreId, other.mediaStoreId) && _deepEquals(path, other.path) && _deepEquals(title, other.title);
+    return _deepEquals(mediaStoreId, other.mediaStoreId) && _deepEquals(path, other.path) && _deepEquals(title, other.title) && _deepEquals(isMissing, other.isMissing);
   }
 
   @override
@@ -4067,7 +4073,7 @@ class FullBackupSongData {
 
   @override
   String toString() {
-    return 'FullBackupSongData(mediaStoreId: $mediaStoreId, path: $path, title: $title)';
+    return 'FullBackupSongData(mediaStoreId: $mediaStoreId, path: $path, title: $title, isMissing: $isMissing)';
   }
 }
 
@@ -4152,7 +4158,7 @@ class FullBackupRequestData {
 
   List<FullBackupSongData> songs;
 
-  /// All songs together, as the library knows it.
+  /// All songs that are not missing together, as the library knows it.
   int songBytes;
 
   FullBackupLimitsData limits;

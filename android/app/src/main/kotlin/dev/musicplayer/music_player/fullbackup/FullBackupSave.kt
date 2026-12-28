@@ -30,9 +30,13 @@ import java.util.concurrent.CancellationException
 
 /**
  * What to save. [treeUri] is the picked folder. [smallZip] is the app's own copy of the small backup
- * ([FullBackupNotes.newSmallZip]), which is deleted when the save ends. [songBytes] is the size of all [songs] together.
+ * ([FullBackupNotes.newSmallZip]), which is deleted when the save ends. [songBytes] is the size of
+ * the [songs] that the library does not miss.
  */
 class FullBackupRequest(val treeUri: Uri, val smallZip: File, val songs: List<BackupSong>, val songBytes: Long)
+
+/** How far a save is. [songCount] and [songBytes] are all that is copied, as far as the sizes are known. */
+data class FullBackupStep(val songsDone: Int, val songCount: Int, val copiedBytes: Long, val songBytes: Long)
 
 /**
  * Saves one full backup in a picked folder, so that a whole and checked zip or nothing is there afterwards, and no
@@ -44,25 +48,38 @@ class FullBackupSave(
     private val notes: FullBackupNotes,
     private val limits: ZipDirectoryLimits,
     private val room: SongFileRoom,
-    private val openSong: (BackupSong, isStopped: () -> Boolean) -> OpenBackupSong = BackupSongFiles(resolver)::open,
+    private val openSong: (BackupSong, isStopped: () -> Boolean) -> OpenBackupSong,
+    /** [BackupSongFiles.isDeleted]. */
+    private val isDeleted: (BackupSong) -> Boolean,
     private val targetOf: (Uri) -> SongFileTarget = { PickedFolderSongFileTarget(resolver, it) },
     private val syncToDisk: (FileDescriptor) -> Unit = Os::fsync,
     private val nowMs: () -> Long = System::currentTimeMillis,
 ) {
-    constructor(context: Context, limits: ZipDirectoryLimits) :
-        this(context.contentResolver, FullBackupNotes(context), limits, SongFileRoom(FullBackupNotes(context).smallZipFolder))
+    constructor(context: Context, limits: ZipDirectoryLimits) : this(context, limits, BackupSongFiles(context))
+
+    private constructor(context: Context, limits: ZipDirectoryLimits, songs: BackupSongFiles) : this(
+        context.contentResolver,
+        FullBackupNotes(context),
+        limits,
+        SongFileRoom(FullBackupNotes(context).smallZipFolder),
+        songs::open,
+        songs::isDeleted,
+    )
 
     /**
      * [isStopped] is asked before each song, after each buffer and before the zip gets its name; after that the backup
-     * counts as saved. [onProgress] gets the songs that are done and the song bytes copied, very often.
+     * counts as saved. [onProgress] is called very often.
      */
-    fun save(request: FullBackupRequest, isStopped: () -> Boolean, onProgress: (songsDone: Int, copiedBytes: Long) -> Unit): FullBackupEnd {
-        val expectedBytes = expectedBytesOf(request)
+    fun save(asked: FullBackupRequest, isStopped: () -> Boolean, onProgress: (FullBackupStep) -> Unit): FullBackupEnd {
+        var request = asked
+        var expectedBytes = expectedBytesOf(request)
         val target = targetOf(request.treeUri)
         return try {
             // First: a half zip of an earlier time can take the room that is needed now.
             FullBackupCleanup(notes, targetOf).cleanUp()
             if (!target.isAvailable()) return FullBackupEnd.FolderGone
+            request = lookForMissing(asked, isStopped)
+            expectedBytes = expectedBytesOf(request)
             val check = room.checkWrittenOnce(expectedBytes, request.treeUri)
             when (check.problem) {
                 null -> write(request, target, isStopped, onProgress)
@@ -86,11 +103,37 @@ class FullBackupSave(
         }
     }
 
+    /**
+     * [asked] with only the missing songs that are back, and with their sizes, or that may still be on a card. Those are
+     * left out and named later. A deleted one is no part of the library any more.
+     */
+    private fun lookForMissing(asked: FullBackupRequest, isStopped: () -> Boolean): FullBackupRequest {
+        var songBytes = asked.songBytes
+        val songs = asked.songs.filter { song ->
+            if (!song.isMissing) return@filter true
+            if (isStopped()) throw CancellationException("The full backup was stopped")
+            try {
+                songBytes += openSong(song, isStopped).use { it.stamp().bytes }
+                true
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: FileNotFoundException) {
+                !isDeleted(song)
+            } catch (e: IOException) {
+                true
+            } catch (e: RuntimeException) {
+                // No permission, or a storage that is out.
+                true
+            }
+        }
+        return FullBackupRequest(asked.treeUri, asked.smallZip, songs, songBytes)
+    }
+
     private fun write(
         request: FullBackupRequest,
         target: SongFileTarget,
         isStopped: () -> Boolean,
-        onProgress: (Int, Long) -> Unit,
+        onProgress: (FullBackupStep) -> Unit,
     ): FullBackupEnd {
         fun stopIfAsked() {
             if (isStopped()) throw CancellationException("The full backup was stopped")
@@ -104,7 +147,7 @@ class FullBackupSave(
             file = target.create(note.temporaryName)
             val written = writeZip(file, request, { openSong(it, isStopped) }) { songsDone, copiedBytes ->
                 stopIfAsked()
-                onProgress(songsDone, copiedBytes)
+                onProgress(FullBackupStep(songsDone, request.songs.size, copiedBytes, request.songBytes))
             }
             val bytes = check(file, written)
             stopIfAsked()

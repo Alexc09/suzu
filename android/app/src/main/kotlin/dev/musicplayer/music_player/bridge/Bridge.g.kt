@@ -3833,7 +3833,9 @@ data class FullBackupSongData (
   val mediaStoreId: Long,
   val path: String,
   /** To name the song if it can't be read. */
-  val title: String
+  val title: String,
+  /** The last scan did not find it: its file was deleted, or its card was out. */
+  val isMissing: Boolean
 )
  {
   companion object {
@@ -3841,7 +3843,8 @@ data class FullBackupSongData (
       val mediaStoreId = pigeonVar_list[0] as Long
       val path = pigeonVar_list[1] as String
       val title = pigeonVar_list[2] as String
-      return FullBackupSongData(mediaStoreId, path, title)
+      val isMissing = pigeonVar_list[3] as Boolean
+      return FullBackupSongData(mediaStoreId, path, title, isMissing)
     }
   }
   fun toList(): List<Any?> {
@@ -3849,6 +3852,7 @@ data class FullBackupSongData (
       mediaStoreId,
       path,
       title,
+      isMissing,
     )
   }
   override fun equals(other: Any?): Boolean {
@@ -3859,7 +3863,7 @@ data class FullBackupSongData (
       return true
     }
     val other = other as FullBackupSongData
-    return BridgePigeonUtils.deepEquals(this.mediaStoreId, other.mediaStoreId) && BridgePigeonUtils.deepEquals(this.path, other.path) && BridgePigeonUtils.deepEquals(this.title, other.title)
+    return BridgePigeonUtils.deepEquals(this.mediaStoreId, other.mediaStoreId) && BridgePigeonUtils.deepEquals(this.path, other.path) && BridgePigeonUtils.deepEquals(this.title, other.title) && BridgePigeonUtils.deepEquals(this.isMissing, other.isMissing)
   }
 
   override fun hashCode(): Int {
@@ -3867,10 +3871,11 @@ data class FullBackupSongData (
     result = 31 * result + BridgePigeonUtils.deepHash(this.mediaStoreId)
     result = 31 * result + BridgePigeonUtils.deepHash(this.path)
     result = 31 * result + BridgePigeonUtils.deepHash(this.title)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.isMissing)
     return result
   }
   override fun toString(): String {
-    return "FullBackupSongData(mediaStoreId=$mediaStoreId, path=$path, title=$title)"
+    return "FullBackupSongData(mediaStoreId=$mediaStoreId, path=$path, title=$title, isMissing=$isMissing)"
   }
 }
 
@@ -3937,7 +3942,7 @@ data class FullBackupRequestData (
   val smallZipPath: String,
   val treeUri: String,
   val songs: List<FullBackupSongData>,
-  /** All songs together, as the library knows it. */
+  /** All songs that are not missing together, as the library knows it. */
   val songBytes: Long,
   val limits: FullBackupLimitsData
 )

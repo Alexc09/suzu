@@ -51,7 +51,7 @@ void main() {
     for (final file in ZipDecoder().decodeBytes(bytes)) file.name: file.readBytes()!,
   };
 
-  test('hands over the usual backup, every present song, the folder and the limits', () async {
+  test('hands over the usual backup, every known song, the folder and the limits', () async {
     final ids = await seedThreeSongs();
     await seedPlaylist(phone.db, 'Road trip', ids);
     await phone.db.songQueries.setSongsMissing([ids[0]], isMissing: true);
@@ -65,8 +65,10 @@ void main() {
       [
         (1, '/storage/emulated/0/Music/Test/song 1.mp3', 'One'),
         (2, '/storage/emulated/0/Music/Test/song 2.mp3', 'Two'),
+        (3, '/storage/emulated/0/Music/Test/song 3.mp3', 'Three'),
       ],
     );
+    expect([for (final song in request.songs) song.isMissing], [false, false, true]);
     expect(request.songBytes, 5000000100);
     const tuning = BackupTuning();
     expect(
@@ -133,10 +135,6 @@ void main() {
 
   test('without a folder or without songs nothing starts', () async {
     expect(await full.start(), FullBackupStart.noSongs);
-    final ids = await seedThreeSongs();
-    await phone.db.songQueries.setSongsMissing(ids, isMissing: true);
-    expect(await full.start(), FullBackupStart.noSongs);
-
     final other = BackupPhone();
     addTearDown(other.close);
     final withoutFolder = FullBackups(
@@ -148,6 +146,14 @@ void main() {
     );
     await expectLater(withoutFolder.start(), throwsA(isA<BackupFolderNotChosenException>()));
     expect(jobs.started, isEmpty);
+  });
+
+  test('with every song on a card that is out Android still tries them', () async {
+    final ids = await seedThreeSongs();
+    await phone.db.songQueries.setSongsMissing(ids, isMissing: true);
+    expect(await full.songsSize(), (count: 3, bytes: 5000000400));
+    expect(await full.start(), FullBackupStart.started);
+    expect(jobs.started.single.request.songs, hasLength(3));
   });
 
   test('a second one is refused while one runs', () async {

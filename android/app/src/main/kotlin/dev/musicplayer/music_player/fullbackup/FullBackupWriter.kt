@@ -12,8 +12,11 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
 import java.util.zip.ZipOutputStream
 
-/** A song of the library that belongs in the backup. */
-data class BackupSong(val mediaStoreId: Long, val path: String, val title: String)
+/**
+ * A song of the library that belongs in the backup. [isMissing]: the last scan did not find it. Its file was deleted, or
+ * its card was out and may be back.
+ */
+data class BackupSong(val mediaStoreId: Long, val path: String, val title: String, val isMissing: Boolean = false)
 
 /** A song's file, open for reading only. */
 interface OpenBackupSong : Closeable {

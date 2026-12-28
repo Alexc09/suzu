@@ -12107,4 +12107,121 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get deskStartStop => 'Start · Stop';
+
+  @override
+  String backupSizeGb(String gigabytes) {
+    return '$gigabytes GB';
+  }
+
+  @override
+  String get fullBackupSwitch => 'Include your songs';
+
+  @override
+  String fullBackupSwitchSubtitle(String size) {
+    return '“Back up now” also saves every song in your library, in its folders. About $size. Automatic backups never hold songs.';
+  }
+
+  @override
+  String get fullBackupMusicCopied =>
+      'Your songs are copied into the backup. The files on your phone stay as they are.';
+
+  @override
+  String get fullBackupRunningTitle => 'Backing up your songs';
+
+  @override
+  String fullBackupRunningBody(int done, int total, int percent) {
+    return '$done of $total songs · $percent %. You can close the app.';
+  }
+
+  @override
+  String fullBackupSavedSnack(int count, String folder, String fileName) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count songs',
+      one: '1 song',
+    );
+    return 'Backed up with $_temp0 to $folder/$fileName';
+  }
+
+  @override
+  String fullBackupLeftOutTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count songs are',
+      one: '1 song is',
+    );
+    return 'Backup saved, but $_temp0 missing from it';
+  }
+
+  @override
+  String fullBackupLeftOutBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Suzu couldn’t read these songs. Don’t delete them from your phone.',
+      one: 'Suzu couldn’t read this song. Don’t delete it from your phone.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get fullBackupNoRoomTitle => 'Not enough room';
+
+  @override
+  String fullBackupNoRoomBody(String needed, String folder, String free) {
+    return 'The backup needs $needed. $folder has $free free. Nothing was saved.';
+  }
+
+  @override
+  String fullBackupNoRoomUnknownBody(String needed, String folder) {
+    return 'The backup needs $needed. $folder has less free. Nothing was saved.';
+  }
+
+  @override
+  String get fullBackupCardLimitTitle => 'This SD card can’t hold a file this big';
+
+  @override
+  String fullBackupCardLimitBody(String needed) {
+    return 'Its format allows files up to 4 GB; this backup needs $needed. Choose a folder on your phone.';
+  }
+
+  @override
+  String get fullBackupFailedTitle => 'The backup with your songs failed';
+
+  @override
+  String get fullBackupFailedBody => 'Your earlier backups and your songs are fine.';
+
+  @override
+  String fullBackupFolderGoneBody(String folder) {
+    return 'Suzu can’t save to $folder. The folder may have been deleted, or the SD card taken out. Your songs are fine.';
+  }
+
+  @override
+  String get fullBackupNoSongReadableBody =>
+      'Suzu couldn’t read any of your songs, so nothing was saved. If they are on an SD card, check that it is in your phone.';
+
+  @override
+  String get fullBackupCutOffTitle => 'The backup with your songs was cut off';
+
+  @override
+  String get fullBackupCutOffBody => 'Make it again.';
+
+  @override
+  String get fullBackupCutOffSnack => 'The backup with your songs was cut off. Make it again.';
+
+  @override
+  String get fullBackupStoppedSnack => 'Backup stopped. Nothing was saved.';
+
+  @override
+  String get fullBackupNoSongsSnack => 'No songs to back up yet. Your library is empty.';
+
+  @override
+  String get fullBackupShow => 'Show';
+
+  @override
+  String fullBackupRowTitle(String when) {
+    return '$when · With songs';
+  }
 }
