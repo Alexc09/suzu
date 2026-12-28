@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:music_player/core/shuffle/list_source.dart';
 import 'package:music_player/data/database/app_database.dart';
 import 'package:music_player/data/song_note_providers.dart';
@@ -106,6 +107,32 @@ class MadeUpMemories {
   int overviewLoads = 0;
   final List<({List<int> songIds, String listName, int startIndex})> plays = [];
 
+  List<Override> get overrides => [
+    memoriesOverviewProvider.overrideWith((ref) async {
+      overviewLoads++;
+      return overview;
+    }),
+    memoryPageProvider.overrideWith((ref, period) async {
+      open.add(period);
+      loads.add(period);
+      ref.onDispose(() => open.remove(period));
+      await hold?.future;
+      return pageOf?.call(period) ?? madeUpPage();
+    }),
+    memoryNotesProvider.overrideWith(
+      (ref, period) => AsyncData([
+        for (final written in notes)
+          if (period.contains(written.note.writtenAt)) written,
+      ]),
+    ),
+    yearAgoProvider.overrideWith((ref) => AsyncData(yearAgo)),
+    libraryServiceProvider.overrideWithValue(FakeLibraryService(isPermissionGranted: true)),
+    statsPlaySongsProvider.overrideWithValue(
+      (songIds, {required listName, startIndex = 0, source = ListSource.other}) =>
+          plays.add((songIds: songIds, listName: listName, startIndex: startIndex)),
+    ),
+  ];
+
   Widget app(
     Widget child, {
     Brightness brightness = Brightness.light,
@@ -113,31 +140,7 @@ class MadeUpMemories {
     bool disableAnimations = false,
   }) => ProviderScope(
     retry: (_, _) => null,
-    overrides: [
-      memoriesOverviewProvider.overrideWith((ref) async {
-        overviewLoads++;
-        return overview;
-      }),
-      memoryPageProvider.overrideWith((ref, period) async {
-        open.add(period);
-        loads.add(period);
-        ref.onDispose(() => open.remove(period));
-        await hold?.future;
-        return pageOf?.call(period) ?? madeUpPage();
-      }),
-      memoryNotesProvider.overrideWith(
-        (ref, period) => AsyncData([
-          for (final written in notes)
-            if (period.contains(written.note.writtenAt)) written,
-        ]),
-      ),
-      yearAgoProvider.overrideWith((ref) => AsyncData(yearAgo)),
-      libraryServiceProvider.overrideWithValue(FakeLibraryService(isPermissionGranted: true)),
-      statsPlaySongsProvider.overrideWithValue(
-        (songIds, {required listName, startIndex = 0, source = ListSource.other}) =>
-            plays.add((songIds: songIds, listName: listName, startIndex: startIndex)),
-      ),
-    ],
+    overrides: overrides,
     child: themedApp(
       child,
       brightness: brightness,

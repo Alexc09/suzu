@@ -7,6 +7,7 @@ import '../../core/theme/oklch.dart';
 import '../../core/widgets/pressable.dart';
 import '../../data/song_note_providers.dart';
 import 'memories_format.dart';
+import 'memories_photos.dart' show largeTextScale, textScaleOf;
 
 /// `.mm-quote`: a note of the user on its page, with the song and the date it was written.
 class MemoryNote extends StatelessWidget {
@@ -50,7 +51,8 @@ class MemoryNote extends StatelessWidget {
                 written.song.title,
                 memoryShortDate(context, written.note.writtenAt, today: today),
               ),
-              maxLines: 1,
+              // One line would cut the date at large text.
+              maxLines: textScaleOf(context) >= largeTextScale ? 2 : 1,
               overflow: TextOverflow.ellipsis,
               style: AppMemoriesText.quoteSong.copyWith(color: colors.onSurfaceVariant),
             ),

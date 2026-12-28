@@ -135,8 +135,7 @@ class _ColumnPainter extends CustomPainter {
   static const double _captionDelayMs = 560;
   static const double _captionFadeMs = 240;
 
-  double get _elapsedMs =>
-      chart.entrance.value * StatsColumnChart.entranceDuration.inMilliseconds;
+  double get _elapsedMs => chart.entrance.value * StatsColumnChart.entranceDuration.inMilliseconds;
 
   static double _part(double elapsed, double duration) => (elapsed / duration).clamp(0.0, 1.0);
 

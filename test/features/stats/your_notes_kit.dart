@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/core/settings/ai_enabled.dart';
 import 'package:music_player/core/shuffle/list_source.dart';
@@ -36,8 +37,7 @@ class YourNotesKit {
 
   static const titles = ['Made-up Kites', 'Made-up Garden', 'Made-up Window'];
 
-  /// Opens the page. [written] is the note and its day for each of [titles]. [playing] is the song
-  /// that plays: an index of [titles], or an id below zero for another app's file.
+  /// Opens the page. [written], [playing]: [seed].
   Future<void> open({
     List<(String, DateTime)?> written = const [],
     int? playing,
@@ -47,6 +47,21 @@ class YourNotesKit {
     Brightness brightness = Brightness.light,
     double textScale = 1,
   }) async {
+    await seed(written: written, playing: playing);
+    await tester.pumpWidget(
+      ProviderScope(
+        retry: (_, _) => null,
+        overrides: overrides(madeUpNotes: madeUpNotes, overview: overview, hold: hold),
+        child: themedApp(const StatsPage(), brightness: brightness, textScale: textScale),
+      ),
+    );
+    await settle();
+  }
+
+  /// The songs and the notes, without the page. [written] is the note and its day for each of
+  /// [titles]. [playing] is the song that plays: an index of [titles], or an id below zero for
+  /// another app's file.
+  Future<void> seed({List<(String, DateTime)?> written = const [], int? playing}) async {
     addTearDown(_close);
     await tester.runAsync(() async {
       ids = await seedSongs(db, [
@@ -61,37 +76,34 @@ class YourNotesKit {
       clock.now = DateTime(2026, 12, 6, 12);
       if (playing != null) await play(playing);
     });
-    await tester.pumpWidget(
-      ProviderScope(
-        retry: (_, _) => null,
-        overrides: [
-          databaseProvider.overrideWithValue(db),
-          clockProvider.overrideWithValue(clock.asClock),
-          songNotesRepositoryProvider.overrideWithValue(notes),
-          if (madeUpNotes != null)
-            songNotesProvider.overrideWith((ref) => Stream.value(madeUpNotes)),
-          playerServiceProvider.overrideWithValue(player),
-          libraryServiceProvider.overrideWithValue(FakeLibraryService(isPermissionGranted: true)),
-          statsListeningProvider.overrideWith((ref) => Completer<StatsListening>().future),
-          statsLibraryProvider.overrideWith((ref) async => _library),
-          aiEnabledProvider.overrideWithValue(false),
-          memoriesOverviewProvider.overrideWith(
-            (ref) async => hold != null
-                ? await hold.future
-                : overview ?? madeUpOverview(age: MemoryAge.noPlays, periods: const []),
-          ),
-          memoryPageProvider.overrideWith((ref, period) async => madeUpPage()),
-          yearAgoProvider.overrideWithValue(const AsyncData(null)),
-          statsPlaySongsProvider.overrideWithValue(
-            (songIds, {required listName, startIndex = 0, source = ListSource.other}) =>
-                plays.add((songIds: songIds, listName: listName, startIndex: startIndex)),
-          ),
-        ],
-        child: themedApp(const StatsPage(), brightness: brightness, textScale: textScale),
-      ),
-    );
-    await settle();
   }
+
+  List<Override> overrides({
+    List<NoteOnSong>? madeUpNotes,
+    MemoriesOverview? overview,
+    Completer<MemoriesOverview>? hold,
+  }) => [
+    databaseProvider.overrideWithValue(db),
+    clockProvider.overrideWithValue(clock.asClock),
+    songNotesRepositoryProvider.overrideWithValue(notes),
+    if (madeUpNotes != null) songNotesProvider.overrideWith((ref) => Stream.value(madeUpNotes)),
+    playerServiceProvider.overrideWithValue(player),
+    libraryServiceProvider.overrideWithValue(FakeLibraryService(isPermissionGranted: true)),
+    statsListeningProvider.overrideWith((ref) => Completer<StatsListening>().future),
+    statsLibraryProvider.overrideWith((ref) async => _library),
+    aiEnabledProvider.overrideWithValue(false),
+    memoriesOverviewProvider.overrideWith(
+      (ref) async => hold != null
+          ? await hold.future
+          : overview ?? madeUpOverview(age: MemoryAge.noPlays, periods: const []),
+    ),
+    memoryPageProvider.overrideWith((ref, period) async => madeUpPage()),
+    yearAgoProvider.overrideWithValue(const AsyncData(null)),
+    statsPlaySongsProvider.overrideWithValue(
+      (songIds, {required listName, startIndex = 0, source = ListSource.other}) =>
+          plays.add((songIds: songIds, listName: listName, startIndex: startIndex)),
+    ),
+  ];
 
   static const _library = StatsLibrary(
     songCount: 3,
