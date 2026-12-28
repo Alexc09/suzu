@@ -308,6 +308,15 @@ abstract final class NowPlayingText {
   static final TextStyle chipLabel = _body(13, 18, FontWeight.w400);
 }
 
+/// The user's own note on a song, always in italics (design tonal-memories.css).
+abstract final class AppNoteText {
+  /// `.mm-info-t`: the card on Song info.
+  static final TextStyle card = _quote(16, 22.4);
+
+  static TextStyle _quote(double size, double lineHeight) =>
+      _display(size, lineHeight, FontWeight.w500).copyWith(fontStyle: FontStyle.italic);
+}
+
 /// The sheet "EQ & FX" (design tonal-fx.css).
 abstract final class AppEffectsText {
   static final TextStyle barTitle = _display(20, 24, FontWeight.w700);

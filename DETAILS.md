@@ -1230,6 +1230,10 @@ week from Monday. A page without plays is left out.
 - Each page is read when it is opened. A finished song loads only the current page again
   (`lib/data/repositories/memories_repository.dart`, `lib/features/stats/memories_view_model.dart`).
 
+**Notes on songs.** One note per song, at most 140 characters, on one line. Song info has it under the rating
+(`song_info_note.dart`); the sheet and its messages are in `lib/shared/notes/`. A change keeps the day the note was written.
+"Note changed" and "Note deleted" have Undo, "Note saved" has none. Enter saves. Back, Cancel and a tap outside drop the words.
+
 ## Backups and what is stored where
 
 Where in the code: `lib/data/backup/`, `lib/data/database/tables.dart`. The file format is in

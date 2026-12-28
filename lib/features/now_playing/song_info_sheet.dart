@@ -16,11 +16,13 @@ import '../../core/widgets/sheet_message.dart';
 import '../../data/analysis/analysis_running.dart' show failedAnalysisProvider;
 import '../../data/database/enums.dart';
 import '../../data/logic/long_mix.dart' show LongFileState;
+import '../../data/song_note_providers.dart' show songNoteProvider;
 import '../../platform/models.dart' show LevelledSong, LoudnessOrigin;
 import 'now_playing_host.dart';
 import 'now_playing_view_model.dart';
 import 'song_info_card.dart';
 import 'song_info_energy.dart';
+import 'song_info_note.dart';
 import 'song_info_parts.dart';
 import 'song_info_rating.dart';
 import 'song_info_seams.dart';
@@ -46,7 +48,7 @@ Future<void> showSongInfoSheet(BuildContext context, int songId) async {
   message.moveToPage(page);
 }
 
-/// Song info (spec §4.11): rating, the AI tags read-only with the honesty rules, and the file.
+/// Song info (spec §4.11): rating, the user's note, the AI tags read-only with the honesty rules, and the file.
 /// Each tag row's "Wrong?" (or "Change" once fixed) swaps the sheet's content for the host's fix
 /// view; its back arrow and the phone's Back return to Song info, where it was scrolled to.
 ///
@@ -136,7 +138,8 @@ class _SongInfoSheetState extends ConsumerState<SongInfoSheet> {
     final l10n = AppLocalizations.of(context);
     final colors = context.colors;
     final details = ref.watch(nowPlayingSongProvider(songId)).value;
-    if (details == null) {
+    final note = ref.watch(songNoteProvider(songId));
+    if (details == null || (note.isLoading && !note.hasValue)) {
       return BottomSheetFrame(
         title: l10n.nowPlayingSongInfo,
         child: const ListSkeleton(rowCount: 3),
@@ -159,6 +162,8 @@ class _SongInfoSheetState extends ConsumerState<SongInfoSheet> {
             // Design `.info`: 4 above each card, after the head's 12.
             const SizedBox(height: AppSpacing.xs),
             SongInfoRating(songId: songId),
+            const SizedBox(height: AppSpacing.md),
+            SongInfoNote(song: song, note: note.value),
             if (isAiOn) ...[
               const SizedBox(height: AppSpacing.md),
               if (tags == null)
