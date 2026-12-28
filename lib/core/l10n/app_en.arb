@@ -4500,7 +4500,7 @@
   "@backupResultsConfirmTitle": {"description": "In place of “Restore this backup?”, for a file that Suzu’s computer program made: it holds only song analysis and chords."},
   "backupResultsPromiseTitle": "Nothing else changes",
   "@backupResultsPromiseTitle": {"description": "Card in “Add results from your computer?”, over backupResultsPromiseBody."},
-  "backupResultsPromiseBody": "Suzu adds these to songs that don’t have them yet. Your playlists, favourites, ratings, tag fixes, settings and music files stay as they are.",
+  "backupResultsPromiseBody": "Suzu adds these to songs that don’t have them yet. Your playlists, favourites, ratings, notes, tag fixes, settings and music files stay as they are.",
   "@backupResultsPromiseBody": {"description": "Under backupResultsPromiseTitle. “These” are the song analysis and chords listed above."},
   "backupResultsAddAction": "Add",
   "@backupResultsAddAction": {"description": "Button of “Add results from your computer?”."},
@@ -4512,6 +4512,6 @@
   "@backupResultsAddedAnalysisSnack": {"description": "Message after Add, when no song got chords.", "placeholders": {"count": {"type": "int"}}},
   "backupResultsAddedChordsSnack": "Added chords to {count, plural, =1{1 song} other{{count} songs}}",
   "@backupResultsAddedChordsSnack": {"description": "Message after Add, when no song got song analysis.", "placeholders": {"count": {"type": "int"}}},
-  "backupResultsNothingToAddSnack": "Nothing to add. Your songs already have their song analysis and chords.",
-  "@backupResultsNothingToAddSnack": {"description": "Message after Add, when no song got anything."}
+  "backupResultsNothingToAddSnack": "Nothing to add. No song on this phone needs these results.",
+  "@backupResultsNothingToAddSnack": {"description": "Message after Add, when no song got anything: the songs have results already, or they are not on this phone."}
 }

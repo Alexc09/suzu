@@ -1379,7 +1379,7 @@ void main() {
         await pickResults(tester, analysed: 4, withChords: 3);
         await add(tester);
         expect(
-          find.text('Nothing to add. Your songs already have their song analysis and chords.'),
+          find.text('Nothing to add. No song on this phone needs these results.'),
           findsOneWidget,
         );
       });

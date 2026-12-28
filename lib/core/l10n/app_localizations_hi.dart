@@ -11760,7 +11760,7 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get backupResultsPromiseBody =>
-      'Suzu adds these to songs that don’t have them yet. Your playlists, favourites, ratings, tag fixes, settings and music files stay as they are.';
+      'Suzu adds these to songs that don’t have them yet. Your playlists, favourites, ratings, notes, tag fixes, settings and music files stay as they are.';
 
   @override
   String get backupResultsAddAction => 'Add';
@@ -11809,5 +11809,5 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get backupResultsNothingToAddSnack =>
-      'Nothing to add. Your songs already have their song analysis and chords.';
+      'Nothing to add. No song on this phone needs these results.';
 }

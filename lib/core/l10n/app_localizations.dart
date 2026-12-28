@@ -16095,7 +16095,7 @@ abstract class AppLocalizations {
   /// Under backupResultsPromiseTitle. “These” are the song analysis and chords listed above.
   ///
   /// In en, this message translates to:
-  /// **'Suzu adds these to songs that don’t have them yet. Your playlists, favourites, ratings, tag fixes, settings and music files stay as they are.'**
+  /// **'Suzu adds these to songs that don’t have them yet. Your playlists, favourites, ratings, notes, tag fixes, settings and music files stay as they are.'**
   String get backupResultsPromiseBody;
 
   /// Button of “Add results from your computer?”.
@@ -16128,10 +16128,10 @@ abstract class AppLocalizations {
   /// **'Added chords to {count, plural, =1{1 song} other{{count} songs}}'**
   String backupResultsAddedChordsSnack(int count);
 
-  /// Message after Add, when no song got anything.
+  /// Message after Add, when no song got anything: the songs have results already, or they are not on this phone.
   ///
   /// In en, this message translates to:
-  /// **'Nothing to add. Your songs already have their song analysis and chords.'**
+  /// **'Nothing to add. No song on this phone needs these results.'**
   String get backupResultsNothingToAddSnack;
 }
 
