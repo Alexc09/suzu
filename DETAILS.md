@@ -1234,6 +1234,10 @@ week from Monday. A page without plays is left out.
 (`song_info_note.dart`); the sheet and its messages are in `lib/shared/notes/`. A change keeps the day the note was written.
 "Note changed" and "Note deleted" have Undo, "Note saved" has none. Enter saves. Back, Cancel and a tap outside drop the words.
 
+**Your notes** (`lib/features/stats/your_notes.dart`), under the album, lists every note whose song is here, the last
+written first. A tap plays that song from the list "Your notes" (all songs with a note); the pencil, and a tap on a note in
+the album, open the sheet. Without notes there is "Add a note to the song playing", off while no song of the library plays.
+
 ## Backups and what is stored where
 
 Where in the code: `lib/data/backup/`, `lib/data/database/tables.dart`. The file format is in

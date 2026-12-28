@@ -151,12 +151,9 @@ class MadeUpMemories {
     double textScale = 1,
     bool disableAnimations = false,
     ValueChanged<NoteOnSong>? onNote,
-    Widget? notes,
   }) => app(
     SafeArea(
-      child: SingleChildScrollView(
-        child: MemoriesSection(onNote: onNote, notes: notes),
-      ),
+      child: SingleChildScrollView(child: MemoriesSection(onNote: onNote)),
     ),
     brightness: brightness,
     textScale: textScale,

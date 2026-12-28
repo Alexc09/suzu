@@ -16230,12 +16230,6 @@ abstract class AppLocalizations {
   /// **'+{count}'**
   String memoriesMoreCovers(int count);
 
-  /// Memories: the user’s own note on a song, in quotation marks.
-  ///
-  /// In en, this message translates to:
-  /// **'“{words}”'**
-  String memoriesNoteQuote(String words);
-
   /// Memories: under a note, its song and the day it was written.
   ///
   /// In en, this message translates to:
@@ -16391,6 +16385,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Delete note'**
   String get songNoteDeleteLabel;
+
+  /// Your stats, under the pages of memoriesTitle: heading of the list of all notes on songs. Also the name of the list that plays after a tap on one (Playing from).
+  ///
+  /// In en, this message translates to:
+  /// **'Your notes'**
+  String get yourNotesTitle;
+
+  /// Screen reader: a row of yourNotesTitle; a tap plays the song.
+  ///
+  /// In en, this message translates to:
+  /// **'Play {title}. Your note: {words}'**
+  String yourNotesPlay(String title, String words);
+
+  /// Screen reader: the pencil on a row of yourNotesTitle, opens songNoteChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Change the note on {title}'**
+  String yourNotesChange(String title);
+
+  /// Button under yourNotesTitle while there are no notes, with the title of the song that plays under it. Opens songNoteAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a note to the song playing'**
+  String get yourNotesAdd;
+
+  /// Under the button yourNotesAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'A few words about where you were or who you were with. Only you see it.'**
+  String get yourNotesHint;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

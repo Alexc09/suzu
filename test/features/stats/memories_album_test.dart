@@ -275,15 +275,11 @@ void main() {
     final memories = MadeUpMemories(overview: monthsOverview(1), notes: [note]);
     final told = <NoteOnSong>[];
     final label = find.bySemanticsLabel(RegExp('Rain on the window'));
-    await tester.pumpWidget(memories.section(onNote: told.add, notes: const Text('below')));
+    await tester.pumpWidget(memories.section(onNote: told.add));
     await tester.pumpAndSettle();
     expect(tester.getSemantics(label), isSemantics(isButton: true, hasTapAction: true));
     await tester.tap(find.byType(MemoryNote));
     expect(told, [note]);
-    expect(
-      tester.getTopLeft(find.text('below')).dy,
-      greaterThan(tester.getBottomLeft(find.byType(MemoriesAlbum)).dy - 1),
-    );
     await tester.pumpWidget(memories.section());
     await tester.pumpAndSettle();
     expect(tester.getSemantics(label), isSemantics(isButton: false, hasTapAction: false));

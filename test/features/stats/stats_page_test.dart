@@ -10,6 +10,7 @@ import 'package:music_player/core/widgets/tab_page_scaffold.dart';
 import 'package:music_player/data/logic/listening_table.dart';
 import 'package:music_player/data/providers.dart';
 import 'package:music_player/data/repositories/play_history_repository.dart';
+import 'package:music_player/data/song_note_providers.dart';
 import 'package:music_player/data/database/enums.dart';
 import 'package:music_player/data/logic/labels.dart';
 import 'package:music_player/features/stats/memories_view_model.dart';
@@ -118,6 +119,10 @@ void main() {
         (ref) async => madeUpOverview(age: MemoryAge.noPlays, periods: const []),
       ),
       yearAgoProvider.overrideWithValue(const AsyncData(null)),
+      // Your notes keeps loading (hidden) too.
+      songNotesProvider.overrideWith(
+        (ref) => Stream.fromFuture(Completer<List<NoteOnSong>>().future),
+      ),
       aiEnabledProvider.overrideWithValue(isAiOn),
       statsPlaySongsProvider.overrideWithValue(
         (songIds, {required listName, startIndex = 0, source = ListSource.other}) => plays?.add((

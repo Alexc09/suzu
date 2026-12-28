@@ -4546,8 +4546,6 @@
   "@memoriesFirstMonth": {"description": "Memories: in place of memoriesFirstHeard on the page of the first month with plays.", "placeholders": {"count": {"type": "int"}}},
   "memoriesMoreCovers": "+{count}",
   "@memoriesMoreCovers": {"description": "Memories: after three small covers, how many more songs there are.", "placeholders": {"count": {"type": "int"}}},
-  "memoriesNoteQuote": "“{words}”",
-  "@memoriesNoteQuote": {"description": "Memories: the user’s own note on a song, in quotation marks.", "placeholders": {"words": {"type": "String", "example": "On the train home."}}},
   "memoriesNoteSong": "{title} · {date}",
   "@memoriesNoteSong": {"description": "Memories: under a note, its song and the day it was written.", "placeholders": {"title": {"type": "String", "example": "Paper Kites"}, "date": {"type": "String", "example": "Nov 28"}}},
   "memoriesSongsGone": "The songs you played then are no longer on this phone.",
@@ -4599,5 +4597,15 @@
   "songNoteCardChange": "Change",
   "@songNoteCardChange": {"description": "Link under the note on Song info. A screen reader says songNoteChange."},
   "songNoteDeleteLabel": "Delete note",
-  "@songNoteDeleteLabel": {"description": "Screen reader: the link songNoteDelete on Song info."}
+  "@songNoteDeleteLabel": {"description": "Screen reader: the link songNoteDelete on Song info."},
+  "yourNotesTitle": "Your notes",
+  "@yourNotesTitle": {"description": "Your stats, under the pages of memoriesTitle: heading of the list of all notes on songs. Also the name of the list that plays after a tap on one (Playing from)."},
+  "yourNotesPlay": "Play {title}. Your note: {words}",
+  "@yourNotesPlay": {"description": "Screen reader: a row of yourNotesTitle; a tap plays the song.", "placeholders": {"title": {"type": "String", "example": "Paper Kites"}, "words": {"type": "String", "example": "By the sea, last night."}}},
+  "yourNotesChange": "Change the note on {title}",
+  "@yourNotesChange": {"description": "Screen reader: the pencil on a row of yourNotesTitle, opens songNoteChange.", "placeholders": {"title": {"type": "String", "example": "Paper Kites"}}},
+  "yourNotesAdd": "Add a note to the song playing",
+  "@yourNotesAdd": {"description": "Button under yourNotesTitle while there are no notes, with the title of the song that plays under it. Opens songNoteAdd."},
+  "yourNotesHint": "A few words about where you were or who you were with. Only you see it.",
+  "@yourNotesHint": {"description": "Under the button yourNotesAdd."}
 }

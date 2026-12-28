@@ -42,7 +42,7 @@ class MemoryNote extends StatelessWidget {
           spacing: 4,
           children: [
             Text(
-              l10n.memoriesNoteQuote(written.note.words),
+              l10n.songNoteQuoted(written.note.words),
               style: AppMemoriesText.quote.copyWith(color: colors.onSurface),
             ),
             Text(

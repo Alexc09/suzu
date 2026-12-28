@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
 
+import '../../core/l10n/app_localizations.dart';
 import '../../core/theme/app_dimensions.dart';
+import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/empty_state.dart';
+import '../../core/widgets/pill_button.dart';
 
 /// `.st-section`: 16 above, 10 below, text side padding.
 class StatsSectionHeading extends StatelessWidget {
@@ -20,6 +24,30 @@ class StatsSectionHeading extends StatelessWidget {
       ),
     ),
   );
+}
+
+/// The numbers could not be read, with "Try again".
+class StatsLoadError extends StatelessWidget {
+  const StatsLoadError({super.key, required this.onTryAgain});
+
+  final VoidCallback onTryAgain;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return EmptyState(
+      icon: AppIcons.errorIcon,
+      title: l10n.statsLoadError,
+      actions: [
+        PillButton(
+          label: l10n.homeTryAgain,
+          icon: AppIcons.refresh,
+          style: PillButtonStyle.tonal,
+          onPressed: onTryAgain,
+        ),
+      ],
+    );
+  }
 }
 
 /// `.st-card`: a rounded `surfaceContainer` card, 16 from the sides, 12 apart.

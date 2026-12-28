@@ -7,18 +7,18 @@ import '../../core/settings/ai_enabled.dart';
 import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
-import '../../core/widgets/empty_state.dart';
-import '../../core/widgets/pill_button.dart';
 import '../../core/widgets/tab_page_scaffold.dart';
+import '../../shared/notes/song_note_flow.dart';
 import 'memories_section.dart';
 import 'stats_card.dart';
 import 'stats_library.dart';
 import 'stats_library_cards.dart';
 import 'stats_listening_row.dart';
 import 'stats_view_model.dart';
+import 'your_notes.dart';
 
 /// Your stats (real numbers only): Listening, one chart per card (design "Cards", tonal-stats), then
-/// Memories, a page per month, then Your library (song total; vocals, styles, moods and languages
+/// Memories, a page per month, and Your notes, then Your library (song total; vocals, styles, moods and languages
 /// from the AI tags, hidden when AI is off).
 class StatsPage extends ConsumerWidget {
   const StatsPage({super.key});
@@ -43,23 +43,17 @@ class StatsPage extends ConsumerWidget {
           (final value?, _) => [ListeningCardsSliver(listening: value)],
           (null, true) => [
             SliverToBoxAdapter(
-              child: EmptyState(
-                icon: AppIcons.errorIcon,
-                title: l10n.statsLoadError,
-                actions: [
-                  PillButton(
-                    label: l10n.homeTryAgain,
-                    icon: AppIcons.refresh,
-                    style: PillButtonStyle.tonal,
-                    onPressed: () => ref.invalidate(statsListeningProvider),
-                  ),
-                ],
-              ),
+              child: StatsLoadError(onTryAgain: () => ref.invalidate(statsListeningProvider)),
             ),
           ],
           _ => const <Widget>[],
         },
-        const SliverToBoxAdapter(child: MemoriesSection()),
+        SliverToBoxAdapter(
+          child: MemoriesSection(
+            onNote: (written) => openSongNote(context, song: written.song, note: written.note),
+          ),
+        ),
+        const YourNotesSliver(),
         if (library != null) ...[
           SliverToBoxAdapter(child: StatsSectionHeading(l10n.statsYourLibrary)),
           SliverToBoxAdapter(child: LibraryTotalCard(songCount: library.songCount)),

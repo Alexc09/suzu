@@ -12443,11 +12443,6 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
-  String memoriesNoteQuote(String words) {
-    return '“$words”';
-  }
-
-  @override
   String memoriesNoteSong(String title, String date) {
     return '$title · $date';
   }
@@ -12544,4 +12539,24 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get songNoteDeleteLabel => 'Delete note';
+
+  @override
+  String get yourNotesTitle => 'Your notes';
+
+  @override
+  String yourNotesPlay(String title, String words) {
+    return 'Play $title. Your note: $words';
+  }
+
+  @override
+  String yourNotesChange(String title) {
+    return 'Change the note on $title';
+  }
+
+  @override
+  String get yourNotesAdd => 'Add a note to the song playing';
+
+  @override
+  String get yourNotesHint =>
+      'A few words about where you were or who you were with. Only you see it.';
 }

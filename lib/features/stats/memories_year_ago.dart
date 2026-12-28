@@ -129,7 +129,7 @@ class _SongAndNote extends StatelessWidget {
                 Icon(AppIcons.editNote, size: 17, color: colors.primary),
                 Expanded(
                   child: Text(
-                    l10n.memoriesNoteQuote(note.words),
+                    l10n.songNoteQuoted(note.words),
                     style: AppMemoriesText.yearAgoNote.copyWith(color: colors.onSurface),
                   ),
                 ),

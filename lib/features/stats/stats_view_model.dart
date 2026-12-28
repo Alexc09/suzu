@@ -19,6 +19,12 @@ class StatsSong {
     required this.playCount,
   });
 
+  StatsSong.of(Song song, {required this.playCount})
+    : id = song.id,
+      mediaStoreId = song.mediaStoreId,
+      title = song.title,
+      artist = song.artist;
+
   final int id;
   final int mediaStoreId;
   final String title;
@@ -36,13 +42,7 @@ Future<Map<int, Song>> playableSongs(LibraryRepository library, Iterable<int> so
 extension StatsSongs on Map<int, Song> {
   /// The song as Stats shows it, or null when it is not among these.
   StatsSong? shown(int? songId, int playCount) => switch (this[songId]) {
-    final song? => StatsSong(
-      id: song.id,
-      mediaStoreId: song.mediaStoreId,
-      title: song.title,
-      artist: song.artist,
-      playCount: playCount,
-    ),
+    final song? => StatsSong.of(song, playCount: playCount),
     null => null,
   };
 }

@@ -466,6 +466,10 @@ abstract final class AppMemoriesText {
   static final TextStyle yearAgoTitle = _display(15, 18, AppFontWeights.semiBoldPlus);
   static final TextStyle yearAgoSong = _display(15, 19.5, FontWeight.w600);
   static final TextStyle yearAgoNote = _italic(_display(14, 19.6, FontWeight.w500));
+  static final TextStyle notesHeading = _display(16, 20.8, AppFontWeights.semiBoldPlus);
+  static final TextStyle notesCount = _body(12, 12, FontWeight.w600);
+  static final TextStyle notesRow = _italic(_display(15, 20.25, FontWeight.w500));
+  static final TextStyle notesRowSong = _body(12, 16, FontWeight.w400);
   static final TextStyle emptyTitle = _display(17, 22.1, AppFontWeights.semiBoldPlus);
   static final TextStyle emptyText = _body(14, 20, FontWeight.w400);
 

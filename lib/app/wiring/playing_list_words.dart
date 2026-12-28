@@ -103,6 +103,7 @@ List<_Wording> _wordingsOf(PlaybackSession session, List<KnownProgression> progr
       (l10n, _) => l10n.navPlaylists,
       (l10n, _) => l10n.chordProgression,
       (l10n, _) => l10n.memoriesTitle,
+      (l10n, _) => l10n.yourNotesTitle,
       (l10n, _) => l10n.openedFileListName,
       (l10n, _) => l10n.mapKindPlayingFrom(l10n.mapListFailed),
       (l10n, _) => l10n.mapKindPlayingFrom(l10n.mapListNotYet),

@@ -6,8 +6,6 @@ import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/app_typography.dart';
-import '../../core/widgets/empty_state.dart';
-import '../../core/widgets/pill_button.dart';
 import '../../core/widgets/whole_words.dart';
 import '../../data/song_note_providers.dart';
 import 'memories_album.dart';
@@ -18,13 +16,10 @@ import 'stats_card.dart';
 /// Your stats › Memories: an album with a page for each month (weeks in the first month), and a
 /// year ago today above it.
 class MemoriesSection extends ConsumerStatefulWidget {
-  const MemoriesSection({super.key, this.onNote, this.notes});
+  const MemoriesSection({super.key, this.onNote});
 
   /// A tap on a note of a page. Null: notes are only text.
   final ValueChanged<NoteOnSong>? onNote;
-
-  /// Shown below the album, and below the card that is there before the first play.
-  final Widget? notes;
 
   @override
   ConsumerState<MemoriesSection> createState() => _MemoriesSectionState();
@@ -48,52 +43,22 @@ class _MemoriesSectionState extends ConsumerState<MemoriesSection> {
 
   @override
   Widget build(BuildContext context) {
-    final loading = ref.watch(memoriesOverviewProvider);
-    final overview = loading.value;
-    final yearAgo = ref.watch(yearAgoProvider);
-    if (overview == null && !loading.hasError) return const SizedBox.shrink();
-    // It lies above the album: shown later, it would push the album down.
-    if (overview != null && !yearAgo.hasValue && !yearAgo.hasError) return const SizedBox.shrink();
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          StatsSectionHeading(AppLocalizations.of(context).memoriesTitle),
-          if (overview == null)
-            _LoadError(onTryAgain: () => ref.invalidate(memoriesOverviewProvider))
-          else if (overview.periods.isEmpty)
-            const _EmptyCard()
-          else ...[
-            if (yearAgo.value case final yearAgo?) YearAgoCard(yearAgo: yearAgo),
-            MemoriesAlbum(overview: overview, onNote: widget.onNote),
-            if (overview.age == MemoryAge.underAMonth) const _WeeksNote(),
-          ],
-          ?widget.notes,
+    if (!ref.watch(memoriesReadyProvider)) return const SizedBox.shrink();
+    final overview = ref.watch(memoriesOverviewProvider).value;
+    final yearAgo = ref.watch(yearAgoProvider).value;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        StatsSectionHeading(AppLocalizations.of(context).memoriesTitle),
+        if (overview == null)
+          StatsLoadError(onTryAgain: () => ref.invalidate(memoriesOverviewProvider))
+        else if (overview.periods.isEmpty)
+          const _EmptyCard()
+        else ...[
+          if (yearAgo != null) YearAgoCard(yearAgo: yearAgo),
+          MemoriesAlbum(overview: overview, onNote: widget.onNote),
+          if (overview.age == MemoryAge.underAMonth) const _WeeksNote(),
         ],
-      ),
-    );
-  }
-}
-
-class _LoadError extends StatelessWidget {
-  const _LoadError({required this.onTryAgain});
-
-  final VoidCallback onTryAgain;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    return EmptyState(
-      icon: AppIcons.errorIcon,
-      title: l10n.statsLoadError,
-      actions: [
-        PillButton(
-          label: l10n.homeTryAgain,
-          icon: AppIcons.refresh,
-          style: PillButtonStyle.tonal,
-          onPressed: onTryAgain,
-        ),
       ],
     );
   }

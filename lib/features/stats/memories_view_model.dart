@@ -93,6 +93,14 @@ final memoryPageProvider = FutureProvider.autoDispose.family<MemoryPage, MemoryP
   );
 });
 
+/// Whether Memories shows. A year ago lies above the album: shown later, it would push it down.
+final memoriesReadyProvider = Provider.autoDispose<bool>((ref) {
+  final overview = ref.watch(memoriesOverviewProvider);
+  if (!overview.hasValue) return overview.hasError;
+  final yearAgo = ref.watch(yearAgoProvider);
+  return yearAgo.hasValue || yearAgo.hasError;
+});
+
 /// The notes written in a period, the last written first, live. Apart from the page, so a changed
 /// note loads no plays again.
 final memoryNotesProvider = Provider.autoDispose.family<AsyncValue<List<NoteOnSong>>, MemoryPeriod>(
