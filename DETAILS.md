@@ -1251,7 +1251,7 @@ Where in the code: `lib/data/backup/`, `lib/data/database/tables.dart`. The file
 ### The backup file
 
 A backup is a zip named `backup-YYYY-MM-DD-HHMM.zip` in a folder the user picks, made daily or weekly in the background
-(a periodic WorkManager task, `K/backup/`) or on request. It holds `backup.json` (playlists, favourites, ratings, plays, fixes, smart
+(a periodic WorkManager task, `K/backup/`) or on request. It holds `backup.json` (playlists, favourites, ratings, notes, plays, fixes, smart
 playlists, settings and sound settings), and when songs are analysed also `analysis.json` and `embeddings.bin` (the AI
 results), and `chords.json`. The music files are not in it. A song is named by its path and file details, never by a
 database id, because ids differ per phone.
@@ -1265,8 +1265,11 @@ database id, because ids differ per phone.
 - A backup names the embedding model that made the AI results (`discogs-effnet-bsdynamic-1`), because results of two
   models cannot be compared. The README says that with the saved results a new phone does not have to listen to
   everything again.
+- **Results from the computer.** A file with only AI results and chords, and none of the user's keys, comes from Suzu's
+  computer program. It gets its own question, "Add results from your computer?", only fills in songs that have none, and
+  ends with a message that counts the songs that got something (`BackupService.addResults`).
 - **No file when nothing is new.** A backup holds something of the user's only when it has playlists, smart playlists,
-  favourites, ratings, plays, label fixes, tag family fixes, pinned labels, chord picks, AI results, saved chords or
+  favourites, ratings, notes, plays, label fixes, tag family fixes, pinned labels, chord picks, AI results, saved chords or
   Your sounds (`holdsUserData` in `backup_content.dart`). Settings alone don't count, because a new app has them too.
   `backUpNow` (`backup_service.dart`) writes no file when the app holds nothing of the user's, or when the last backup
   it saved holds the same and is still in the folder. Both count as a backup for the schedule

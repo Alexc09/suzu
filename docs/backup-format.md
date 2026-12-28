@@ -21,7 +21,7 @@ Code: `lib/data/backup/` (format: `backup_codec.dart`; zip: written in
   backup: the copy saved just before a restore deletes nothing. A backup that could not be written
   to its end is deleted.
 - No file is written when it would hold nothing of the user's: no playlists, smart playlists,
-  favourites, ratings, plays, tag fixes, pinned labels, chord picks, own sounds, AI results or
+  favourites, ratings, notes, plays, tag fixes, pinned labels, chord picks, own sounds, AI results or
   chords (settings and sound settings alone don't count). Nor when it would hold the same as the
   last backup the app saved (same files in the zip, `createdAt`, `appVersion` and the outputs'
   `lastConnectedMs` aside) and that
@@ -44,6 +44,7 @@ Code: `lib/data/backup/` (format: `backup_codec.dart`; zip: written in
   "playlists": [{"name": "Road trip", "createdAt": "…", "updatedAt": "…", "songs": [0, 0]}],
   "favourites": [{"song": 0, "addedAt": "…"}],
   "ratings": [{"song": 0, "stars": 4, "ratedAt": "…"}],
+  "notes": [{"song": 0, "words": "By the sea.", "writtenAt": "…"}],
   "playEvents": [{"song": 0, "startedAt": "…", "playedMs": 180000, "outcome": "completed",
                   "playKey": "…"}],
   "labelFixes": [{"song": 0, "field": "style", "action": "remove", "value": "Pop---K-pop",
@@ -113,6 +114,9 @@ Code: `lib/data/backup/` (format: `backup_codec.dart`; zip: written in
   is a fact about the file: a restore adds it only to a song that has no shift yet and whose length is
   within 2 s of the backup's, never replaces the phone's own, and Undo restore leaves it. A damaged one
   is skipped.
+- `notes` (optional, added 2026-12-28): the user's notes on songs, at most one per song. A new backup
+  always has the list, empty when there are none, and a restore replaces the phone's notes with it;
+  without the key the phone keeps its own. A note without words is skipped.
 - `ownProgressions` (optional, added 2026-12-23): the chord progressions the user made, each with `id`
   (begins with `own-`; `progression` rules hold it), `name`, `createdAt` and 3 to 8 `steps`: `1` to `7` on
   the major scale, after `b` or `#` when flat or sharp, then nothing for major, `m` for minor or `*` for
@@ -254,7 +258,7 @@ The list lives in `lib/features/settings/backup/per_phone_settings.dart`.
   how things are now: kept in memory for "Undo restore", and also saved in the backup folder when
   one is picked.
 - Sound settings are replaced first (see `soundSettings`). Then playlists, smart playlists, favourites,
-  ratings, tag fixes, pinned labels, chord picks and settings are replaced in one database transaction. Plays are added to the history: a play whose `playKey` is already saved
+  ratings, notes, tag fixes, pinned labels, chord picks and settings are replaced in one database transaction. Plays are added to the history: a play whose `playKey` is already saved
   (or, without a key, a play of the same song at the same start time) is not added again.
 - Songs are found on this phone by full path; else by `relativePath` + `fileName`; else by title
   and artist with a length within `backup.restoreDurationToleranceSeconds` (tuning.json, 2 s).
@@ -267,6 +271,17 @@ The list lives in `lib/features/settings/backup/per_phone_settings.dart`.
   this app"; a cut-short zip, bad JSON or a broken entry is "damaged". In both cases nothing is
   changed. A `backup.json` over `backup.maxBackupMegabytes` (64) is refused as damaged, and so is a
   backup that holds a symbolic link, which the app never writes.
+
+## Results from the computer
+Suzu's computer program makes a file with only song analysis and chords:
+`suzu-results-YYYY-MM-DD-HHMM.zip`. It has this same format, but its `backup.json` has none of the
+user's keys (`playlists` to `soundSettings`), not even as empty lists.
+- The app knows it by that, not by its name (`BackupDocument.holdsOnlyResults`), and asks "Add results
+  from your computer?".
+- Add gives results only to songs on the phone that have none, and chords only to songs without usable
+  chords of that model. Nothing is replaced, so no copy is saved first and there is no Undo; the copy
+  and the Undo of an earlier restore stay as they are (`BackupService.addResults`).
+- The message at the end counts the songs that got something. When a part can't be saved, nothing is.
 
 ## Tag backups
 Before the tag editor changes any song file, it saves the old tags of every song about to
