@@ -16547,6 +16547,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'TUNE'**
   String get deskRadioTune;
+
+  /// On a key of the record player in the scene Record player: it starts and stops the record. Shown in capitals. Short.
+  ///
+  /// In en, this message translates to:
+  /// **'Start · Stop'**
+  String get deskStartStop;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

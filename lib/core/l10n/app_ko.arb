@@ -2738,5 +2738,6 @@
   "deskPlaying": "재생 중",
   "deskPaused": "일시정지",
   "deskRadioOffOn": "끔 · 켬",
-  "deskRadioTune": "선국"
+  "deskRadioTune": "선국",
+  "deskStartStop": "시작 · 정지"
 }

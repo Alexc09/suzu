@@ -2738,5 +2738,6 @@
   "deskPlaying": "चल रहा है",
   "deskPaused": "रुका हुआ",
   "deskRadioOffOn": "बंद · चालू",
-  "deskRadioTune": "ट्यून"
+  "deskRadioTune": "ट्यून",
+  "deskStartStop": "शुरू · बंद"
 }

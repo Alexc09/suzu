@@ -2738,5 +2738,6 @@
   "deskPlaying": "播放中",
   "deskPaused": "已暂停",
   "deskRadioOffOn": "关 · 开",
-  "deskRadioTune": "调谐"
+  "deskRadioTune": "调谐",
+  "deskStartStop": "启动 · 停止"
 }

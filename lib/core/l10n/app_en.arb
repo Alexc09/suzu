@@ -4707,5 +4707,9 @@
   "deskRadioTune": "TUNE",
   "@deskRadioTune": {
     "description": "Under the right knob of the scene Old radio, as printed on an old radio: turning it moves through the song. Very short."
+  },
+  "deskStartStop": "Start · Stop",
+  "@deskStartStop": {
+    "description": "On a key of the record player in the scene Record player: it starts and stops the record. Shown in capitals. Short."
   }
 }

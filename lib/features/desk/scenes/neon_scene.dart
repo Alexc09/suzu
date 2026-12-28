@@ -49,6 +49,7 @@ Widget _build(BuildContext context, DeskSceneData data) {
         top: isUpright ? 104 : 90,
         child: DeskKey(
           label: data.isPlaying ? l10n.pause : l10n.play,
+          cornerRadius: _Cover._radius,
           onPressed: data.actions.playPause,
           builder: (context, isPressed) =>
               _Cover(data: data, size: isUpright ? 232 : 200, isPressed: isPressed),
@@ -231,6 +232,7 @@ class _RingKey extends StatelessWidget {
   Widget build(BuildContext context) => DeskKey(
     label: label,
     onPressed: onPressed,
+    cornerRadius: _size / 2,
     builder: (context, isPressed) => DeskPressScale(
       isPressed: isPressed,
       pressedScale: _pressedScale,

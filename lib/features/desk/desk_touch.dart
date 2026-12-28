@@ -3,33 +3,58 @@ import 'dart:async';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
-import 'package:flutter/services.dart' show HapticFeedback;
+import 'package:flutter/services.dart';
 
 import '../../core/format/duration_format.dart';
 import '../../core/glass/slider_as_one_part.dart';
 import '../../core/l10n/app_localizations.dart';
 import '../../core/widgets/min_touch_target.dart';
+import 'desk_focus.dart';
 import 'desk_scene.dart';
 import 'desk_track.dart';
 
 /// A part of a scene that is pressed, such as a key of the cassette deck. As large as its picture,
 /// but it takes touches on at least 48 x 48 of the canvas.
 ///
-/// A swipe that starts here still changes the scene.
+/// A swipe that starts here still changes the scene. With a keyboard, Enter and Space press it.
 class DeskKey extends StatefulWidget {
-  const DeskKey({super.key, required this.label, required this.onPressed, required this.builder});
+  const DeskKey({
+    super.key,
+    required this.label,
+    this.isOn,
+    required this.onPressed,
+    this.onHoldStart,
+    this.onHoldEnd,
+    this.cornerRadius = 10,
+    required this.builder,
+  });
 
-  /// For the screen reader. Null when a button of the page does the same: the part is silent then,
-  /// or it would be read twice.
+  /// For the screen reader. Null when another button does the same: the part is silent then and the
+  /// keyboard passes it by, or it would be there twice.
   final String? label;
 
+  /// For the screen reader, for a key that can stay down; null for all others.
+  final bool? isOn;
+
   final VoidCallback onPressed;
+
+  /// Held for [holdDelay]. From then on the finger belongs to this key: letting go does not press it
+  /// and a swipe does not change the scene.
+  final VoidCallback? onHoldStart;
+
+  /// Let go, or the finger went away from the key; cancelled when the phone took the finger.
+  final void Function({required bool isCancelled})? onHoldEnd;
+
+  /// Of the picture, for the ring that the keyboard's focus draws around it.
+  final double cornerRadius;
 
   /// The picture, up or pressed.
   final Widget Function(BuildContext context, bool isPressed) builder;
 
   /// So long a quick tap is seen.
   static const shortestPress = Duration(milliseconds: 90);
+
+  static const holdDelay = Duration(milliseconds: 400);
 
   @override
   State<DeskKey> createState() => _DeskKeyState();
@@ -42,16 +67,45 @@ class _DeskKeyState extends State<DeskKey> {
   /// The finger that presses, and where it came down on the screen; null once it left.
   (int, Offset)? _finger;
 
+  /// [DeskKey.onHoldStart] was told, and the end not yet.
+  bool _isHeld = false;
+
   void _pressDown(PointerDownEvent finger) {
     if (_finger != null) return;
     _finger = (finger.pointer, finger.position);
+    _showPress();
+  }
+
+  void _showPress() {
     _shortestPress?.cancel();
     _shortestPress = Timer(DeskKey.shortestPress, _showUpWhenLeft);
     setState(() => _isPressed = true);
   }
 
-  /// From here on it is no tap any more.
+  void _startHold() {
+    if (_finger == null) return;
+    _isHeld = true;
+    HapticFeedback.selectionClick();
+    widget.onHoldStart?.call();
+  }
+
+  void _endHold({required bool isCancelled}) {
+    if (!_isHeld) return;
+    _isHeld = false;
+    widget.onHoldEnd?.call(isCancelled: isCancelled);
+  }
+
+  bool _isBeside(Offset place) {
+    final key = context.findRenderObject()! as RenderBox;
+    return !(Offset.zero & key.size).inflate(kTouchSlop).contains(key.globalToLocal(place));
+  }
+
+  /// From here on it is no tap any more. A held finger may tremble, as long as it stays on the key.
   void _followFinger(PointerMoveEvent finger) {
+    if (_isHeld) {
+      if (_finger?.$1 == finger.pointer && _isBeside(finger.position)) _release(finger);
+      return;
+    }
     if (_finger case (
       final pointer,
       final start,
@@ -63,6 +117,7 @@ class _DeskKeyState extends State<DeskKey> {
   void _release(PointerEvent finger) {
     if (_finger?.$1 != finger.pointer) return;
     _finger = null;
+    _endHold(isCancelled: finger is PointerCancelEvent);
     _showUpWhenLeft();
   }
 
@@ -74,6 +129,22 @@ class _DeskKeyState extends State<DeskKey> {
   void _run() {
     HapticFeedback.selectionClick();
     widget.onPressed();
+  }
+
+  static final _pressKeys = {
+    LogicalKeyboardKey.enter,
+    LogicalKeyboardKey.numpadEnter,
+    LogicalKeyboardKey.space,
+    LogicalKeyboardKey.select,
+  };
+
+  KeyEventResult _onKey(KeyEvent event) {
+    if (!_pressKeys.contains(event.logicalKey)) return KeyEventResult.ignored;
+    if (event is KeyDownEvent) {
+      _showPress();
+      _run();
+    }
+    return KeyEventResult.handled;
   }
 
   @override
@@ -90,27 +161,45 @@ class _DeskKeyState extends State<DeskKey> {
     return ExcludeSemantics(
       excluding: label == null,
       child: MinTouchTarget(
-        child: Semantics(
-          button: true,
-          label: label,
-          onTap: _run,
-          excludeSemantics: true,
-          child: Listener(
-            onPointerDown: _pressDown,
-            onPointerMove: _followFinger,
-            onPointerUp: _release,
-            onPointerCancel: _release,
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              excludeFromSemantics: true,
-              onTap: _run,
-              child: widget.builder(context, _isPressed),
+        child: DeskFocus(
+          isReachable: label != null,
+          cornerRadius: widget.cornerRadius,
+          onKey: _onKey,
+          child: Semantics(
+            button: true,
+            toggled: widget.isOn,
+            label: label,
+            onTap: _run,
+            excludeSemantics: true,
+            child: Listener(
+              onPointerDown: _pressDown,
+              onPointerMove: _followFinger,
+              onPointerUp: _release,
+              onPointerCancel: _release,
+              child: RawGestureDetector(
+                behavior: HitTestBehavior.opaque,
+                excludeFromSemantics: true,
+                gestures: _gestures,
+                child: widget.builder(context, _isPressed),
+              ),
             ),
           ),
         ),
       ),
     );
   }
+
+  Map<Type, GestureRecognizerFactory> get _gestures => {
+    TapGestureRecognizer: GestureRecognizerFactoryWithHandlers<TapGestureRecognizer>(
+      TapGestureRecognizer.new,
+      (tap) => tap.onTap = _run,
+    ),
+    if (widget.onHoldStart != null)
+      LongPressGestureRecognizer: GestureRecognizerFactoryWithHandlers<LongPressGestureRecognizer>(
+        () => LongPressGestureRecognizer(duration: DeskKey.holdDelay),
+        (hold) => hold.onLongPress = _startHold,
+      ),
+  };
 }
 
 /// A part of a scene by which one moves through the song, such as a line or a record player's arm.
@@ -124,6 +213,9 @@ class DeskDragArea extends StatefulWidget {
     this.track = const DeskLineTrack(),
     this.isGrabbed = false,
     required this.isSpoken,
+    this.onTap,
+    this.onTouched,
+    this.cornerRadius = 10,
     required this.child,
   });
 
@@ -131,13 +223,22 @@ class DeskDragArea extends StatefulWidget {
   final DeskTrack track;
 
   /// False: the song goes to where the finger is, also for a tap, as on a line. True: the part moves
-  /// as far as the finger does, from where it is, and a tap does nothing, as with an arm. The area
-  /// may then lie inside what turns or moves with the song.
+  /// as far as the finger does, from where it is, and a tap only does [onTap], as with an arm. The
+  /// area may then lie inside what turns or moves with the song.
   final bool isGrabbed;
 
-  /// The screen reader gets a slider "Position in song". Only one part of a scene may have it, and
-  /// the time in words is then left out for it.
+  /// The screen reader and the keyboard get a slider "Position in song". Only one part of a scene may
+  /// have it, and the time in words is then left out for the reader.
   final bool isSpoken;
+
+  /// For a part that is grabbed; nothing when null.
+  final VoidCallback? onTap;
+
+  /// A finger came down, or left again: for a part that looks pressed then.
+  final ValueChanged<bool>? onTouched;
+
+  /// Of [child], for the ring that the keyboard's focus draws around it.
+  final double cornerRadius;
 
   final Widget child;
 
@@ -179,13 +280,22 @@ class _DeskDragAreaState extends State<DeskDragArea> {
   /// The phone took the finger away, such as for its own gesture. The drag would end as if the finger
   /// had been lifted here.
   void _cancel(PointerCancelEvent finger) {
+    _tellTouched(false);
     if (!_isDragging) return;
     _isDragging = false;
     widget.data.actions.cancelDrag();
   }
 
+  void _tellTouched(bool isTouched) {
+    if (mounted) widget.onTouched?.call(isTouched);
+  }
+
   void _tap(TapUpDetails tap) {
-    if (!widget.isGrabbed) widget.data.actions.jumpTo(_shareAt(tap.localPosition).clamp(0.0, 1.0));
+    if (widget.isGrabbed) {
+      widget.onTap?.call();
+    } else {
+      widget.data.actions.jumpTo(_shareAt(tap.localPosition).clamp(0.0, 1.0));
+    }
   }
 
   @override
@@ -198,6 +308,8 @@ class _DeskDragAreaState extends State<DeskDragArea> {
   @override
   Widget build(BuildContext context) {
     final touch = Listener(
+      onPointerDown: (_) => _tellTouched(true),
+      onPointerUp: (_) => _tellTouched(false),
       onPointerCancel: _cancel,
       child: RawGestureDetector(
         behavior: HitTestBehavior.opaque,
@@ -223,16 +335,67 @@ class _DeskDragAreaState extends State<DeskDragArea> {
     return ExcludeSemantics(
       excluding: !widget.isSpoken,
       child: MinTouchTarget(
-        child: _SpokenPlace(
+        child: DeskSpokenPlace(
           data: widget.data,
-          l10n: AppLocalizations.of(context),
-          step: sliderStepShare(Theme.of(context).platform),
-          textDirection: Directionality.of(context),
+          isReachable: widget.isSpoken,
+          cornerRadius: widget.cornerRadius,
           child: touch,
         ),
       ),
     );
   }
+}
+
+/// The slider "Position in song" for the screen reader and the keyboard, without a touch. For a
+/// scene in which no part is dragged; a [DeskDragArea] has it already.
+class DeskSpokenPlace extends StatelessWidget {
+  const DeskSpokenPlace({
+    super.key,
+    required this.data,
+    this.isReachable = true,
+    this.cornerRadius = 10,
+    required this.child,
+  });
+
+  static const _keyStep = Duration(seconds: 5);
+
+  final DeskSceneData data;
+
+  /// By the keyboard.
+  final bool isReachable;
+
+  final double cornerRadius;
+  final Widget child;
+
+  KeyEventResult _onKey(KeyEvent event) {
+    final direction = switch (event.logicalKey) {
+      LogicalKeyboardKey.arrowRight || LogicalKeyboardKey.arrowUp => 1,
+      LogicalKeyboardKey.arrowLeft || LogicalKeyboardKey.arrowDown => -1,
+      _ => 0,
+    };
+    if (direction == 0) return KeyEventResult.ignored;
+    final now = data.progress.value;
+    if (event is! KeyUpEvent && now.length > Duration.zero) {
+      final place = now.position + _keyStep * direction;
+      final share = place.inMilliseconds / now.length.inMilliseconds;
+      data.actions.jumpTo(share.clamp(0.0, 1.0));
+    }
+    return KeyEventResult.handled;
+  }
+
+  @override
+  Widget build(BuildContext context) => DeskFocus(
+    isReachable: isReachable,
+    cornerRadius: cornerRadius,
+    onKey: _onKey,
+    child: _SpokenPlace(
+      data: data,
+      l10n: AppLocalizations.of(context),
+      step: sliderStepShare(Theme.of(context).platform),
+      textDirection: Directionality.of(context),
+      child: child,
+    ),
+  );
 }
 
 /// The slider for the screen reader. It follows the song without a rebuild, which would lay out the

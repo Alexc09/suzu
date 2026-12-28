@@ -2738,5 +2738,6 @@
   "deskPlaying": "再生中",
   "deskPaused": "一時停止",
   "deskRadioOffOn": "切 · 入",
-  "deskRadioTune": "選局"
+  "deskRadioTune": "選局",
+  "deskStartStop": "スタート・ストップ"
 }

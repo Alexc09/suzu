@@ -11475,4 +11475,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get deskRadioTune => 'TUNING';
+
+  @override
+  String get deskStartStop => 'Mulai · Berhenti';
 }

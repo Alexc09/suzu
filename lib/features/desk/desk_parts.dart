@@ -490,6 +490,7 @@ class DeskGlide extends StatefulWidget {
     required this.valueOf,
     this.duration = const Duration(seconds: 1),
     this.curve = Curves.linear,
+    this.glidesWhenLetGo = false,
     required this.builder,
   });
 
@@ -500,6 +501,9 @@ class DeskGlide extends StatefulWidget {
 
   final Duration duration;
   final Curve curve;
+
+  /// For a part that has another place while it is held, such as an arm that lies beside the record.
+  final bool glidesWhenLetGo;
 
   /// Called once per change of the scene, not per step: listen to [value] as low as possible.
   final Widget Function(BuildContext context, ValueListenable<double> value) builder;
@@ -555,13 +559,14 @@ class _DeskGlideState extends State<DeskGlide> with SingleTickerProviderStateMix
     final now = widget.data.progress.value;
     final step = now.position - _lastProgress.position;
     final hasJumped = step.isNegative || step > _longestStep || now.length != _lastProgress.length;
-    final isWithFinger = now.isHeld || _lastProgress.isHeld;
+    final isLetGo = _lastProgress.isHeld && !now.isHeld;
+    final glidesBack = isLetGo && widget.glidesWhenLetGo;
     _lastProgress = now;
-    if (isWithFinger) {
+    if (now.isHeld || (isLetGo && !glidesBack)) {
       _glide.stop();
       _value.value = _glideTo = _wanted;
     } else {
-      _moveTo(_wanted, glides: hasJumped);
+      _moveTo(_wanted, glides: hasJumped || glidesBack);
     }
   }
 

@@ -2738,5 +2738,6 @@
   "deskPlaying": "Diputar",
   "deskPaused": "Dijeda",
   "deskRadioOffOn": "MATI · NYALA",
-  "deskRadioTune": "TUNING"
+  "deskRadioTune": "TUNING",
+  "deskStartStop": "Mulai · Berhenti"
 }

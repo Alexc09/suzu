@@ -95,6 +95,7 @@ class ComputerKey extends StatelessWidget {
   Widget build(BuildContext context) => DeskKey(
     label: label,
     onPressed: onPressed,
+    cornerRadius: 0,
     builder: (context, isPressed) => ComputerBevel(
       isRaised: !isPressed,
       color: isPressed ? _keyFaceDown : face ?? _keyFace,

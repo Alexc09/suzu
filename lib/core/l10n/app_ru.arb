@@ -2738,5 +2738,6 @@
   "deskPlaying": "Играет",
   "deskPaused": "Пауза",
   "deskRadioOffOn": "ВЫКЛ · ВКЛ",
-  "deskRadioTune": "НАСТРОЙКА"
+  "deskRadioTune": "НАСТРОЙКА",
+  "deskStartStop": "Пуск · Стоп"
 }

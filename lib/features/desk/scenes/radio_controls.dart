@@ -112,6 +112,7 @@ class _PowerKnob extends StatelessWidget {
     return DeskKey(
       label: data.isPlaying ? l10n.pause : l10n.play,
       onPressed: data.actions.playPause,
+      cornerRadius: _knobSize / 2,
       builder: (context, isPressed) => _Knob(
         isDown: isPressed,
         child: DeskGlide(

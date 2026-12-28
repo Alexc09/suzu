@@ -12180,4 +12180,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get deskRadioTune => 'STATIONS';
+
+  @override
+  String get deskStartStop => 'Marche · Arrêt';
 }

@@ -12659,4 +12659,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get deskRadioTune => 'НАСТРОЙКА';
+
+  @override
+  String get deskStartStop => 'Пуск · Стоп';
 }

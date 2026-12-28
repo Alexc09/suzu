@@ -12172,4 +12172,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get deskRadioTune => 'SINTONIA';
+
+  @override
+  String get deskStartStop => 'Iniciar · Parar';
 }

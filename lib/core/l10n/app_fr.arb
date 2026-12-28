@@ -2738,5 +2738,6 @@
   "deskPlaying": "Lecture",
   "deskPaused": "En pause",
   "deskRadioOffOn": "ARRÊT · MARCHE",
-  "deskRadioTune": "STATIONS"
+  "deskRadioTune": "STATIONS",
+  "deskStartStop": "Marche · Arrêt"
 }

@@ -2738,5 +2738,6 @@
   "deskPlaying": "Tocando",
   "deskPaused": "Pausada",
   "deskRadioOffOn": "DESL. · LIG.",
-  "deskRadioTune": "SINTONIA"
+  "deskRadioTune": "SINTONIA",
+  "deskStartStop": "Iniciar · Parar"
 }

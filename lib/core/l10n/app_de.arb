@@ -2738,5 +2738,6 @@
   "deskPlaying": "Läuft",
   "deskPaused": "Pause",
   "deskRadioOffOn": "AUS · AN",
-  "deskRadioTune": "SENDER"
+  "deskRadioTune": "SENDER",
+  "deskStartStop": "Start · Stopp"
 }

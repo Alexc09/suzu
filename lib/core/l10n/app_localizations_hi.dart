@@ -12116,4 +12116,7 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get deskRadioTune => 'ट्यून';
+
+  @override
+  String get deskStartStop => 'शुरू · बंद';
 }

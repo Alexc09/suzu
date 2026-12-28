@@ -225,6 +225,7 @@ class _RoundKey extends StatelessWidget {
   Widget build(BuildContext context) => DeskKey(
     label: label,
     onPressed: onPressed,
+    cornerRadius: size / 2,
     builder: (context, isPressed) => DeskPressScale(
       isPressed: isPressed,
       pressedScale: _pressedScale,

@@ -11072,4 +11072,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get deskRadioTune => '调谐';
+
+  @override
+  String get deskStartStop => '启动 · 停止';
 }
