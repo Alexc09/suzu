@@ -114,6 +114,9 @@ class BackupFolderFiles(
         }
     }
 
+    /** The content address of the file, or null when the folder has none of that name. */
+    fun addressOf(treeUri: Uri, fileName: String): Uri? = listedOrUnavailable(treeUri).firstOrNull { it.name == fileName }?.uri
+
     fun delete(treeUri: Uri, fileName: String) {
         val file = listedOrUnavailable(treeUri).firstOrNull { it.name == fileName } ?: return
         try {
