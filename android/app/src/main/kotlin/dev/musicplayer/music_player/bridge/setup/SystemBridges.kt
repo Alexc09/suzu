@@ -2,6 +2,7 @@ package dev.musicplayer.music_player.bridge.setup
 
 import android.app.Activity
 import android.content.Context
+import android.os.Process
 import androidx.work.WorkManager
 import dev.musicplayer.music_player.backup.AutomaticBackupScheduler
 import dev.musicplayer.music_player.backup.BackgroundBackupGate
@@ -31,6 +32,7 @@ import dev.musicplayer.music_player.bridge.SystemBridge
 import dev.musicplayer.music_player.bridge.SystemHostApi
 import dev.musicplayer.music_player.bridge.TimeToActBridge
 import dev.musicplayer.music_player.bridge.TimeToActHostApi
+import dev.musicplayer.music_player.fullbackup.FullBackupWork
 import dev.musicplayer.music_player.library.ArtworkLoader
 import dev.musicplayer.music_player.library.AudioPermission
 import dev.musicplayer.music_player.library.MediaStoreScanner
@@ -104,6 +106,11 @@ class SystemBridges(
         val fullBackup = FullBackupBridge.create(context, FullBackupEvents(messenger))
         FullBackupHostApi.setUp(messenger, fullBackup)
         connections.add(ClosingTurn.FIRST, release = fullBackup::close) { FullBackupHostApi.setUp(messenger, null) }
+        thread(name = "full-backup-leftovers") {
+            // The app is starting, and nobody waits for this.
+            Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND)
+            FullBackupWork.jobs(context).tellOfEarlierRun()
+        }
     }
 
     /** Battery helper (milestone 2). */
