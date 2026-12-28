@@ -441,3 +441,24 @@ abstract final class AppChordsText {
   /// `.ch-svg text`: numbers and letters in a drawn shape.
   static TextStyle inShape(double size) => _body(size, size, FontWeight.w700);
 }
+
+/// Your stats › Memories (design tonal-memories.css).
+abstract final class AppMemoriesText {
+  static final TextStyle pageTitle = _display(19, 22.8, FontWeight.w700);
+  static final TextStyle pageTime = _body(12, 16, FontWeight.w400);
+  static final TextStyle photoTitle = _italic(_display(15, 18.75, AppFontWeights.semiBoldPlus));
+  static final TextStyle photoPlays = _body(12, 16, FontWeight.w400);
+  static final TextStyle sentence = _body(14, 20, FontWeight.w400);
+  static const FontWeight titleInSentence = FontWeight.w600;
+  static final TextStyle small = _body(13, 18, FontWeight.w400);
+  static final TextStyle moreCovers = _body(12, 12, FontWeight.w600);
+  static final TextStyle quote = _italic(_display(16, 22.4, FontWeight.w500));
+  static final TextStyle quoteSong = _body(12, 16, FontWeight.w400);
+  static final TextStyle yearAgoTitle = _display(15, 18, AppFontWeights.semiBoldPlus);
+  static final TextStyle yearAgoSong = _display(15, 19.5, FontWeight.w600);
+  static final TextStyle yearAgoNote = _italic(_display(14, 19.6, FontWeight.w500));
+  static final TextStyle emptyTitle = _display(17, 22.1, AppFontWeights.semiBoldPlus);
+  static final TextStyle emptyText = _body(14, 20, FontWeight.w400);
+
+  static TextStyle _italic(TextStyle style) => style.copyWith(fontStyle: FontStyle.italic);
+}

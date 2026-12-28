@@ -20,7 +20,7 @@ const int firstHeardCoverCount = 3;
 class MemoryPage {
   const MemoryPage({
     required this.listeningMs,
-    required this.mostPlayed,
+    required this.mostPlayedSongs,
     required this.mostRepeated,
     required this.firstHeardCount,
     required this.firstHeardCovers,
@@ -28,8 +28,11 @@ class MemoryPage {
 
   final int listeningMs;
 
-  /// With its plays in the period. Null when every song played then is gone.
-  final StatsSong? mostPlayed;
+  /// The most played first, with their plays in the period; as many as Your stats' Top song plays.
+  /// Empty when every song played then is gone.
+  final List<StatsSong> mostPlayedSongs;
+
+  StatsSong? get mostPlayed => mostPlayedSongs.firstOrNull;
 
   /// With its plays on that day, 2 or more. Null when no song was played twice on one day.
   final ({StatsSong song, DateTime day})? mostRepeated;
@@ -41,8 +44,8 @@ class MemoryPage {
 }
 
 /// The song played most a year ago today, with its plays on that day, and the note written on it
-/// that same day.
-typedef YearAgo = ({DateTime day, StatsSong song, SongNote? note});
+/// that same day. [queue]: the most played songs of that day, [song] first.
+typedef YearAgo = ({DateTime day, StatsSong song, List<StatsSong> queue, SongNote? note});
 
 /// Which pages Memories has, live. After midnight it is out of date until the next play: the page
 /// invalidates it when the app comes back to the front.
@@ -70,9 +73,10 @@ final memoryPageProvider = FutureProvider.autoDispose.family<MemoryPage, MemoryP
   await ref.watch(_playsBeforeProvider(period.end).future);
 
   final facts = await memories.factsOf(period);
+  final top = facts.mostPlayed.take(ref.read(tuningProvider).stats.mostPlayedSongCount);
   final coverIds = facts.firstHeardSongIds.take(firstHeardCoverCount);
   final songs = await playableSongs(library, [
-    ?facts.mostPlayed?.songId,
+    for (final played in top) played.songId,
     ?facts.mostRepeated?.songId,
     ...coverIds,
   ]);
@@ -80,7 +84,7 @@ final memoryPageProvider = FutureProvider.autoDispose.family<MemoryPage, MemoryP
   final repeatedSong = songs.shown(repeated?.songId, repeated?.playCount ?? 0);
   return MemoryPage(
     listeningMs: facts.listeningMs,
-    mostPlayed: songs.shown(facts.mostPlayed?.songId, facts.mostPlayed?.playCount ?? 0),
+    mostPlayedSongs: [for (final played in top) ?songs.shown(played.songId, played.playCount)],
     mostRepeated: repeated == null || repeatedSong == null
         ? null
         : (song: repeatedSong, day: repeated.day),
@@ -102,7 +106,7 @@ final memoryNotesProvider = Provider.autoDispose.family<AsyncValue<List<NoteOnSo
       ),
 );
 
-final _yearAgoSongProvider = FutureProvider.autoDispose<({DateTime day, StatsSong song})?>((
+final _yearAgoSongsProvider = FutureProvider.autoDispose<({DateTime day, List<StatsSong> songs})?>((
   ref,
 ) async {
   final db = ref.watch(databaseProvider);
@@ -117,17 +121,19 @@ final _yearAgoSongProvider = FutureProvider.autoDispose<({DateTime day, StatsSon
   if (day == null || !ref.mounted) return null;
   await ref.watch(_playsBeforeProvider(endOfToday(day)).future);
 
-  final top = await memories.mostPlayedOn(day);
-  if (top == null) return null;
-  final song = (await playableSongs(library, [top.songId])).shown(top.songId, top.playCount);
-  return song == null ? null : (day: day, song: song);
+  final top = (await memories.mostPlayedOn(
+    day,
+  )).take(ref.read(tuningProvider).stats.mostPlayedSongCount);
+  final found = await playableSongs(library, [for (final played in top) played.songId]);
+  final songs = [for (final played in top) ?found.shown(played.songId, played.playCount)];
+  return songs.isEmpty ? null : (day: day, songs: songs);
 });
 
 /// "A year ago today", or null: Suzu has plays for less than a year, or no song that is still here
 /// was played that day.
 final yearAgoProvider = Provider.autoDispose<AsyncValue<YearAgo?>>((ref) {
-  final found = ref.watch(_yearAgoSongProvider);
-  final song = found.value?.song;
+  final found = ref.watch(_yearAgoSongsProvider);
+  final song = found.value?.songs.first;
   final note = song == null ? null : ref.watch(songNoteProvider(song.id)).value;
   return found.whenData((found) {
     if (found == null) return null;
@@ -135,6 +141,11 @@ final yearAgoProvider = Provider.autoDispose<AsyncValue<YearAgo?>>((ref) {
         note != null &&
         !note.writtenAt.isBefore(found.day) &&
         note.writtenAt.isBefore(endOfToday(found.day));
-    return (day: found.day, song: found.song, note: isFromThatDay ? note : null);
+    return (
+      day: found.day,
+      song: found.songs.first,
+      queue: found.songs,
+      note: isFromThatDay ? note : null,
+    );
   });
 });

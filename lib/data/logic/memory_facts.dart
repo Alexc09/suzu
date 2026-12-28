@@ -32,22 +32,26 @@ class RepeatedSong {
   String toString() => 'RepeatedSong($songId, $day, $playCount)';
 }
 
-/// The song with the most plays, or null without any. Of equal ones the lowest song id, as in Stats.
-({int songId, int playCount})? mostPlayedOf(Iterable<MemoryPlay> plays) {
+typedef PlayedSong = ({int songId, int playCount});
+
+/// The songs with a counted play, the most played first. Of equal ones the lowest song id, as in
+/// Stats.
+List<PlayedSong> rankedByPlays(Iterable<MemoryPlay> plays) {
   final counts = <int, int>{};
   for (final play in plays) {
     if (play.isCounted) counts[play.songId] = (counts[play.songId] ?? 0) + 1;
   }
-  ({int songId, int playCount})? best;
-  for (final MapEntry(key: songId, value: playCount) in counts.entries) {
-    if (best == null ||
-        playCount > best.playCount ||
-        (playCount == best.playCount && songId < best.songId)) {
-      best = (songId: songId, playCount: playCount);
-    }
-  }
-  return best;
+  return [
+    for (final MapEntry(key: songId, value: playCount) in counts.entries)
+      (songId: songId, playCount: playCount),
+  ]..sort((a, b) {
+    final byPlays = b.playCount.compareTo(a.playCount);
+    return byPlays != 0 ? byPlays : a.songId.compareTo(b.songId);
+  });
 }
+
+/// The first of [rankedByPlays], or null without any.
+PlayedSong? mostPlayedOf(Iterable<MemoryPlay> plays) => rankedByPlays(plays).firstOrNull;
 
 /// The song played most often on one day, or null when none was played twice on a day. Of equal ones
 /// the earliest day, so a later day must beat it to take its place; then the lowest song id.

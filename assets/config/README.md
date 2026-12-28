@@ -81,7 +81,7 @@ Tunable numbers for the AI features and the Sound page. Read by `lib/data/config
 | `plays.countMinSeconds` | 30 | 1–3600 | A finished or skipped song counts as a play (Recently played, Most played, Stats, the AI rows) when it played at least this long (Spotify's rule)… |
 | `plays.countMinPercent` | 50 | 1–100 | …or at least this share of its length, so short songs count too. Pauses and seeks are left out. Applied when the stats are read, so a change also re-counts past listening. Listening time adds up every second played. |
 | `stats.listeningWeekCount` | 4 | 1–52 | Stats › Listening covers this many times 7 days, today included; one column each on the Listening time card. |
-| `stats.mostPlayedSongCount` | 5 | 1–100 | Songs that play from Stats' "Top song" card, the most played first. |
+| `stats.mostPlayedSongCount` | 5 | 1–100 | Songs that play from Stats' "Top song" card and from a photo in Memories, the most played first. |
 | `stats.topArtistCount` | 4 | 1–100 | Artists on Stats' "Top artist" card. |
 | `search.typoMaxEdits` | 1 | 0–2 | Search forgives this many typos per word: a wrong, missing, extra or swapped-neighbour letter ("lantren" finds "Lantern"). 0 turns it off. |
 | `search.typoMinWordLength` | 4 | 2–20 | Only typed words at least this long forgive typos, so short words don't match everything. |

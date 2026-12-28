@@ -10,36 +10,11 @@ import '../../core/theme/app_motion.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/app_typography.dart';
 import '../../core/widgets/pressable.dart';
-import '../../core/widgets/song_cover.dart';
-import '../../platform/artwork_cache.dart';
 import 'stats_card.dart';
 import 'stats_column_chart.dart';
+import 'stats_cover.dart';
 import 'stats_seams.dart';
 import 'stats_view_model.dart';
-
-/// Cover size asked for the Listening cards (the top song's is up to 290 dp).
-const int _artworkPx = 768;
-
-class _StatsCover extends ConsumerWidget {
-  const _StatsCover({required this.song, required this.size, required this.radius});
-
-  final StatsSong song;
-  final double size;
-  final double radius;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) => SongCover(
-    art: CoverArt(
-      seedKey: '${song.id}',
-      title: song.title,
-      artworkBytes: ref
-          .watch(artworkProvider((mediaStoreId: song.mediaStoreId, sizePx: _artworkPx)))
-          .value,
-    ),
-    size: size,
-    radius: radius,
-  );
-}
 
 /// The top song's cover with a play button. A tap plays the most played songs from this one.
 class TopSongPicture extends ConsumerWidget {
@@ -73,7 +48,7 @@ class TopSongPicture extends ConsumerWidget {
                 borderRadius: BorderRadius.circular(_radius),
                 child: Stack(
                   children: [
-                    _StatsCover(song: song, size: side, radius: _radius),
+                    StatsCover(song: song, size: side, radius: _radius),
                     Positioned(
                       right: _playInset,
                       bottom: _playInset,
@@ -130,7 +105,7 @@ class TopArtistsPicture extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 if (song != null && face >= _smallestFace) ...[
-                  _StatsCover(song: song, size: face, radius: face / 2),
+                  StatsCover(song: song, size: face, radius: face / 2),
                   const SizedBox(height: _faceGap),
                 ],
                 for (final artist in listening.topArtists)
