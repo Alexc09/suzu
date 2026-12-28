@@ -10,6 +10,7 @@ import '../../core/widgets/even_button_row.dart';
 import '../../core/widgets/min_touch_target.dart';
 import '../../core/widgets/pill_button.dart';
 import '../../platform/models.dart';
+import '../../shared/notes/song_note_flow.dart';
 import 'clearer_borders.dart';
 import 'cover_fit_layout.dart';
 import 'cover_swap.dart';
@@ -27,6 +28,7 @@ import 'now_playing_gaps.dart';
 import 'now_playing_head.dart';
 import 'now_playing_mode.dart';
 import 'now_playing_quick_actions.dart';
+import 'now_playing_tag_row.dart';
 import 'now_playing_title.dart';
 import 'opening/opening_part.dart';
 import 'pane_mode_layout.dart';
@@ -213,6 +215,7 @@ class _NowPlayingBodyState extends ConsumerState<NowPlayingBody> with TickerProv
             ),
           )
         : null;
+    final tagRow = _tagRow(tagChip);
     final pills = [
       if (isAiOn && tags != null)
         PillButton(
@@ -243,12 +246,29 @@ class _NowPlayingBodyState extends ConsumerState<NowPlayingBody> with TickerProv
                 horizontal: isLandscape ? AppSpacing.xl : NowPlayingGaps.pageSide,
               ),
               child: isLandscape
-                  ? _landscape(constraints, quickActions, tagChip, pills)
-                  : _portrait(constraints, quickActions, tagChip, pills),
+                  ? _landscape(constraints, quickActions, tagRow, pills)
+                  : _portrait(constraints, quickActions, tagRow, pills),
             ),
           ),
         );
       },
+    );
+  }
+
+  /// [chip] and the note on the song, or null when the song has neither.
+  Widget? _tagRow(Widget? chip) {
+    final (:song, :note, :isLoading) = ref.watch(shownNoteProvider);
+    if (chip == null && note == null && !isLoading) return null;
+    return NowPlayingTagRow(
+      chip: chip,
+      note: song != null && note != null
+          ? NowPlayingNote(
+              note: note,
+              onTap: () => openSongNote(context, song: song, note: note),
+            )
+          : chip == null
+          ? const NowPlayingNote.room()
+          : null,
     );
   }
 
@@ -257,7 +277,7 @@ class _NowPlayingBodyState extends ConsumerState<NowPlayingBody> with TickerProv
   Widget _portrait(
     BoxConstraints constraints,
     Widget quickActions,
-    Widget? tagChip,
+    Widget? tagRow,
     List<Widget> pills,
   ) => CoverFitLayout(
     viewportHeight: constraints.maxHeight,
@@ -280,21 +300,22 @@ class _NowPlayingBodyState extends ConsumerState<NowPlayingBody> with TickerProv
           ),
           child: _part(OpeningPart.title, NowPlayingTitle(songId: widget.songId)),
         ),
-        if (tagChip != null)
+        if (tagRow != null)
           Padding(
             padding: const EdgeInsetsDirectional.only(
               start: NowPlayingGaps.partInset,
               top: NowPlayingGaps.tagTouch,
+              end: NowPlayingGaps.partInset,
             ),
             child: Align(
               alignment: AlignmentDirectional.centerStart,
-              child: _part(OpeningPart.title, tagChip),
+              child: _part(OpeningPart.title, tagRow),
             ),
           ),
         _part(
           OpeningPart.seekBar,
           NowPlayingSeekBar(
-            gapAbove: tagChip == null
+            gapAbove: tagRow == null
                 ? NowPlayingGaps.seek
                 : NowPlayingGaps.seek - AiTagChip.touchRoom,
           ),
@@ -327,7 +348,7 @@ class _NowPlayingBodyState extends ConsumerState<NowPlayingBody> with TickerProv
   Widget _landscape(
     BoxConstraints constraints,
     Widget quickActions,
-    Widget? tagChip,
+    Widget? tagRow,
     List<Widget> pills,
   ) => ConstrainedBox(
     constraints: BoxConstraints(minHeight: constraints.maxHeight),
@@ -367,13 +388,13 @@ class _NowPlayingBodyState extends ConsumerState<NowPlayingBody> with TickerProv
                     constraints.maxHeight < _lowLandscapeHeight
                         ? SingleChildScrollView(
                             scrollDirection: Axis.horizontal,
-                            child: Row(spacing: AppSpacing.sm, children: [?tagChip, ...pills]),
+                            child: Row(spacing: AppSpacing.sm, children: [?tagRow, ...pills]),
                           )
                         : Wrap(
                             crossAxisAlignment: WrapCrossAlignment.center,
                             spacing: AppSpacing.sm,
                             runSpacing: AppSpacing.sm,
-                            children: [?tagChip, ...pills],
+                            children: [?tagRow, ...pills],
                           ),
                   ),
                 ),

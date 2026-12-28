@@ -4609,5 +4609,7 @@
   "yourNotesAdd": "Add a note to the song playing",
   "@yourNotesAdd": {"description": "Button under yourNotesTitle while there are no notes, with the title of the song that plays under it. Opens songNoteAdd."},
   "yourNotesHint": "A few words about where you were or who you were with. Only you see it.",
-  "@yourNotesHint": {"description": "Under the button yourNotesAdd."}
+  "@yourNotesHint": {"description": "Under the button yourNotesAdd."},
+  "songNotePlaying": "Your note: {words}. Written {date}. Change it",
+  "@songNotePlaying": {"description": "Screen reader: the user's own note on the song playing, a button on Now playing that opens the sheet songNoteChange.", "placeholders": {"words": {"type": "String", "example": "By the sea, last night"}, "date": {"type": "String", "example": "November 28, 2026"}}}
 }

@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/core/settings/ai_enabled.dart';
 import 'package:music_player/data/chords/chord_shapes.dart';
@@ -127,6 +128,8 @@ class ChordsKit {
     double textScale = 1,
     bool disableAnimations = true,
     bool opensChords = true,
+    bool isAiOn = true,
+    List<Override> overrides = const [],
     String? lrc,
     String? keyTag,
     TextDirection? textDirection,
@@ -174,11 +177,12 @@ class ChordsKit {
           playerServiceProvider.overrideWithValue(player),
           libraryServiceProvider.overrideWithValue(FakeLibraryService()),
           nowPlayingHostProvider.overrideWithValue(RecordingNowPlayingHost()),
-          aiEnabledProvider.overrideWithValue(true),
+          aiEnabledProvider.overrideWithValue(isAiOn),
           ..._lyrics.overrides,
           chordServiceProvider.overrideWithValue(service),
           screenAwakeServiceProvider.overrideWithValue(screen),
           soundServiceProvider.overrideWithValue(sound),
+          ...overrides,
         ],
         child: themedApp(
           const NowPlayingPage(),

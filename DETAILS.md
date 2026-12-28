@@ -1112,6 +1112,13 @@ hidden are never saved, and while one of them plays nothing is.
   emptied, or the app is closed from the recent apps while the music is paused (the service then ends). The next start
   does not bring it back.
 
+### The row under the title in Now playing
+
+It holds the style chip and, beside it, the user's own note on the song, on one line and cut with "…". A tap on the note
+opens "Change note". The row is there when the song has one of the two, and is as high with one as with both; with AI
+features off, or for a song without tags, the note stands alone. When large text leaves less than 48 beside the chip,
+the note is not drawn; Song info has it too (`now_playing_tag_row.dart`).
+
 ### What "Playing from" opens
 
 A tap on "Playing from" in Now playing closes the player and opens the page of the list the music plays from, in that

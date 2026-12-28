@@ -11052,4 +11052,9 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get yourNotesHint =>
       'A few words about where you were or who you were with. Only you see it.';
+
+  @override
+  String songNotePlaying(String words, String date) {
+    return 'Your note: $words. Written $date. Change it';
+  }
 }
