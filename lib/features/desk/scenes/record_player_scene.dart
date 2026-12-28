@@ -4,7 +4,6 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 
 import '../../../core/l10n/app_localizations.dart';
-import '../../../core/theme/app_motion.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/theme/oklch.dart';
 import '../desk_parts.dart';
@@ -194,109 +193,34 @@ class _SpeedSign extends StatelessWidget {
 }
 
 /// The arm lies beside the record while paused and goes inwards with the song.
-class _Arm extends StatefulWidget {
+class _Arm extends StatelessWidget {
   const _Arm({required this.data, required this.width});
+
+  /// Shares of a full turn.
+  static const double _songStart = 13 / 360;
+  static const double _songWay = 17 / 360;
 
   final DeskSceneData data;
   final double width;
 
-  @override
-  State<_Arm> createState() => _ArmState();
-}
-
-class _ArmState extends State<_Arm> with SingleTickerProviderStateMixin {
-  /// Shares of a full turn.
-  static const double _songStart = 13 / 360;
-  static const double _songWay = 17 / 360;
-  static const _glideDuration = Duration(milliseconds: 1200);
-  static const _glideCurve = Cubic(0.3, 0.7, 0.3, 1);
-
-  /// The page tells the position about once a second; more than this is a jump in the song.
-  static const _longestStep = Duration(seconds: 3);
-
-  late final AnimationController _glide;
-  late final ValueNotifier<double> _turn;
-  late double _glideFrom;
-  late double _glideTo;
-  late DeskProgress _lastProgress;
-  bool _isReduced = false;
-
-  double get _wantedTurn =>
-      widget.data.isPlaying ? _songStart + _songWay * widget.data.progress.value.share : 0;
-
-  /// While playing without movement (covered, a small picture) it is simply where it belongs.
-  bool get _canGlide => !_isReduced && (widget.data.isMoving || !widget.data.isPlaying);
-
-  @override
-  void initState() {
-    super.initState();
-    _glide = AnimationController(vsync: this, duration: _glideDuration)..addListener(_followGlide);
-    _glideFrom = _glideTo = _wantedTurn;
-    _turn = ValueNotifier(_wantedTurn);
-    _lastProgress = widget.data.progress.value;
-    widget.data.progress.addListener(_followSong);
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _isReduced = AppMotion.isReduced(context);
-  }
-
-  @override
-  void didUpdateWidget(_Arm oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.data.progress != widget.data.progress) {
-      oldWidget.data.progress.removeListener(_followSong);
-      widget.data.progress.addListener(_followSong);
-      _followSong();
-    }
-    if (oldWidget.data.isPlaying != widget.data.isPlaying) _moveTo(_wantedTurn, glides: true);
-  }
-
-  void _followSong() {
-    final now = widget.data.progress.value;
-    final step = now.position - _lastProgress.position;
-    final hasJumped = step.isNegative || step > _longestStep || now.length != _lastProgress.length;
-    _lastProgress = now;
-    _moveTo(_wantedTurn, glides: hasJumped);
-  }
-
-  void _moveTo(double turn, {required bool glides}) {
-    if (turn == _glideTo) return;
-    _glideTo = turn;
-    if (glides && _canGlide) {
-      _glideFrom = _turn.value;
-      _glide.forward(from: 0);
-    } else if (!_glide.isAnimating || !_canGlide) {
-      _glide.stop();
-      _turn.value = turn;
-    }
-    // Otherwise the glide that runs ends at the new place.
-  }
-
-  void _followGlide() {
-    final share = _glideCurve.transform(_glide.value);
-    _turn.value = _glideFrom + (_glideTo - _glideFrom) * share;
-  }
-
-  @override
-  void dispose() {
-    widget.data.progress.removeListener(_followSong);
-    _glide.dispose();
-    _turn.dispose();
-    super.dispose();
-  }
+  static double _turnOf(DeskSceneData data) =>
+      data.isPlaying ? _songStart + _songWay * data.progress.value.share : 0;
 
   @override
   Widget build(BuildContext context) {
-    final scale = widget.width / _ArmPainter.drawing.width;
+    final scale = width / _ArmPainter.drawing.width;
     return SizedBox.fromSize(
       size: _ArmPainter.drawing * scale,
-      child: DeskTurning(
-        share: _turn,
-        pivot: _ArmPainter.pivot * scale,
-        child: const CustomPaint(painter: _ArmPainter()),
+      child: DeskGlide(
+        data: data,
+        valueOf: _turnOf,
+        duration: const Duration(milliseconds: 1200),
+        curve: const Cubic(0.3, 0.7, 0.3, 1),
+        builder: (context, turn) => DeskTurning(
+          share: turn,
+          pivot: _ArmPainter.pivot * scale,
+          child: const CustomPaint(painter: _ArmPainter()),
+        ),
       ),
     );
   }
@@ -371,56 +295,21 @@ class _DeckPainter extends CustomPainter {
   static const _corner = Radius.circular(22);
   static const double _labelRing = 3;
 
+  static final _wood = DeskWood(
+    colors: [oklch(0.34, 0.05, 52), oklch(0.23, 0.04, 45)],
+    colorDegrees: 135,
+    grainDegrees: 100,
+    grainWidth: 3,
+    grainPeriod: 11,
+    grainOpacity: 0.025,
+  );
+
   @override
   void paint(Canvas canvas, Size size) {
     final wood = RRect.fromRectAndRadius(Offset.zero & size, _corner);
-    canvas.drawRRect(
-      wood.shift(const Offset(0, 24)),
-      Paint()
-        ..color = Colors.black.withValues(alpha: 0.6)
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 25),
-    );
-    _paintWood(canvas, wood);
+    paintDeskShadow(canvas, wood, y: 24, blur: 50, opacity: 0.6);
+    _wood.paint(canvas, wood);
     _paintPlatter(canvas, size.width);
-  }
-
-  void _paintWood(Canvas canvas, RRect wood) {
-    final box = wood.outerRect;
-    canvas.drawRRect(
-      wood,
-      Paint()
-        ..shader = LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [oklch(0.34, 0.05, 52), oklch(0.23, 0.04, 45)],
-        ).createShader(box),
-    );
-    // Stripes 3 wide every 11, at CSS 100 degrees.
-    const cssDegrees = 100 * math.pi / 180;
-    const stripes = 11.0;
-    const edge = 3 / stripes;
-    final light = Colors.white.withValues(alpha: 0.025);
-    final clear = Colors.white.withValues(alpha: 0);
-    canvas.drawRRect(
-      wood,
-      Paint()
-        ..shader = ui.Gradient.linear(
-          Offset.zero,
-          Offset(math.sin(cssDegrees), -math.cos(cssDegrees)) * stripes,
-          [light, light, clear, clear],
-          const [0, edge, edge, 1],
-          TileMode.repeated,
-        ),
-    );
-    // The light line along the upper edge: the wood without the same shape one lower.
-    canvas.drawPath(
-      Path.combine(
-        PathOperation.difference,
-        Path()..addRRect(wood),
-        Path()..addRRect(wood.shift(const Offset(0, 1))),
-      ),
-      Paint()..color = Colors.white.withValues(alpha: 0.08),
-    );
   }
 
   void _paintPlatter(Canvas canvas, double side) {
