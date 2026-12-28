@@ -61,6 +61,13 @@ Widget deskApp(
   disableAnimations: disableAnimations,
 );
 
+/// The only painter of the kind [T] on screen.
+T painterOf<T extends CustomPainter>(WidgetTester tester) => tester
+    .widgetList<CustomPaint>(find.byType(CustomPaint))
+    .map((paint) => paint.painter)
+    .whereType<T>()
+    .single;
+
 /// A made-up cover with an up side, so that turning shows.
 Future<Uint8List> paintTestCover() async {
   const side = 600.0;

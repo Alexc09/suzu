@@ -7,12 +7,6 @@ import 'package:music_player/features/desk/scenes/cassette_scene.dart';
 import '../../core/ui_test_kit.dart';
 import 'desk_scene_test_kit.dart';
 
-T _painter<T extends CustomPainter>(WidgetTester tester) => tester
-    .widgetList<CustomPaint>(find.byType(CustomPaint))
-    .map((paint) => paint.painter)
-    .whereType<T>()
-    .single;
-
 String _counter(WidgetTester tester) => tester
     .widgetList<Text>(find.byType(Text))
     .map((text) => text.data!)
@@ -30,7 +24,7 @@ void main() {
       const Duration(seconds: 200),
     );
     (double, double) reels() {
-      final tape = _painter<CassetteTapePainter>(tester);
+      final tape = painterOf<CassetteTapePainter>(tester);
       return (tape.leftDiameter, tape.rightDiameter);
     }
 
@@ -69,7 +63,7 @@ void main() {
   ) async {
     usePhoneWindow(tester);
     final song = DeskTestSong();
-    double turn() => _painter<CassetteHubsPainter>(tester).turn.value;
+    double turn() => painterOf<CassetteHubsPainter>(tester).turn.value;
     await tester.pumpWidget(deskApp(cassetteScene, song.data()));
     final start = turn();
     await pumpFrames(tester, const Duration(milliseconds: 1300));
