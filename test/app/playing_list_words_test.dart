@@ -56,6 +56,8 @@ void main() {
     ),
     'a language sung': ((l) => l.languageJa, (n) => session(n, ListSource.language, key: 'ja')),
     'Search': ((l) => l.navSearch, (n) => session(n, ListSource.search)),
+    'Memories': ((l) => l.memoriesTitle, (n) => session(n, ListSource.other)),
+    'Your notes': ((l) => l.yourNotesTitle, (n) => session(n, ListSource.other)),
     'a search': (
       (l) => l.searchPlayingFrom('blue (live)', const []),
       (n) => session(n, ListSource.search),

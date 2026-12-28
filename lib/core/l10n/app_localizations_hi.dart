@@ -8458,7 +8458,7 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get backupNothingChangedBody =>
-      'आपकी प्लेलिस्ट, पसंदीदा, रेटिंग, टैग सुधार, सेटिंग, EQ & FX के अपने साउंड और अपने कॉर्ड प्रोग्रेशन पहले जैसे हैं।';
+      'आपकी प्लेलिस्ट, पसंदीदा, रेटिंग, नोट, टैग सुधार, सेटिंग, EQ & FX के अपने साउंड और अपने कॉर्ड प्रोग्रेशन पहले जैसे हैं।';
 
   @override
   String get backupChooseAnother => 'दूसरी चुनें';
@@ -8490,7 +8490,7 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get backupDoneFoldersNotInBackup =>
-      'Your choice of music folders isn’t in a backup. You can check it in Settings › Music folders.';
+      'आपके चुने हुए म्यूज़िक फ़ोल्डर बैकअप में शामिल नहीं होते। आप इन्हें सेटिंग › म्यूज़िक फ़ोल्डर में देख सकते हैं।';
 
   @override
   String get backupUndoRestore => 'रीस्टोर अनडू करें';
@@ -11738,55 +11738,55 @@ class AppLocalizationsHi extends AppLocalizations {
   String get songFileJobNote => 'इसे बंद करने पर भी चलता रहता है';
 
   @override
-  String get backupHoldsNotes => 'Notes on songs';
+  String get backupHoldsNotes => 'गानों पर नोट';
 
   @override
   String backupNotesCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count notes',
-      one: '1 note',
-      zero: 'None',
+      other: '$count नोट',
+      one: '$count नोट',
+      zero: 'कोई नहीं',
     );
     return '$_temp0';
   }
 
   @override
   String get backupRestoreWarningStrongWithNotes =>
-      'This replaces your current playlists, favourites, ratings, notes, tag fixes, settings, own sounds in EQ & FX and own chord progressions.';
+      'यह आपकी मौजूदा प्लेलिस्ट, पसंदीदा, रेटिंग, नोट, टैग सुधार, सेटिंग, EQ & FX के अपने साउंड और अपने कॉर्ड प्रोग्रेशन को बदल देगा।';
 
   @override
-  String get backupResultsConfirmTitle => 'Add results from your computer?';
+  String get backupResultsConfirmTitle => 'अपने कंप्यूटर के नतीजे जोड़ें?';
 
   @override
-  String get backupResultsPromiseTitle => 'Nothing else changes';
+  String get backupResultsPromiseTitle => 'और कुछ नहीं बदलता';
 
   @override
   String get backupResultsPromiseBody =>
-      'Suzu adds these to songs that don’t have them yet. Your playlists, favourites, ratings, notes, tag fixes, settings and music files stay as they are.';
+      'Suzu इन्हें उन गानों में जोड़ता है जिनमें ये अभी नहीं हैं। आपकी प्लेलिस्ट, पसंदीदा, रेटिंग, नोट, टैग सुधार, सेटिंग और म्यूज़िक फ़ाइलें जैसी हैं वैसी ही रहती हैं।';
 
   @override
-  String get backupResultsAddAction => 'Add';
+  String get backupResultsAddAction => 'जोड़ें';
 
   @override
-  String get backupResultsAdding => 'Adding…';
+  String get backupResultsAdding => 'जोड़ा जा रहा है…';
 
   @override
   String backupResultsAddedBothSnack(int analysisCount, int chordsCount) {
     String _temp0 = intl.Intl.pluralLogic(
       analysisCount,
       locale: localeName,
-      other: '$analysisCount songs',
-      one: '1 song',
+      other: '$analysisCount गानों',
+      one: '$analysisCount गाने',
     );
     String _temp1 = intl.Intl.pluralLogic(
       chordsCount,
       locale: localeName,
-      other: '$chordsCount songs',
-      one: '1 song',
+      other: '$chordsCount गानों',
+      one: '$chordsCount गाने',
     );
-    return 'Added song analysis to $_temp0 and chords to $_temp1';
+    return '$_temp0 में गानों का विश्लेषण और $_temp1 में कॉर्ड जोड़े गए';
   }
 
   @override
@@ -11794,10 +11794,10 @@ class AppLocalizationsHi extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count songs',
-      one: '1 song',
+      other: '$count गानों',
+      one: '$count गाने',
     );
-    return 'Added song analysis to $_temp0';
+    return '$_temp0 में गानों का विश्लेषण जोड़ा गया';
   }
 
   @override
@@ -11805,30 +11805,30 @@ class AppLocalizationsHi extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count songs',
-      one: '1 song',
+      other: '$count गानों',
+      one: '$count गाने',
     );
-    return 'Added chords to $_temp0';
+    return '$_temp0 में कॉर्ड जोड़े गए';
   }
 
   @override
   String get backupResultsNothingToAddSnack =>
-      'Nothing to add. No song on this phone needs these results.';
+      'जोड़ने के लिए कुछ नहीं। इस फ़ोन के किसी गाने को इन नतीजों की ज़रूरत नहीं है।';
 
   @override
-  String get memoriesTitle => 'Memories';
+  String get memoriesTitle => 'यादें';
 
   @override
-  String get memoriesMonths => 'Months, newest first. Swipe for older ones';
+  String get memoriesMonths => 'महीने, सबसे नया पहले। पुराने देखने के लिए स्वाइप करें';
 
   @override
-  String get memoriesWeeks => 'Weeks, newest first. Swipe for older ones';
+  String get memoriesWeeks => 'हफ़्ते, सबसे नया पहले। पुराने देखने के लिए स्वाइप करें';
 
   @override
-  String get memoriesThisWeek => 'This week';
+  String get memoriesThisWeek => 'इस हफ़्ते';
 
   @override
-  String get memoriesLastWeek => 'Last week';
+  String get memoriesLastWeek => 'पिछले हफ़्ते';
 
   @override
   String memoriesDates(String first, String last) {
@@ -11840,8 +11840,8 @@ class AppLocalizationsHi extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       hours,
       locale: localeName,
-      other: '$hours hours',
-      one: '1 hour',
+      other: '$hours घंटे',
+      one: '$hours घंटा',
     );
     return '$_temp0';
   }
@@ -11851,15 +11851,15 @@ class AppLocalizationsHi extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       minutes,
       locale: localeName,
-      other: '$minutes minutes',
-      one: '1 minute',
+      other: '$minutes मिनट',
+      one: '$minutes मिनट',
     );
     return '$_temp0';
   }
 
   @override
   String memoriesSoFar(String time) {
-    return 'So far · $time';
+    return 'अब तक · $time';
   }
 
   @override
@@ -11872,9 +11872,9 @@ class AppLocalizationsHi extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Played most · $count times',
-      two: 'Played most · twice',
-      one: 'Played most · once',
+      other: 'सबसे ज़्यादा चला · $count बार',
+      two: 'सबसे ज़्यादा चला · $count बार',
+      one: 'सबसे ज़्यादा चला · $count बार',
     );
     return '$_temp0';
   }
@@ -11884,9 +11884,9 @@ class AppLocalizationsHi extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'On $day you played $title $count times.',
-      two: 'On $day you played $title twice.',
-      one: 'On $day you played $title once.',
+      other: '$day को आपने $title $count बार चलाया।',
+      two: '$day को आपने $title $count बार चलाया।',
+      one: '$day को आपने $title $count बार चलाया।',
     );
     return '$_temp0';
   }
@@ -11896,8 +11896,8 @@ class AppLocalizationsHi extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count songs heard for the first time',
-      one: '1 song heard for the first time',
+      other: '$count गाने पहली बार सुने',
+      one: '$count गाना पहली बार सुना',
     );
     return '$_temp0';
   }
@@ -11907,8 +11907,8 @@ class AppLocalizationsHi extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Your first week with Suzu: $count songs heard for the first time',
-      one: 'Your first week with Suzu: 1 song heard for the first time',
+      other: 'Suzu के साथ आपका पहला हफ़्ता: $count गाने पहली बार सुने',
+      one: 'Suzu के साथ आपका पहला हफ़्ता: $count गाना पहली बार सुना',
     );
     return '$_temp0';
   }
@@ -11918,8 +11918,8 @@ class AppLocalizationsHi extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Your first month with Suzu: $count songs heard for the first time',
-      one: 'Your first month with Suzu: 1 song heard for the first time',
+      other: 'Suzu के साथ आपका पहला महीना: $count गाने पहली बार सुने',
+      one: 'Suzu के साथ आपका पहला महीना: $count गाना पहली बार सुना',
     );
     return '$_temp0';
   }
@@ -11935,51 +11935,51 @@ class AppLocalizationsHi extends AppLocalizations {
   }
 
   @override
-  String get memoriesSongsGone => 'The songs you played then are no longer on this phone.';
+  String get memoriesSongsGone => 'तब आपने जो गाने चलाए थे, वे अब इस फ़ोन पर नहीं हैं।';
 
   @override
-  String get memoriesYearAgo => 'A year ago today';
+  String get memoriesYearAgo => 'एक साल पहले आज के दिन';
 
   @override
   String memoriesYearAgoPlays(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'You played it $count times that day.',
-      two: 'You played it twice that day.',
-      one: 'You played it once that day.',
+      other: 'उस दिन आपने इसे $count बार चलाया।',
+      two: 'उस दिन आपने इसे $count बार चलाया।',
+      one: 'उस दिन आपने इसे $count बार चलाया।',
     );
     return '$_temp0';
   }
 
   @override
-  String get memoriesEmptyTitle => 'Your memories start here';
+  String get memoriesEmptyTitle => 'आपकी यादें यहीं से शुरू होती हैं';
 
   @override
   String get memoriesEmptyText =>
-      'As you listen, Suzu keeps each month for you: the song you played most, the one you played again and again, and songs you heard for the first time.';
+      'जैसे-जैसे आप सुनते हैं, Suzu आपके लिए हर महीना संजोता है: सबसे ज़्यादा चला गाना, बार-बार सुना गया गाना और पहली बार सुने गए गाने।';
 
   @override
-  String get memoriesWeeksNote => 'Each month gets its own page once it ends.';
+  String get memoriesWeeksNote => 'हर महीने के खत्म होने पर उसका अपना पेज बनता है।';
 
   @override
-  String get songNoteAdd => 'Add a note';
+  String get songNoteAdd => 'नोट जोड़ें';
 
   @override
-  String get songNoteChange => 'Change note';
+  String get songNoteChange => 'नोट बदलें';
 
   @override
-  String get songNoteField => 'Your note';
+  String get songNoteField => 'आपका नोट';
 
   @override
-  String get songNoteHint => 'Where you were, who you were with…';
+  String get songNoteHint => 'आप कहाँ थे, किसके साथ थे…';
 
   @override
-  String get songNoteHelp => 'Only you see it. It shows quietly when this song plays again.';
+  String get songNoteHelp => 'इसे सिर्फ़ आप देखते हैं। यह गाना फिर चलने पर यह हल्के से दिखता है।';
 
   @override
   String songNoteHelpWritten(String date) {
-    return 'Written $date. Changing the words keeps this date.';
+    return '$date को लिखा गया। शब्द बदलने पर भी यही तारीख रहती है।';
   }
 
   @override
@@ -11988,32 +11988,32 @@ class AppLocalizationsHi extends AppLocalizations {
   }
 
   @override
-  String get songNoteEmpty => 'Type a few words first.';
+  String get songNoteEmpty => 'पहले कुछ शब्द लिखें।';
 
   @override
-  String get songNoteCancel => 'Cancel';
+  String get songNoteCancel => 'रद्द करें';
 
   @override
-  String get songNoteSave => 'Save';
+  String get songNoteSave => 'सेव करें';
 
   @override
-  String get songNoteDelete => 'Delete';
+  String get songNoteDelete => 'हटाएँ';
 
   @override
-  String get songNoteSaved => 'Note saved';
+  String get songNoteSaved => 'नोट सेव किया गया';
 
   @override
-  String get songNoteChanged => 'Note changed';
+  String get songNoteChanged => 'नोट बदला गया';
 
   @override
-  String get songNoteDeleted => 'Note deleted';
+  String get songNoteDeleted => 'नोट हटाया गया';
 
   @override
-  String get songNoteAddHint => 'A few words about this song. Only you see it.';
+  String get songNoteAddHint => 'इस गाने के बारे में कुछ शब्द। इसे सिर्फ़ आप देखते हैं।';
 
   @override
   String songNoteWithDate(String date) {
-    return 'Your note · $date';
+    return 'आपका नोट · $date';
   }
 
   @override
@@ -12022,91 +12022,92 @@ class AppLocalizationsHi extends AppLocalizations {
   }
 
   @override
-  String get songNoteCardChange => 'Change';
+  String get songNoteCardChange => 'बदलें';
 
   @override
-  String get songNoteDeleteLabel => 'Delete note';
+  String get songNoteDeleteLabel => 'नोट हटाएँ';
 
   @override
-  String get yourNotesTitle => 'Your notes';
+  String get yourNotesTitle => 'आपके नोट';
 
   @override
   String yourNotesPlay(String title, String words) {
-    return 'Play $title. Your note: $words';
+    return '$title चलाएँ। आपका नोट: $words';
   }
 
   @override
   String yourNotesChange(String title) {
-    return 'Change the note on $title';
+    return '$title पर नोट बदलें';
   }
 
   @override
-  String get yourNotesAdd => 'Add a note to the song playing';
+  String get yourNotesAdd => 'चल रहे गाने पर नोट जोड़ें';
 
   @override
   String get yourNotesHint =>
-      'A few words about where you were or who you were with. Only you see it.';
+      'आप कहाँ थे या किसके साथ थे, इस पर कुछ शब्द। इसे सिर्फ़ आप देखते हैं।';
 
   @override
   String songNotePlaying(String words, String date) {
-    return 'Your note: $words. Written $date. Change it';
+    return 'आपका नोट: $words। $date को लिखा गया। इसे बदलें';
   }
 
   @override
-  String get deskTitle => 'Suzu on your desk';
+  String get deskTitle => 'डेस्क पर Suzu';
 
   @override
-  String get deskClose => 'Close Suzu on your desk';
+  String get deskClose => '“डेस्क पर Suzu” बंद करें';
 
   @override
-  String get deskNight => 'Night: dark and dim';
+  String get deskNight => 'रात: अँधेरा और मद्धिम';
 
   @override
-  String get deskChooseScene => 'Choose a scene';
+  String get deskChooseScene => 'दृश्य चुनें';
 
   @override
   String deskSceneOf(int n, int count) {
-    return 'Scene $n of $count';
+    return '$count में से दृश्य $n';
   }
 
   @override
-  String get deskSwipeHint => 'Swipe sideways for another scene';
+  String get deskSwipeHint => 'दूसरे दृश्य के लिए बगल में स्वाइप करें';
 
   @override
-  String get deskScenes => 'Scenes';
+  String get deskScenes => 'दृश्य';
 
   @override
-  String get deskDimAtNight => 'Dim at night';
+  String get deskDimAtNight => 'रात में रोशनी कम करें';
 
   @override
   String deskDimAtNightHint(String from, String to) {
-    return 'From $from to $to the scene turns dark and dim.';
+    return '$from से $to तक दृश्य अँधेरा और मद्धिम हो जाता है।';
   }
 
   @override
-  String get deskStaysOnNote => 'The screen stays on while this is open, so a charger is best.';
+  String get deskStaysOnNote =>
+      'यह खुला रहने तक स्क्रीन चालू रहती है, इसलिए चार्जर लगाना बेहतर है।';
 
   @override
-  String get deskSceneRecord => 'Record player';
+  String get deskSceneRecord => 'रिकॉर्ड प्लेयर';
 
   @override
-  String get deskSceneCassette => 'Cassette deck';
+  String get deskSceneCassette => 'कैसेट डेक';
 
   @override
-  String get deskSceneRadio => 'Old radio';
+  String get deskSceneRadio => 'पुराना रेडियो';
 
   @override
-  String get deskSceneComputer => 'Computer, 1990s';
+  String get deskSceneComputer => 'कंप्यूटर, 1990 का दशक';
 
   @override
-  String get deskSceneNeon => 'Neon night';
+  String get deskSceneNeon => 'नियॉन रात';
 
   @override
-  String get deskSceneCalm => 'Calm';
+  String get deskSceneCalm => 'शांत';
 
   @override
-  String get deskPlaying => 'Playing';
+  String get deskPlaying => 'चल रहा है';
 
   @override
-  String get deskPaused => 'Paused';
+  String get deskPaused => 'रुका हुआ';
 }

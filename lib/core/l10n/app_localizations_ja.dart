@@ -7676,7 +7676,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get backupNothingChangedBody =>
-      'プレイリスト、お気に入り、評価、タグの修正、設定、EQ & FXの自分のサウンド、自分のコード進行はそのままです。';
+      'プレイリスト、お気に入り、評価、メモ、タグの修正、設定、EQ & FXの自分のサウンド、自分のコード進行はそのままです。';
 
   @override
   String get backupChooseAnother => '別のファイルを選ぶ';
@@ -7707,8 +7707,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get backupDoneMusicNotTouched => '音楽ファイルは変更していません。';
 
   @override
-  String get backupDoneFoldersNotInBackup =>
-      'Your choice of music folders isn’t in a backup. You can check it in Settings › Music folders.';
+  String get backupDoneFoldersNotInBackup => '選んだ音楽フォルダはバックアップに含まれません。「設定 › 音楽フォルダ」で確認できます。';
 
   @override
   String get backupUndoRestore => '復元を取り消す';
@@ -10701,128 +10700,95 @@ class AppLocalizationsJa extends AppLocalizations {
   String get songFileJobNote => '閉じても続きます';
 
   @override
-  String get backupHoldsNotes => 'Notes on songs';
+  String get backupHoldsNotes => '曲のメモ';
 
   @override
   String backupNotesCount(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count notes',
-      one: '1 note',
-      zero: 'None',
-    );
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count件', zero: 'なし');
     return '$_temp0';
   }
 
   @override
   String get backupRestoreWarningStrongWithNotes =>
-      'This replaces your current playlists, favourites, ratings, notes, tag fixes, settings, own sounds in EQ & FX and own chord progressions.';
+      '現在のプレイリスト、お気に入り、評価、メモ、タグの修正、設定、EQ & FXの自分のサウンド、自分のコード進行が置き換わります。';
 
   @override
-  String get backupResultsConfirmTitle => 'Add results from your computer?';
+  String get backupResultsConfirmTitle => 'パソコンの解析結果を追加しますか？';
 
   @override
-  String get backupResultsPromiseTitle => 'Nothing else changes';
+  String get backupResultsPromiseTitle => 'ほかは何も変わりません';
 
   @override
   String get backupResultsPromiseBody =>
-      'Suzu adds these to songs that don’t have them yet. Your playlists, favourites, ratings, notes, tag fixes, settings and music files stay as they are.';
+      'Suzuは、これらがまだない曲に追加します。プレイリスト、お気に入り、評価、メモ、タグの修正、設定、音楽ファイルはそのままです。';
 
   @override
-  String get backupResultsAddAction => 'Add';
+  String get backupResultsAddAction => '追加';
 
   @override
-  String get backupResultsAdding => 'Adding…';
+  String get backupResultsAdding => '追加中…';
 
   @override
   String backupResultsAddedBothSnack(int analysisCount, int chordsCount) {
     String _temp0 = intl.Intl.pluralLogic(
       analysisCount,
       locale: localeName,
-      other: '$analysisCount songs',
-      one: '1 song',
+      other: '$analysisCount曲',
     );
-    String _temp1 = intl.Intl.pluralLogic(
-      chordsCount,
-      locale: localeName,
-      other: '$chordsCount songs',
-      one: '1 song',
-    );
-    return 'Added song analysis to $_temp0 and chords to $_temp1';
+    String _temp1 = intl.Intl.pluralLogic(chordsCount, locale: localeName, other: '$chordsCount曲');
+    return '$_temp0に曲の解析を、$_temp1にコードを追加しました';
   }
 
   @override
   String backupResultsAddedAnalysisSnack(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count songs',
-      one: '1 song',
-    );
-    return 'Added song analysis to $_temp0';
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count曲');
+    return '$_temp0に曲の解析を追加しました';
   }
 
   @override
   String backupResultsAddedChordsSnack(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count songs',
-      one: '1 song',
-    );
-    return 'Added chords to $_temp0';
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count曲');
+    return '$_temp0にコードを追加しました';
   }
 
   @override
-  String get backupResultsNothingToAddSnack =>
-      'Nothing to add. No song on this phone needs these results.';
+  String get backupResultsNothingToAddSnack => '追加するものはありません。このスマホには、この結果が必要な曲はありません。';
 
   @override
-  String get memoriesTitle => 'Memories';
+  String get memoriesTitle => '思い出';
 
   @override
-  String get memoriesMonths => 'Months, newest first. Swipe for older ones';
+  String get memoriesMonths => '月ごと、新しい順。スワイプで前の月へ';
 
   @override
-  String get memoriesWeeks => 'Weeks, newest first. Swipe for older ones';
+  String get memoriesWeeks => '週ごと、新しい順。スワイプで前の週へ';
 
   @override
-  String get memoriesThisWeek => 'This week';
+  String get memoriesThisWeek => '今週';
 
   @override
-  String get memoriesLastWeek => 'Last week';
+  String get memoriesLastWeek => '先週';
 
   @override
   String memoriesDates(String first, String last) {
-    return '$first – $last';
+    return '$first～$last';
   }
 
   @override
   String memoriesHours(int hours) {
-    String _temp0 = intl.Intl.pluralLogic(
-      hours,
-      locale: localeName,
-      other: '$hours hours',
-      one: '1 hour',
-    );
+    String _temp0 = intl.Intl.pluralLogic(hours, locale: localeName, other: '$hours時間');
     return '$_temp0';
   }
 
   @override
   String memoriesMinutes(int minutes) {
-    String _temp0 = intl.Intl.pluralLogic(
-      minutes,
-      locale: localeName,
-      other: '$minutes minutes',
-      one: '1 minute',
-    );
+    String _temp0 = intl.Intl.pluralLogic(minutes, locale: localeName, other: '$minutes分');
     return '$_temp0';
   }
 
   @override
   String memoriesSoFar(String time) {
-    return 'So far · $time';
+    return 'ここまで · $time';
   }
 
   @override
@@ -10832,13 +10798,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String memoriesPlayedMost(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: 'Played most · $count times',
-      two: 'Played most · twice',
-      one: 'Played most · once',
-    );
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: 'いちばん再生 · $count回');
     return '$_temp0';
   }
 
@@ -10847,21 +10807,14 @@ class AppLocalizationsJa extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'On $day you played $title $count times.',
-      two: 'On $day you played $title twice.',
-      one: 'On $day you played $title once.',
+      other: '$dayは$titleを$count回再生しました。',
     );
     return '$_temp0';
   }
 
   @override
   String memoriesFirstHeard(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count songs heard for the first time',
-      one: '1 song heard for the first time',
-    );
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '初めて聴いた曲 $count曲');
     return '$_temp0';
   }
 
@@ -10870,8 +10823,7 @@ class AppLocalizationsJa extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Your first week with Suzu: $count songs heard for the first time',
-      one: 'Your first week with Suzu: 1 song heard for the first time',
+      other: 'Suzuとの最初の1週間：初めて聴いた曲 $count曲',
     );
     return '$_temp0';
   }
@@ -10881,8 +10833,7 @@ class AppLocalizationsJa extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Your first month with Suzu: $count songs heard for the first time',
-      one: 'Your first month with Suzu: 1 song heard for the first time',
+      other: 'Suzuとの最初の1か月：初めて聴いた曲 $count曲',
     );
     return '$_temp0';
   }
@@ -10898,51 +10849,44 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get memoriesSongsGone => 'The songs you played then are no longer on this phone.';
+  String get memoriesSongsGone => 'このとき再生した曲は、もうこのスマホにありません。';
 
   @override
-  String get memoriesYearAgo => 'A year ago today';
+  String get memoriesYearAgo => '1年前の今日';
 
   @override
   String memoriesYearAgoPlays(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: 'You played it $count times that day.',
-      two: 'You played it twice that day.',
-      one: 'You played it once that day.',
-    );
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: 'この日は$count回再生しました。');
     return '$_temp0';
   }
 
   @override
-  String get memoriesEmptyTitle => 'Your memories start here';
+  String get memoriesEmptyTitle => '思い出はここから始まります';
 
   @override
-  String get memoriesEmptyText =>
-      'As you listen, Suzu keeps each month for you: the song you played most, the one you played again and again, and songs you heard for the first time.';
+  String get memoriesEmptyText => '聴いていくと、Suzuが月ごとに記録を残します。いちばん再生した曲、何度も繰り返し聴いた曲、初めて聴いた曲です。';
 
   @override
-  String get memoriesWeeksNote => 'Each month gets its own page once it ends.';
+  String get memoriesWeeksNote => '月が終わると、その月のページができます。';
 
   @override
-  String get songNoteAdd => 'Add a note';
+  String get songNoteAdd => 'メモを追加';
 
   @override
-  String get songNoteChange => 'Change note';
+  String get songNoteChange => 'メモを変更';
 
   @override
-  String get songNoteField => 'Your note';
+  String get songNoteField => 'あなたのメモ';
 
   @override
-  String get songNoteHint => 'Where you were, who you were with…';
+  String get songNoteHint => 'どこにいたか、誰といたか…';
 
   @override
-  String get songNoteHelp => 'Only you see it. It shows quietly when this song plays again.';
+  String get songNoteHelp => '見られるのはあなただけです。この曲がまた流れると、そっと表示されます。';
 
   @override
   String songNoteHelpWritten(String date) {
-    return 'Written $date. Changing the words keeps this date.';
+    return '$dateに記入。文章を変えても、この日付は変わりません。';
   }
 
   @override
@@ -10951,125 +10895,124 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get songNoteEmpty => 'Type a few words first.';
+  String get songNoteEmpty => 'まず何か入力してください。';
 
   @override
-  String get songNoteCancel => 'Cancel';
+  String get songNoteCancel => 'キャンセル';
 
   @override
-  String get songNoteSave => 'Save';
+  String get songNoteSave => '保存';
 
   @override
-  String get songNoteDelete => 'Delete';
+  String get songNoteDelete => '削除';
 
   @override
-  String get songNoteSaved => 'Note saved';
+  String get songNoteSaved => 'メモを保存しました';
 
   @override
-  String get songNoteChanged => 'Note changed';
+  String get songNoteChanged => 'メモを変更しました';
 
   @override
-  String get songNoteDeleted => 'Note deleted';
+  String get songNoteDeleted => 'メモを削除しました';
 
   @override
-  String get songNoteAddHint => 'A few words about this song. Only you see it.';
+  String get songNoteAddHint => 'この曲についてひとこと。見られるのはあなただけです。';
 
   @override
   String songNoteWithDate(String date) {
-    return 'Your note · $date';
+    return 'あなたのメモ · $date';
   }
 
   @override
   String songNoteQuoted(String words) {
-    return '“$words”';
+    return '「$words」';
   }
 
   @override
-  String get songNoteCardChange => 'Change';
+  String get songNoteCardChange => '変更';
 
   @override
-  String get songNoteDeleteLabel => 'Delete note';
+  String get songNoteDeleteLabel => 'メモを削除';
 
   @override
-  String get yourNotesTitle => 'Your notes';
+  String get yourNotesTitle => 'あなたのメモ';
 
   @override
   String yourNotesPlay(String title, String words) {
-    return 'Play $title. Your note: $words';
+    return '$titleを再生。あなたのメモ：$words';
   }
 
   @override
   String yourNotesChange(String title) {
-    return 'Change the note on $title';
+    return '$titleのメモを変更';
   }
 
   @override
-  String get yourNotesAdd => 'Add a note to the song playing';
+  String get yourNotesAdd => '再生中の曲にメモを追加';
 
   @override
-  String get yourNotesHint =>
-      'A few words about where you were or who you were with. Only you see it.';
+  String get yourNotesHint => 'どこにいたか、誰といたかをひとこと。見られるのはあなただけです。';
 
   @override
   String songNotePlaying(String words, String date) {
-    return 'Your note: $words. Written $date. Change it';
+    return 'あなたのメモ：$words。$dateに記入。変更する';
   }
 
   @override
-  String get deskTitle => 'Suzu on your desk';
+  String get deskTitle => 'デスクのSuzu';
 
   @override
-  String get deskClose => 'Close Suzu on your desk';
+  String get deskClose => '「デスクのSuzu」を閉じる';
 
   @override
-  String get deskNight => 'Night: dark and dim';
+  String get deskNight => '夜：暗く、明るさ控えめ';
 
   @override
-  String get deskChooseScene => 'Choose a scene';
+  String get deskChooseScene => 'シーンを選ぶ';
 
   @override
   String deskSceneOf(int n, int count) {
-    return 'Scene $n of $count';
+    return 'シーン $n/$count';
   }
 
   @override
-  String get deskSwipeHint => 'Swipe sideways for another scene';
+  String get deskSwipeHint => '横にスワイプすると別のシーンになります';
 
   @override
-  String get deskScenes => 'Scenes';
+  String get deskScenes => 'シーン';
 
   @override
-  String get deskDimAtNight => 'Dim at night';
+  String get deskDimAtNight => '夜は暗くする';
 
   @override
   String deskDimAtNightHint(String from, String to) {
-    return 'From $from to $to the scene turns dark and dim.';
+    return '$fromから$toまで、シーンが暗くなり、明るさも抑えられます。';
   }
 
   @override
-  String get deskStaysOnNote => 'The screen stays on while this is open, so a charger is best.';
+  String get deskStaysOnNote => '表示中は画面がついたままになるので、充電器につなぐのがおすすめです。';
 
   @override
-  String get deskSceneRecord => 'Record player';
+  String get deskSceneRecord => 'レコードプレーヤー';
 
   @override
-  String get deskSceneCassette => 'Cassette deck';
+  String get deskSceneCassette => 'カセットデッキ';
 
   @override
-  String get deskSceneRadio => 'Old radio';
+  String get deskSceneRadio => '古いラジオ';
 
   @override
-  String get deskSceneComputer => 'Computer, 1990s';
+  String get deskSceneComputer => '90年代パソコン';
 
   @override
-  String get deskSceneNeon => 'Neon night';
+  String get deskSceneNeon => 'ネオンの夜';
 
   @override
-  String get deskSceneCalm => 'Calm';
+  String get deskSceneCalm => '穏やか';
 
   @override
-  String get deskPlaying => 'Playing';
+  String get deskPlaying => '再生中';
 
   @override
-  String get deskPaused => 'Paused';
+  String get deskPaused => '一時停止';
 }

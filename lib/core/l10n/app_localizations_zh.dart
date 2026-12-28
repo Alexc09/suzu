@@ -7710,7 +7710,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get backupNothingChangedTitle => '未做任何更改';
 
   @override
-  String get backupNothingChangedBody => '你的歌单、收藏、评分、标签修正、设置、EQ & FX 中的自定义方案和自定义和弦进行保持原样。';
+  String get backupNothingChangedBody => '你的歌单、收藏、评分、笔记、标签修正、设置、EQ & FX 中的自定义方案和自定义和弦进行保持原样。';
 
   @override
   String get backupChooseAnother => '另选一个';
@@ -7741,8 +7741,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get backupDoneMusicNotTouched => '你的音乐文件未受影响。';
 
   @override
-  String get backupDoneFoldersNotInBackup =>
-      'Your choice of music folders isn’t in a backup. You can check it in Settings › Music folders.';
+  String get backupDoneFoldersNotInBackup => '备份中不包含你选择的音乐文件夹。你可以在“设置 › 音乐文件夹”中查看。';
 
   @override
   String get backupUndoRestore => '撤销恢复';
@@ -10744,97 +10743,82 @@ class AppLocalizationsZh extends AppLocalizations {
   String get songFileJobNote => '关闭后继续进行';
 
   @override
-  String get backupHoldsNotes => 'Notes on songs';
+  String get backupHoldsNotes => '歌曲笔记';
 
   @override
   String backupNotesCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count notes',
-      one: '1 note',
-      zero: 'None',
+      other: '$count 条笔记',
+      zero: '无',
     );
     return '$_temp0';
   }
 
   @override
   String get backupRestoreWarningStrongWithNotes =>
-      'This replaces your current playlists, favourites, ratings, notes, tag fixes, settings, own sounds in EQ & FX and own chord progressions.';
+      '这会替换你当前的歌单、收藏、评分、笔记、标签修正、设置、EQ & FX 中的自定义方案和自定义和弦进行。';
 
   @override
-  String get backupResultsConfirmTitle => 'Add results from your computer?';
+  String get backupResultsConfirmTitle => '添加电脑上生成的结果？';
 
   @override
-  String get backupResultsPromiseTitle => 'Nothing else changes';
+  String get backupResultsPromiseTitle => '其他内容不变';
 
   @override
-  String get backupResultsPromiseBody =>
-      'Suzu adds these to songs that don’t have them yet. Your playlists, favourites, ratings, notes, tag fixes, settings and music files stay as they are.';
+  String get backupResultsPromiseBody => 'Suzu 只为还没有这些内容的歌曲添加。你的歌单、收藏、评分、笔记、标签修正、设置和音乐文件保持原样。';
 
   @override
-  String get backupResultsAddAction => 'Add';
+  String get backupResultsAddAction => '添加';
 
   @override
-  String get backupResultsAdding => 'Adding…';
+  String get backupResultsAdding => '正在添加…';
 
   @override
   String backupResultsAddedBothSnack(int analysisCount, int chordsCount) {
     String _temp0 = intl.Intl.pluralLogic(
       analysisCount,
       locale: localeName,
-      other: '$analysisCount songs',
-      one: '1 song',
+      other: '$analysisCount 首歌曲',
     );
     String _temp1 = intl.Intl.pluralLogic(
       chordsCount,
       locale: localeName,
-      other: '$chordsCount songs',
-      one: '1 song',
+      other: '$chordsCount 首歌曲',
     );
-    return 'Added song analysis to $_temp0 and chords to $_temp1';
+    return '已为 $_temp0添加歌曲分析，为 $_temp1添加和弦';
   }
 
   @override
   String backupResultsAddedAnalysisSnack(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count songs',
-      one: '1 song',
-    );
-    return 'Added song analysis to $_temp0';
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count 首歌曲');
+    return '已为 $_temp0添加歌曲分析';
   }
 
   @override
   String backupResultsAddedChordsSnack(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count songs',
-      one: '1 song',
-    );
-    return 'Added chords to $_temp0';
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count 首歌曲');
+    return '已为 $_temp0添加和弦';
   }
 
   @override
-  String get backupResultsNothingToAddSnack =>
-      'Nothing to add. No song on this phone needs these results.';
+  String get backupResultsNothingToAddSnack => '没有可添加的内容。这部手机上没有歌曲需要这些结果。';
 
   @override
-  String get memoriesTitle => 'Memories';
+  String get memoriesTitle => '回忆';
 
   @override
-  String get memoriesMonths => 'Months, newest first. Swipe for older ones';
+  String get memoriesMonths => '按月排列，最新在前。滑动查看更早的月份';
 
   @override
-  String get memoriesWeeks => 'Weeks, newest first. Swipe for older ones';
+  String get memoriesWeeks => '按周排列，最新在前。滑动查看更早的周';
 
   @override
-  String get memoriesThisWeek => 'This week';
+  String get memoriesThisWeek => '本周';
 
   @override
-  String get memoriesLastWeek => 'Last week';
+  String get memoriesLastWeek => '上周';
 
   @override
   String memoriesDates(String first, String last) {
@@ -10843,29 +10827,19 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String memoriesHours(int hours) {
-    String _temp0 = intl.Intl.pluralLogic(
-      hours,
-      locale: localeName,
-      other: '$hours hours',
-      one: '1 hour',
-    );
+    String _temp0 = intl.Intl.pluralLogic(hours, locale: localeName, other: '$hours 小时');
     return '$_temp0';
   }
 
   @override
   String memoriesMinutes(int minutes) {
-    String _temp0 = intl.Intl.pluralLogic(
-      minutes,
-      locale: localeName,
-      other: '$minutes minutes',
-      one: '1 minute',
-    );
+    String _temp0 = intl.Intl.pluralLogic(minutes, locale: localeName, other: '$minutes 分钟');
     return '$_temp0';
   }
 
   @override
   String memoriesSoFar(String time) {
-    return 'So far · $time';
+    return '目前 · $time';
   }
 
   @override
@@ -10875,13 +10849,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String memoriesPlayedMost(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: 'Played most · $count times',
-      two: 'Played most · twice',
-      one: 'Played most · once',
-    );
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '播放最多 · $count 次');
     return '$_temp0';
   }
 
@@ -10890,21 +10858,14 @@ class AppLocalizationsZh extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'On $day you played $title $count times.',
-      two: 'On $day you played $title twice.',
-      one: 'On $day you played $title once.',
+      other: '$day，你播放了 $count 次 $title。',
     );
     return '$_temp0';
   }
 
   @override
   String memoriesFirstHeard(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count songs heard for the first time',
-      one: '1 song heard for the first time',
-    );
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count 首歌曲是第一次听');
     return '$_temp0';
   }
 
@@ -10913,8 +10874,7 @@ class AppLocalizationsZh extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Your first week with Suzu: $count songs heard for the first time',
-      one: 'Your first week with Suzu: 1 song heard for the first time',
+      other: '你与 Suzu 的第一周：$count 首歌曲是第一次听',
     );
     return '$_temp0';
   }
@@ -10924,8 +10884,7 @@ class AppLocalizationsZh extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Your first month with Suzu: $count songs heard for the first time',
-      one: 'Your first month with Suzu: 1 song heard for the first time',
+      other: '你与 Suzu 的第一个月：$count 首歌曲是第一次听',
     );
     return '$_temp0';
   }
@@ -10941,51 +10900,44 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get memoriesSongsGone => 'The songs you played then are no longer on this phone.';
+  String get memoriesSongsGone => '你那时播放的歌曲已经不在这部手机上了。';
 
   @override
-  String get memoriesYearAgo => 'A year ago today';
+  String get memoriesYearAgo => '一年前的今天';
 
   @override
   String memoriesYearAgoPlays(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: 'You played it $count times that day.',
-      two: 'You played it twice that day.',
-      one: 'You played it once that day.',
-    );
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '那天你播放了 $count 次。');
     return '$_temp0';
   }
 
   @override
-  String get memoriesEmptyTitle => 'Your memories start here';
+  String get memoriesEmptyTitle => '你的回忆从这里开始';
 
   @override
-  String get memoriesEmptyText =>
-      'As you listen, Suzu keeps each month for you: the song you played most, the one you played again and again, and songs you heard for the first time.';
+  String get memoriesEmptyText => '随着你听歌，Suzu 会为你记下每个月：播放最多的歌、反复在听的歌，以及第一次听到的歌。';
 
   @override
-  String get memoriesWeeksNote => 'Each month gets its own page once it ends.';
+  String get memoriesWeeksNote => '每个月结束后，会有自己的一页。';
 
   @override
-  String get songNoteAdd => 'Add a note';
+  String get songNoteAdd => '添加笔记';
 
   @override
-  String get songNoteChange => 'Change note';
+  String get songNoteChange => '修改笔记';
 
   @override
-  String get songNoteField => 'Your note';
+  String get songNoteField => '你的笔记';
 
   @override
-  String get songNoteHint => 'Where you were, who you were with…';
+  String get songNoteHint => '当时在哪里，和谁在一起…';
 
   @override
-  String get songNoteHelp => 'Only you see it. It shows quietly when this song plays again.';
+  String get songNoteHelp => '只有你能看到。这首歌再次播放时，它会悄悄显示。';
 
   @override
   String songNoteHelpWritten(String date) {
-    return 'Written $date. Changing the words keeps this date.';
+    return '写于 $date。修改内容后仍保留这个日期。';
   }
 
   @override
@@ -10994,32 +10946,32 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get songNoteEmpty => 'Type a few words first.';
+  String get songNoteEmpty => '请先输入几个字。';
 
   @override
-  String get songNoteCancel => 'Cancel';
+  String get songNoteCancel => '取消';
 
   @override
-  String get songNoteSave => 'Save';
+  String get songNoteSave => '保存';
 
   @override
-  String get songNoteDelete => 'Delete';
+  String get songNoteDelete => '删除';
 
   @override
-  String get songNoteSaved => 'Note saved';
+  String get songNoteSaved => '笔记已保存';
 
   @override
-  String get songNoteChanged => 'Note changed';
+  String get songNoteChanged => '笔记已修改';
 
   @override
-  String get songNoteDeleted => 'Note deleted';
+  String get songNoteDeleted => '笔记已删除';
 
   @override
-  String get songNoteAddHint => 'A few words about this song. Only you see it.';
+  String get songNoteAddHint => '写几句关于这首歌的话。只有你能看到。';
 
   @override
   String songNoteWithDate(String date) {
-    return 'Your note · $date';
+    return '你的笔记 · $date';
   }
 
   @override
@@ -11028,91 +10980,90 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get songNoteCardChange => 'Change';
+  String get songNoteCardChange => '修改';
 
   @override
-  String get songNoteDeleteLabel => 'Delete note';
+  String get songNoteDeleteLabel => '删除笔记';
 
   @override
-  String get yourNotesTitle => 'Your notes';
+  String get yourNotesTitle => '你的笔记';
 
   @override
   String yourNotesPlay(String title, String words) {
-    return 'Play $title. Your note: $words';
+    return '播放 $title。你的笔记：$words';
   }
 
   @override
   String yourNotesChange(String title) {
-    return 'Change the note on $title';
+    return '修改 $title 的笔记';
   }
 
   @override
-  String get yourNotesAdd => 'Add a note to the song playing';
+  String get yourNotesAdd => '为正在播放的歌曲添加笔记';
 
   @override
-  String get yourNotesHint =>
-      'A few words about where you were or who you were with. Only you see it.';
+  String get yourNotesHint => '写几句当时在哪里、和谁在一起。只有你能看到。';
 
   @override
   String songNotePlaying(String words, String date) {
-    return 'Your note: $words. Written $date. Change it';
+    return '你的笔记：$words。写于 $date。修改';
   }
 
   @override
-  String get deskTitle => 'Suzu on your desk';
+  String get deskTitle => '桌上的 Suzu';
 
   @override
-  String get deskClose => 'Close Suzu on your desk';
+  String get deskClose => '关闭“桌上的 Suzu”';
 
   @override
-  String get deskNight => 'Night: dark and dim';
+  String get deskNight => '夜间：深色、调暗';
 
   @override
-  String get deskChooseScene => 'Choose a scene';
+  String get deskChooseScene => '选择场景';
 
   @override
   String deskSceneOf(int n, int count) {
-    return 'Scene $n of $count';
+    return '场景 $n/$count';
   }
 
   @override
-  String get deskSwipeHint => 'Swipe sideways for another scene';
+  String get deskSwipeHint => '左右滑动切换场景';
 
   @override
-  String get deskScenes => 'Scenes';
+  String get deskScenes => '场景';
 
   @override
-  String get deskDimAtNight => 'Dim at night';
+  String get deskDimAtNight => '夜间调暗';
 
   @override
   String deskDimAtNightHint(String from, String to) {
-    return 'From $from to $to the scene turns dark and dim.';
+    return '从 $from 到 $to，场景会变深、变暗。';
   }
 
   @override
-  String get deskStaysOnNote => 'The screen stays on while this is open, so a charger is best.';
+  String get deskStaysOnNote => '此页面打开时屏幕保持常亮，建议接上充电器。';
 
   @override
-  String get deskSceneRecord => 'Record player';
+  String get deskSceneRecord => '唱片机';
 
   @override
-  String get deskSceneCassette => 'Cassette deck';
+  String get deskSceneCassette => '卡带机';
 
   @override
-  String get deskSceneRadio => 'Old radio';
+  String get deskSceneRadio => '老式收音机';
 
   @override
-  String get deskSceneComputer => 'Computer, 1990s';
+  String get deskSceneComputer => '90 年代电脑';
 
   @override
-  String get deskSceneNeon => 'Neon night';
+  String get deskSceneNeon => '霓虹之夜';
 
   @override
-  String get deskSceneCalm => 'Calm';
+  String get deskSceneCalm => '宁静';
 
   @override
-  String get deskPlaying => 'Playing';
+  String get deskPlaying => '播放中';
 
   @override
-  String get deskPaused => 'Paused';
+  String get deskPaused => '已暂停';
 }
