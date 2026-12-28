@@ -5,24 +5,44 @@ import 'text_fold.dart';
 /// Files copied from a Mac often keep decomposed Unicode ("が" stored as
 /// "か" + a separate voicing mark), while other tools store the composed
 /// form. Dart has no Unicode normalisation, so both forms are reduced to the
-/// same key: case and common Latin accents folded, combining marks dropped, and
-/// voiced kana mapped to their plain kana.
+/// same key: case and common Latin accents folded, combining marks dropped,
+/// voiced kana mapped to their plain kana, and Korean syllables taken apart into their letters.
 String fileMatchKey(String name) {
   final buffer = StringBuffer();
   for (final rune in foldCommonAccents(name).runes) {
     if (_isCombiningMark(rune)) continue;
+    if (rune >= _firstHangulSyllable && rune <= _lastHangulSyllable) {
+      _writeHangulLetters(buffer, rune - _firstHangulSyllable);
+      continue;
+    }
     buffer.writeCharCode(_plainKanaByVoiced[rune] ?? rune);
   }
   return buffer.toString();
+}
+
+// Korean syllables stand in the order of their letters (Unicode standard, section 3.12).
+const int _firstHangulSyllable = 0xAC00;
+const int _lastHangulSyllable = 0xD7A3;
+const int _firstLeadingConsonant = 0x1100;
+const int _firstVowel = 0x1161;
+const int _beforeFirstTrailingConsonant = 0x11A7;
+const int _vowelCount = 21;
+const int _trailingCount = 28;
+
+/// The syllable with this [index] as the separate letters that a Mac may store ("한" → ㅎ, ㅏ, ㄴ).
+void _writeHangulLetters(StringBuffer buffer, int index) {
+  buffer
+    ..writeCharCode(_firstLeadingConsonant + index ~/ (_vowelCount * _trailingCount))
+    ..writeCharCode(_firstVowel + index % (_vowelCount * _trailingCount) ~/ _trailingCount);
+  final trailing = index % _trailingCount;
+  if (trailing != 0) buffer.writeCharCode(_beforeFirstTrailingConsonant + trailing);
 }
 
 const int _kanaVoicingMark = 0x3099;
 const int _kanaSemiVoicingMark = 0x309A;
 
 bool _isCombiningMark(int rune) =>
-    isCombiningAccent(rune) ||
-    rune == _kanaVoicingMark ||
-    rune == _kanaSemiVoicingMark;
+    isCombiningAccent(rune) || rune == _kanaVoicingMark || rune == _kanaSemiVoicingMark;
 
 /// Hiragana that take a voicing mark: the voiced form is the next code point.
 const List<int> _voiceableHiragana = [
