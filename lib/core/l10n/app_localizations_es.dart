@@ -11792,4 +11792,56 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get songFileJobNote => 'Continúa si cierras esto';
+
+  @override
+  String get deskTitle => 'Suzu on your desk';
+
+  @override
+  String get deskClose => 'Close Suzu on your desk';
+
+  @override
+  String get deskNight => 'Night: dark and dim';
+
+  @override
+  String get deskChooseScene => 'Choose a scene';
+
+  @override
+  String deskSceneOf(int n, int count) {
+    return 'Scene $n of $count';
+  }
+
+  @override
+  String get deskSwipeHint => 'Swipe sideways for another scene';
+
+  @override
+  String get deskScenes => 'Scenes';
+
+  @override
+  String get deskDimAtNight => 'Dim at night';
+
+  @override
+  String deskDimAtNightHint(String from, String to) {
+    return 'From $from to $to the scene turns dark and dim.';
+  }
+
+  @override
+  String get deskStaysOnNote => 'The screen stays on while this is open, so a charger is best.';
+
+  @override
+  String get deskSceneRecord => 'Record player';
+
+  @override
+  String get deskSceneCassette => 'Cassette deck';
+
+  @override
+  String get deskSceneRadio => 'Old radio';
+
+  @override
+  String get deskSceneComputer => 'Computer, 1990s';
+
+  @override
+  String get deskSceneNeon => 'Neon night';
+
+  @override
+  String get deskSceneCalm => 'Calm';
 }

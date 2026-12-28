@@ -4489,5 +4489,85 @@
   "songFileJobPercent": "{percent}% · goes on when you close this",
   "@songFileJobPercent": {"description": "EQ & FX: under songFileJobTitle.", "placeholders": {"percent": {"type": "int", "example": "37"}}},
   "songFileJobNote": "Goes on when you close this",
-  "@songFileJobNote": {"description": "EQ & FX: under songFileJobTitle while it is not known how far the save is."}
+  "@songFileJobNote": {"description": "EQ & FX: under songFileJobTitle while it is not known how far the save is."},
+  "deskTitle": "Suzu on your desk",
+  "@deskTitle": {
+    "description": "Full-screen view for a phone on a stand: menu entry and page name."
+  },
+  "deskClose": "Close Suzu on your desk",
+  "@deskClose": {
+    "description": "Screen reader name of the close button on the desk page."
+  },
+  "deskNight": "Night: dark and dim",
+  "@deskNight": {
+    "description": "Screen reader name of the button that makes the desk page dark and dim."
+  },
+  "deskChooseScene": "Choose a scene",
+  "@deskChooseScene": {
+    "description": "Screen reader name of the button that opens the list of scenes."
+  },
+  "deskSceneOf": "Scene {n} of {count}",
+  "@deskSceneOf": {
+    "description": "Read by the screen reader after the name of the scene.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "deskSwipeHint": "Swipe sideways for another scene",
+  "@deskSwipeHint": {
+    "description": "Shown once, the first time the desk page opens."
+  },
+  "deskScenes": "Scenes",
+  "@deskScenes": {
+    "description": "Title of the sheet with the scenes (looks) of the desk page."
+  },
+  "deskDimAtNight": "Dim at night",
+  "@deskDimAtNight": {
+    "description": "Switch in the sheet Scenes."
+  },
+  "deskDimAtNightHint": "From {from} to {to} the scene turns dark and dim.",
+  "@deskDimAtNightHint": {
+    "description": "Under the switch Dim at night; from and to are clock times.",
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "deskStaysOnNote": "The screen stays on while this is open, so a charger is best.",
+  "@deskStaysOnNote": {
+    "description": "Last line of the sheet Scenes."
+  },
+  "deskSceneRecord": "Record player",
+  "@deskSceneRecord": {
+    "description": "Name of a scene of the desk page."
+  },
+  "deskSceneCassette": "Cassette deck",
+  "@deskSceneCassette": {
+    "description": "Name of a scene of the desk page."
+  },
+  "deskSceneRadio": "Old radio",
+  "@deskSceneRadio": {
+    "description": "Name of a scene of the desk page."
+  },
+  "deskSceneComputer": "Computer, 1990s",
+  "@deskSceneComputer": {
+    "description": "Name of a scene of the desk page: a computer of the 1990s."
+  },
+  "deskSceneNeon": "Neon night",
+  "@deskSceneNeon": {
+    "description": "Name of a scene of the desk page."
+  },
+  "deskSceneCalm": "Calm",
+  "@deskSceneCalm": {
+    "description": "Name of a scene of the desk page."
+  }
 }
