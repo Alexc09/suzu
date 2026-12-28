@@ -40,7 +40,7 @@ void main() {
     expect(await countPaints<RenderCustomPaint>(tester, second), inInclusiveRange(20, 22));
     expect(painterOf<DeskProgressPainter>(tester).progress.value.share, 0.25);
     song.progress.value = const DeskProgress(Duration(seconds: 51), Duration(seconds: 200));
-    expect(await countPaints<RenderParagraph>(tester, second), 0);
+    expect(await countPaints<RenderParagraph>(tester, second), 1, reason: 'only the time');
     await tester.pumpWidget(const SizedBox());
   });
 }

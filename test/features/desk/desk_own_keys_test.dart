@@ -7,6 +7,7 @@ import 'package:music_player/features/desk/desk_scene.dart';
 import 'package:music_player/features/desk/desk_seek_line.dart';
 import 'package:music_player/features/desk/desk_touch.dart';
 import 'package:music_player/features/desk/scenes/calm_scene.dart';
+import 'package:music_player/features/desk/scenes/neon_scene.dart';
 
 import '../../core/ui_test_kit.dart';
 import 'desk_scene_test_kit.dart';
@@ -29,7 +30,7 @@ void main() {
       .opacity
       .value;
 
-  for (final scene in [calmScene]) {
+  for (final scene in [calmScene, neonScene]) {
     for (final isUpright in [true, false]) {
       final size = isUpright ? const Size(412, 915) : const Size(915, 412);
       testWidgets('${scene.id} at $size: its keys act, and are 48 or more also at 200% text', (
