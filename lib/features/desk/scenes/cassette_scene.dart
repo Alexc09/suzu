@@ -4,14 +4,26 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/l10n/app_localizations.dart';
+import '../../../core/theme/app_icons.dart';
+import '../../../core/theme/app_motion.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/theme/oklch.dart';
+import '../desk_metal_key.dart';
 import '../desk_parts.dart';
 import '../desk_scene.dart';
+import '../desk_touch.dart';
+import 'cassette_reels.dart';
+import 'cassette_winding.dart';
 
 /// A cassette in its deck with the song written on its label; the tape winds from the left reel to
 /// the right one as the song goes on. Measures: tonal-desk.css.
-const cassetteScene = DeskScene(id: 'cassette', name: _name, backdrop: _backdrop, build: _build);
+const cassetteScene = DeskScene(
+  id: 'cassette',
+  name: _name,
+  backdrop: _backdrop,
+  build: _build,
+  hasOwnControls: true,
+);
 
 String _name(AppLocalizations l10n) => l10n.deskSceneCassette;
 
@@ -31,15 +43,21 @@ Widget _build(BuildContext context, DeskSceneData data) => Stack(
           Positioned(
             left: 22,
             top: 352,
-            child: _Deck(data: data, places: const _Places(width: 368, tapeHeight: 210)),
+            child: _Deck(
+              data: data,
+              places: const _Places(width: 368, tapeHeight: 210, isUpright: true),
+            ),
           ),
         ]
       : [
           Positioned(left: 56, top: 88, child: _CoverCard(data: data, size: 236)),
           Positioned(
             left: 330,
-            top: 50,
-            child: _Deck(data: data, places: const _Places(width: 545, tapeHeight: 204)),
+            top: 36,
+            child: _Deck(
+              data: data,
+              places: const _Places(width: 545, tapeHeight: 204, isUpright: false),
+            ),
           ),
         ],
 );
@@ -70,12 +88,18 @@ class _CoverCard extends StatelessWidget {
 /// Where the parts lie in a deck of [width]; from the outside in: deck, window, tape, label.
 @immutable
 class _Places {
-  const _Places({required this.width, required this.tapeHeight});
+  const _Places({required this.width, required this.tapeHeight, required this.isUpright});
 
   static const double padding = 20;
   static const double rowHeight = 28;
   static const double _windowPadding = 12;
+  static const double windowRadius = 12;
   static const double _rowGap = 16;
+  static const int _keyCount = 4;
+  static const double _keyHeight = 56;
+  static const double _keyGap = 8;
+  static const double _keysTopGap = 14;
+  static const double _keyWidthSideways = 64;
   static const double _reelsSide = 14;
   static const double _reelsBottom = 6;
   static const double _reel = 92;
@@ -84,7 +108,10 @@ class _Places {
   final double width;
   final double tapeHeight;
 
-  Size get deck => Size(width, rowTop + rowHeight + padding);
+  /// The keys lie below the counter then, and beside it otherwise.
+  final bool isUpright;
+
+  Size get deck => Size(width, keys.bottom + padding);
 
   Rect get window => const Offset(padding, padding) & Size(width - 2 * padding, tapeHeight + 24);
 
@@ -97,7 +124,34 @@ class _Places {
 
   Rect get side => Rect.fromLTWH(label.right - 28, label.top + 8, 20, 20);
 
-  double get rowTop => padding + tapeHeight + 2 * _windowPadding + _rowGap;
+  double get _bottomTop => window.bottom + _rowGap;
+
+  /// The counter and the lamp.
+  Rect get row => isUpright
+      ? Rect.fromLTWH(padding, _bottomTop, width - 2 * padding, rowHeight)
+      : Rect.fromLTRB(
+          padding,
+          keys.center.dy - rowHeight / 2,
+          keys.left - _rowGap,
+          keys.center.dy + rowHeight / 2,
+        );
+
+  Rect get keys {
+    final right = width - padding;
+    return isUpright
+        ? Rect.fromLTWH(padding, _bottomTop + rowHeight + _keysTopGap, right - padding, _keyHeight)
+        : Rect.fromLTWH(
+            right - _keyCount * (_keyWidthSideways + _keyGap) + _keyGap,
+            _bottomTop,
+            _keyCount * (_keyWidthSideways + _keyGap) - _keyGap,
+            _keyHeight,
+          );
+  }
+
+  Rect keyAt(int index) {
+    final keyWidth = (keys.width + _keyGap) / _keyCount - _keyGap;
+    return Rect.fromLTWH(keys.left + index * (keyWidth + _keyGap), keys.top, keyWidth, _keyHeight);
+  }
 
   /// Both reels, as high as a full one.
   Rect get reels => Rect.fromLTRB(
@@ -115,9 +169,17 @@ class _Places {
 }
 
 /// Only the hubs turn, and once a second the tape and the counter change: all else stays painted.
-class _Deck extends StatelessWidget {
+class _Deck extends StatefulWidget {
   const _Deck({required this.data, required this.places});
 
+  final DeskSceneData data;
+  final _Places places;
+
+  @override
+  State<_Deck> createState() => _DeckState();
+}
+
+class _DeckState extends State<_Deck> {
   static const _turn = Duration(milliseconds: 2600);
 
   /// A step moves the rim of a hub by 2 dp.
@@ -125,61 +187,161 @@ class _Deck extends StatelessWidget {
 
   static double _shareOf(DeskSceneData data) => data.progress.value.share;
 
-  final DeskSceneData data;
-  final _Places places;
+  late final _winding = CassetteWinding(
+    dataOf: () => widget.data,
+    onChanged: () => setState(() {}),
+  );
 
   @override
-  Widget build(BuildContext context) => SizedBox.fromSize(
-    size: places.deck,
-    child: Stack(
-      children: [
-        Positioned.fill(
-          child: RepaintBoundary(child: CustomPaint(painter: _DeckPainter(places))),
-        ),
-        Positioned.fromRect(
-          rect: places.words,
-          child: _LabelWords(data: data, width: places.words.width),
-        ),
-        Positioned.fromRect(rect: places.side, child: const _SideSign()),
-        Positioned.fromRect(
-          rect: places.reels,
-          child: DeskGlide(
-            data: data,
-            valueOf: _shareOf,
-            builder: (context, share) => RepaintBoundary(
-              child: CustomPaint(
-                painter: CassetteTapePainter(share: share, reelInset: places.reelInset),
+  void dispose() {
+    _winding.dispose();
+    super.dispose();
+  }
+
+  void _wind(int direction) => _winding.start(direction, turnsReels: !AppMotion.isReduced(context));
+
+  void _endWinding({required bool isCancelled}) =>
+      isCancelled ? _winding.cancel() : _winding.letGo();
+
+  @override
+  Widget build(BuildContext context) {
+    final _Deck(:data, :places) = widget;
+    return SizedBox.fromSize(
+      size: places.deck,
+      child: Stack(
+        children: [
+          Positioned.fill(
+            child: RepaintBoundary(child: CustomPaint(painter: _DeckPainter(places))),
+          ),
+          Positioned.fromRect(
+            rect: places.words,
+            child: _LabelWords(data: data, width: places.words.width),
+          ),
+          Positioned.fromRect(rect: places.side, child: const _SideSign()),
+          Positioned.fromRect(
+            rect: places.reels,
+            child: DeskGlide(
+              data: data,
+              valueOf: _shareOf,
+              builder: (context, share) => RepaintBoundary(
+                child: CustomPaint(
+                  painter: CassetteTapePainter(share: share, reelInset: places.reelInset),
+                ),
               ),
             ),
           ),
-        ),
-        Positioned.fromRect(
-          rect: places.reels,
-          child: DeskSteps(
-            isMoving: data.isMoving,
-            period: _turn,
-            stepsPerSecond: _turnStepsPerSecond,
-            builder: (context, share) => RepaintBoundary(
-              child: CustomPaint(
-                painter: CassetteHubsPainter(turn: share, reelInset: places.reelInset),
+          Positioned.fromRect(
+            rect: places.reels,
+            child: DeskSteps(
+              isMoving: data.isMoving && !_winding.isWinding,
+              period: _turn,
+              stepsPerSecond: _turnStepsPerSecond,
+              builder: (context, share) => RepaintBoundary(
+                child: CustomPaint(
+                  painter: CassetteHubsPainter(
+                    turn: share,
+                    wound: _winding.turns,
+                    reelInset: places.reelInset,
+                  ),
+                ),
               ),
             ),
           ),
-        ),
-        Positioned(
-          left: _Places.padding,
-          right: _Places.padding,
-          top: places.rowTop,
-          height: _Places.rowHeight,
-          child: Row(
-            children: [
-              _Counter(progress: data.progress),
-              const SizedBox(width: 16),
-              Expanded(child: _Lamp(isPlaying: data.isPlaying)),
-            ],
+          Positioned.fromRect(
+            rect: places.window,
+            child: DeskKey(
+              label: null,
+              onPressed: data.actions.playPause,
+              builder: (_, _) => const SizedBox.expand(),
+            ),
           ),
-        ),
-      ],
+          Positioned.fromRect(
+            rect: places.row,
+            child: Row(
+              children: [
+                DeskSpokenPlace(
+                  data: data,
+                  cornerRadius: 3,
+                  child: _Counter(progress: data.progress),
+                ),
+                SizedBox(width: places.isUpright ? 16 : 14),
+                Expanded(
+                  child: Align(
+                    alignment: places.isUpright ? Alignment.centerRight : Alignment.centerLeft,
+                    child: DeskKey(
+                      label: null,
+                      onPressed: data.actions.playPause,
+                      builder: (_, isPressed) =>
+                          _Lamp(isPlaying: data.isPlaying, isPressed: isPressed),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          ..._buildKeys(AppLocalizations.of(context)),
+        ],
+      ),
+    );
+  }
+
+  List<Widget> _buildKeys(AppLocalizations l10n) {
+    final _Deck(:data, :places) = widget;
+    final DeskSceneData(:actions, :isPlaying) = data;
+    Widget key(int index, DeskKey key) =>
+        Positioned.fromRect(rect: places.keyAt(index), child: key);
+    DeskKey winder(IconData icon, String label, VoidCallback skip, int direction) => DeskKey(
+      label: label,
+      onPressed: skip,
+      onHoldStart: () => _wind(direction),
+      onHoldEnd: _endWinding,
+      builder: (_, isPressed) => _KeyPicture(icon: icon, isDown: isPressed),
+    );
+    // Play and Pause only do what is written on them: pressed while down already, they do nothing.
+    DeskKey latch(IconData icon, String label, Color light, {required bool isOn}) => DeskKey(
+      label: label,
+      isOn: isOn,
+      onPressed: isOn ? () {} : actions.playPause,
+      builder: (_, isPressed) =>
+          _KeyPicture(icon: icon, isDown: isPressed || isOn, light: isOn ? light : null),
+    );
+    return [
+      key(0, winder(AppIcons.fastRewind, l10n.previous, actions.previous, -1)),
+      key(1, latch(AppIcons.playArrow, l10n.play, oklch(0.8, 0.14, 150), isOn: isPlaying)),
+      key(2, latch(AppIcons.pause, l10n.pause, oklch(0.82, 0.13, 75), isOn: !isPlaying)),
+      key(3, winder(AppIcons.fastForward, l10n.next, actions.next, 1)),
+    ];
+  }
+}
+
+class _KeyPicture extends StatelessWidget {
+  const _KeyPicture({required this.icon, required this.isDown, this.light});
+
+  static final _look = DeskMetalLook(
+    up: (oklch(0.42, 0.005, 250), oklch(0.3, 0.005, 250)),
+    down: (oklch(0.28, 0.005, 250), oklch(0.34, 0.005, 250)),
+    topRadius: 7,
+    bottomRadius: 10,
+    lightLine: 0.18,
+    edge: oklch(0.15, 0, 0),
+    edgeHeight: 4,
+    shadow: (y: 7, blur: 12, opacity: 0.5),
+    innerShadow: (y: 2, blur: 7, opacity: 0.6),
+    travel: 3,
+  );
+
+  final IconData icon;
+  final bool isDown;
+
+  /// The icon's colour while the key stays down.
+  final Color? light;
+
+  @override
+  Widget build(BuildContext context) => RepaintBoundary(
+    child: DeskMetalKey(
+      look: _look,
+      isDown: isDown,
+      child: Icon(icon, size: 28, fill: 1, color: light ?? oklch(0.88, 0.01, 250)),
     ),
   );
 }
@@ -313,14 +475,15 @@ class _Wheel extends StatelessWidget {
   );
 }
 
-/// Green "PLAY" or amber "PAUSE". Silent for a screen reader: the page's Play and Pause button says
-/// what a tap does, and this would say the opposite.
+/// Green "PLAY" or amber "PAUSE". Silent for a screen reader: the keys Play and Pause say what a tap
+/// does, and this would say the opposite.
 class _Lamp extends StatelessWidget {
-  const _Lamp({required this.isPlaying});
+  const _Lamp({required this.isPlaying, required this.isPressed});
 
   static const double _textSize = 12;
 
   final bool isPlaying;
+  final bool isPressed;
 
   @override
   Widget build(BuildContext context) {
@@ -329,8 +492,8 @@ class _Lamp extends StatelessWidget {
     return ExcludeSemantics(
       child: FittedBox(
         fit: BoxFit.scaleDown,
-        alignment: Alignment.centerRight,
         child: Row(
+          mainAxisSize: MainAxisSize.min,
           children: [
             Container(
               width: 8,
@@ -352,7 +515,7 @@ class _Lamp extends StatelessWidget {
                 height: 1,
                 leadingDistribution: TextLeadingDistribution.even,
                 letterSpacing: 0.12 * _textSize,
-                color: oklch(0.7, 0.01, 250),
+                color: oklch(isPressed ? 0.9 : 0.7, 0.01, 250),
               ),
             ),
           ],
@@ -377,7 +540,7 @@ class _DeckPainter extends CustomPainter {
     _fill(canvas, deck, oklch(0.27, 0.005, 250), oklch(0.2, 0.005, 250));
     paintDeskLightLine(canvas, deck, opacity: 0.07);
 
-    final window = _rounded(places.window, 12);
+    final window = _rounded(places.window, _Places.windowRadius);
     canvas.drawRRect(window, Paint()..color = oklch(0.09, 0, 0));
     paintDeskInnerShadow(canvas, window, y: 2, blur: 8, color: Colors.black.withValues(alpha: 0.7));
     _fill(canvas, _rounded(places.tape, 10), oklch(0.32, 0.008, 250), oklch(0.25, 0.008, 250));
@@ -407,83 +570,4 @@ class _DeckPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_DeckPainter oldDelegate) => oldDelegate.places != places;
-}
-
-/// The tape on both reels: what the left one loses the right one gets.
-class CassetteTapePainter extends CustomPainter {
-  CassetteTapePainter({required this.share, required this.reelInset}) : super(repaint: share);
-
-  static const double _empty = 38;
-  static const double _full = 90;
-
-  /// CSS sizes the gradient to the corner of the reel's square.
-  static const double _gradientReach = math.sqrt2;
-
-  final ValueListenable<double> share;
-  final double reelInset;
-
-  double get leftDiameter => _full - (_full - _empty) * share.value;
-  double get rightDiameter => _empty + (_full - _empty) * share.value;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    _paintReel(canvas, Offset(reelInset, size.height / 2), leftDiameter / 2);
-    _paintReel(canvas, Offset(size.width - reelInset, size.height / 2), rightDiameter / 2);
-  }
-
-  void _paintReel(Canvas canvas, Offset center, double radius) {
-    canvas.drawCircle(center, radius + 1, Paint()..color = Colors.black.withValues(alpha: 0.5));
-    final inner = oklch(0.26, 0.03, 45);
-    final outer = oklch(0.2, 0.025, 40);
-    final reach = Rect.fromCircle(center: center, radius: radius * _gradientReach);
-    canvas.drawCircle(
-      center,
-      radius,
-      Paint()
-        ..shader = RadialGradient(
-          colors: [inner, inner, outer, outer],
-          stops: const [0, 0.55, 0.56, 1],
-        ).createShader(reach),
-    );
-  }
-
-  @override
-  bool shouldRepaint(CassetteTapePainter oldDelegate) =>
-      oldDelegate.share != share || oldDelegate.reelInset != reelInset;
-}
-
-/// The two toothed hubs, which turn together.
-class CassetteHubsPainter extends CustomPainter {
-  CassetteHubsPainter({required this.turn, required this.reelInset}) : super(repaint: turn);
-
-  static const double _hole = 7.25;
-  static const double _radius = 18;
-  static const int _teeth = 6;
-  static const double _toothAngle = 18 * math.pi / 180;
-
-  final ValueListenable<double> turn;
-  final double reelInset;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final ring = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = _radius - _hole;
-    for (final x in [reelInset, size.width - reelInset]) {
-      final middle = Rect.fromCircle(
-        center: Offset(x, size.height / 2),
-        radius: (_radius + _hole) / 2,
-      );
-      canvas.drawOval(middle, ring..color = oklch(0.3, 0, 0));
-      ring.color = oklch(0.84, 0.005, 250);
-      for (var tooth = 0; tooth < _teeth; tooth++) {
-        final start = (turn.value + tooth / _teeth) * 2 * math.pi - math.pi / 2;
-        canvas.drawArc(middle, start, _toothAngle, false, ring);
-      }
-    }
-  }
-
-  @override
-  bool shouldRepaint(CassetteHubsPainter oldDelegate) =>
-      oldDelegate.turn != turn || oldDelegate.reelInset != reelInset;
 }
