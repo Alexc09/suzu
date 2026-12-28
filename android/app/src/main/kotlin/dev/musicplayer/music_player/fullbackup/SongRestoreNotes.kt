@@ -46,11 +46,11 @@ class SongRestoreNotes(context: Context, private val appRun: String = THIS_APP_R
     /** The temporary names of all songs but those that this run of the app may still be writing. */
     fun ofEndedRestores(): List<String> = preferences.all.filterValues { it != appRun }.keys.toList()
 
-    private companion object {
-        const val FILE = "unfinished_restored_songs"
-        const val NO_RUN = ""
+    companion object {
+        private const val FILE = "unfinished_restored_songs"
+        private const val NO_RUN = ""
 
         /** New each time Android starts the app's process. */
-        val THIS_APP_RUN = UUID.randomUUID().toString()
+        internal val THIS_APP_RUN = UUID.randomUUID().toString()
     }
 }
