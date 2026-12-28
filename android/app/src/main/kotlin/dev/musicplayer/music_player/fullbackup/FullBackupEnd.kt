@@ -16,7 +16,14 @@ sealed interface FullBackupEnd {
 
     data class NoSongReadable(val leftOut: List<LeftOutSong>) : FullBackupEnd
 
+    /** The user stopped it. [FullBackupSave] ends like this for any stop; [FullBackupJobs] knows who asked for it. */
     data object Stopped : FullBackupEnd
+
+    /**
+     * Android ended the work or the whole app before the backup was whole. [fileName] is the name it was to get; null
+     * when it had none yet. Only [FullBackupJobs] gives this end.
+     */
+    data class CutOff(val fileName: String?) : FullBackupEnd
 
     /** [reason] is for the log, not for the user. */
     data class Failed(val reason: String) : FullBackupEnd

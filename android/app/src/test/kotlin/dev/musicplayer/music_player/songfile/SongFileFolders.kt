@@ -205,6 +205,8 @@ class FakePickedFolder : ContentProvider(), TestFolder {
 
     override fun addFile(name: String, bytes: ByteArray) = folder.resolve(name).writeBytes(bytes)
 
+    fun deleteForTest(name: String) = folder.resolve(name).delete()
+
     fun deleteFolder() {
         folder.listFiles().orEmpty().forEach { it.delete() }
         folder.delete()

@@ -48,6 +48,23 @@ class FullBackupNotes(
         return File(smallZipFolder, "$appRun-${UUID.randomUUID()}$ENDING")
     }
 
+    /**
+     * Moves [from] to a place of [newSmallZip], or copies and deletes it where Android can't move it. Throws
+     * [IOException], with [from] still there, when it can do neither.
+     */
+    fun takeSmallZip(from: File): File {
+        val taken = newSmallZip()
+        if (from.renameTo(taken)) return taken
+        try {
+            from.copyTo(taken)
+        } catch (e: IOException) {
+            taken.delete()
+            throw e
+        }
+        from.delete()
+        return taken
+    }
+
     fun smallZipsOfEarlierRuns(): List<File> = smallZipFolder.listFiles().orEmpty().filterNot { it.name.startsWith(appRun) }
 
     /** Notes a new backup. Throws [IOException] when the note does not get to the disk. */
