@@ -89,12 +89,93 @@ class MusicPlacementTest {
         assertEquals(listOf("$card/Music/one.mp3", "$phone/Music/one.mp3"), places.map { it.path })
     }
 
+    private fun numbered(name: String, relativePath: String = "Music/") =
+        SongPlace.Add("$phone/$relativePath$name", relativePath, name, isDownload = false, isOtherFolder = false)
+
     @Test
-    fun twoSongsOfTheBackupForOnePlace() {
-        val first = song("$phone/Music/one.mp3")
-        val target = "$phone/Music/one.mp3"
-        assertEquals(listOf(added("Music/"), SongPlace.HereAlready(target)), place(listOf(first, song("$card/Music/one.mp3"))))
-        // Same size, other content: the checksum tells.
-        assertEquals(listOf(added("Music/"), SongPlace.InTheWay(target)), place(listOf(first, song("$card/Music/one.mp3", crc32 = 8))))
+    fun theSameSongTwiceIsWrittenOnce() {
+        val twins = listOf(song("$phone/Music/one.mp3"), song("$card/Music/one.mp3"))
+        assertEquals(listOf(added("Music/"), SongPlace.Twin(0, added("Music/"))), place(twins))
+        assertEquals(listOf(SongPlace.Twin(1, added("Music/")), added("Music/")), place(twins.reversed()))
+        val own = PresentFile("$phone/Music/one.mp3", 9)
+        assertEquals(List(2) { SongPlace.InTheWay(own.path) }, place(twins, own))
+    }
+
+    @Test
+    fun twoDifferentSongsForOnePlaceBothComeBack() {
+        // Same size, other content: the checksum tells. The phone's own song keeps its name in any order.
+        for (cardSong in listOf(song("$card/Music/one.mp3", crc32 = 8), song("$card/Music/one.mp3", sizeBytes = 6))) {
+            val songs = listOf(song("$phone/Music/one.mp3"), cardSong)
+            val places = listOf(added("Music/"), numbered("one (2).mp3"))
+            assertEquals(places, place(songs))
+            assertEquals(places.reversed(), place(songs.reversed()))
+        }
+    }
+
+    @Test
+    fun aSecondRestoreFindsWhatTheFirstWrote() {
+        val songs = listOf(
+            song("$card/Music/one.mp3", crc32 = 8),
+            song("$phone/Music/one.mp3"),
+            song("/storage/9999-0000/Music/one.mp3", sizeBytes = 6),
+            // Has the number already that another song would get.
+            song("$card/Music/one (2).mp3", crc32 = 9),
+            song("$phone/Songs/one.mp3"),
+            song("$phone/Music/Songs/one.mp3", crc32 = 3),
+        )
+        val fresh = place(songs)
+        assertEquals(6, fresh.map { it.path }.toSet().size)
+        assertEquals("$phone/Music/one.mp3", fresh[1].path)
+        assertEquals("$phone/Music/one (2).mp3", fresh[3].path)
+        assertEquals("$phone/Music/Songs/one.mp3", fresh[5].path)
+        // Whichever songs were written before the first restore ended.
+        for (written in 0 until (1 shl songs.size)) {
+            val present = songs.indices.filter { written shr it and 1 == 1 }.map { PresentFile(fresh[it].path, songs[it].sizeBytes) }
+            val expected = songs.indices.map { if (written shr it and 1 == 1) SongPlace.HereAlready(fresh[it].path) else fresh[it] }
+            assertEquals("$written", expected, place(songs, *present.toTypedArray()))
+        }
+    }
+
+    @Test
+    fun aSongOnThePhoneIsNotTakenForTheOneFromTheCard() {
+        // The user's phone still has its song; the one of the card, as large, is missing.
+        val own = PresentFile("$phone/Music/one.mp3", 5)
+        val songs = listOf(song("$card/Music/one.mp3", crc32 = 8), song("$phone/Music/one.mp3"))
+        assertEquals(listOf(numbered("one (2).mp3"), SongPlace.HereAlready(own.path)), place(songs, own))
+        val onCard = PresentFile("$card/Music/one.mp3", 5)
+        assertEquals(listOf(SongPlace.HereAlready(onCard.path), added("Music/")), place(songs, onCard))
+    }
+
+    @Test
+    fun onlyAFileOfTheUserLeavesASongOut() {
+        val songs = listOf(song("$phone/Music/one.mp3"), song("$card/Music/one.mp3", sizeBytes = 6))
+        val own = PresentFile("$phone/Music/one.mp3", 9)
+        assertEquals(List(2) { SongPlace.InTheWay(own.path) }, place(songs, own))
+        // A number that the user has is not used, and found again afterwards.
+        val second = PresentFile("$phone/Music/one (2).mp3", 9)
+        assertEquals(listOf(added("Music/"), numbered("one (3).mp3")), place(songs, second))
+        val third = PresentFile("$phone/Music/one (3).mp3", 6)
+        assertEquals(SongPlace.HereAlready(third.path), place(songs, second, third)[1])
+    }
+
+    @Test
+    fun aLongNameGetsItsNumberToo() {
+        val name = "é".repeat(125) + ".mp3"
+        val places = place(listOf(song("$phone/Music/$name"), song("$card/Music/$name", crc32 = 8)))
+        assertEquals(numbered("é".repeat(123) + " (2).mp3"), places[1])
+    }
+
+    @Test
+    fun namesThatAndroidChanges() {
+        val own = song("$phone/Music/What?/a:b.mp3")
+        assertEquals(numbered("a_b.mp3", "Music/What_/"), place(own))
+        val restored = PresentFile("$phone/Music/What_/a_b.mp3", 5)
+        assertEquals(SongPlace.HereAlready(restored.path), place(own, restored))
+    }
+
+    @Test(timeout = 20_000)
+    fun manySongsForOnePlace() {
+        val songs = List(50_000) { song("$card/Music/one.mp3", crc32 = it.toLong()) }
+        assertEquals("one (50000).mp3", (place(songs).last() as SongPlace.Add).fileName)
     }
 }
