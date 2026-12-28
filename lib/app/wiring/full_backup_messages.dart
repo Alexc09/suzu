@@ -66,7 +66,7 @@ final fullBackupMessagesProvider = Provider<void>((ref) {
   final lifecycle = AppLifecycleListener(onResume: () => unawaited(tell()));
   ref.onDispose(lifecycle.dispose);
   ref.listen(
-    fullBackupViewModelProvider.select((state) => state.end),
+    fullBackupViewModelProvider.select((state) => (state.end, state.givenBackCount)),
     (_, _) => unawaited(tell()),
     fireImmediately: true,
   );

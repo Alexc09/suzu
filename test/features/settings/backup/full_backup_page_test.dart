@@ -176,8 +176,22 @@ void main() {
     final phone = await phoneWithSongs(tester, isOn: true, job: _running);
     await open(tester, phone);
     phone.jobs.end((folder) => saved(folder, leftOut: 7));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(
+      find.descendant(
+        of: find.byType(SnackBar),
+        matching: find.text('Backup saved, but 7 songs are missing from it'),
+      ),
+      findsOneWidget,
+    );
     await settleBackup(tester, 8);
-    expect(find.text('Backup saved, but 7 songs are missing from it'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(FullBackupLeftOutSheet),
+        matching: find.text('Backup saved, but 7 songs are missing from it'),
+      ),
+      findsOneWidget,
+    );
     expect(find.textContaining('Lost song'), findsNWidgets(3));
     expect(await untoldEnd(tester, phone), isA<FullBackupSaved>(), reason: 'not seen to its end');
     await tapText(tester, 'Show all 7');

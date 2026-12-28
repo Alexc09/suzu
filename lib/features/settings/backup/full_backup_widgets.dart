@@ -264,12 +264,7 @@ class _FullBackupEndsState extends ConsumerState<FullBackupEnds> {
     final l10n = AppLocalizations.of(context);
     if (end is FullBackupSaved || end is FullBackupStopped) {
       if (_viewModel.claimMessage(end)) {
-        showAppSnackBar(
-          context,
-          message: end is FullBackupSaved
-              ? _savedMessage(l10n, end)
-              : fullBackupEndMessage(l10n, end),
-        );
+        showAppSnackBar(context, message: fullBackupEndMessage(l10n, end));
       }
       if (isToldByMessage(end)) {
         unawaited(_viewModel.forget(end));
@@ -288,12 +283,13 @@ class _FullBackupEndsState extends ConsumerState<FullBackupEnds> {
     _sheetEnd = end;
     await Future<void>.delayed(_sheetWait);
     if (!mounted || _viewModel.pagePlace != BackupPagePlace.onShow) {
-      // Once the page shows again.
+      // Once the page shows again, or by the message on another page.
       _sheetEnd = null;
+      _viewModel.giveBack(end);
       return;
     }
     final artists = await _artistsOf(end);
-    if (!mounted) return;
+    if (!mounted) return _viewModel.giveBack(end);
     await showAppBottomSheet<void>(
       context: context,
       builder: (_) => FullBackupLeftOutSheet(songs: end.leftOut, artists: artists),

@@ -18,6 +18,7 @@ class FullBackupViewState {
     this.isStarting = false,
     this.isStopping = false,
     this.job,
+    this.givenBackCount = 0,
   });
 
   /// "Include your songs" as saved.
@@ -32,6 +33,9 @@ class FullBackupViewState {
 
   /// The running backup, or an end that the user has not seen.
   final FullBackupState? job;
+
+  /// Goes up when an end has to be told after all ([FullBackupViewModel.giveBack]).
+  final int givenBackCount;
 
   /// The switch shows. Never where the platform can't make these backups: [songs] stays null there.
   bool get isOffered => (songs?.count ?? 0) > 0;
@@ -57,12 +61,14 @@ class FullBackupViewState {
     bool? isStarting,
     bool? isStopping,
     FullBackupState? Function()? job,
+    int? givenBackCount,
   }) => FullBackupViewState(
     isChosen: isChosen ?? this.isChosen,
     songs: songs ?? this.songs,
     isStarting: isStarting ?? this.isStarting,
     isStopping: isStopping ?? this.isStopping,
     job: job == null ? this.job : job(),
+    givenBackCount: givenBackCount ?? this.givenBackCount,
   );
 }
 
@@ -173,6 +179,13 @@ class FullBackupViewModel extends Notifier<FullBackupViewState> {
     if (wasTold(end)) return false;
     _toldEnd = end;
     return true;
+  }
+
+  /// The caller of [claimMessage] could not tell all of [end] after all; the next page does it.
+  void giveBack(FullBackupEnd end) {
+    if (!ref.mounted || !wasTold(end) || !identical(state.job, end)) return;
+    _toldEnd = null;
+    state = state.copyWith(givenBackCount: state.givenBackCount + 1);
   }
 
   /// The user has seen [end]. A newer one stays.

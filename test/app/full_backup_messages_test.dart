@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -81,6 +83,34 @@ void main() {
     tester
         .state<NavigatorState>(find.byType(Navigator))
         .push(MaterialPageRoute<void>(builder: (_) => const BackupPage()));
+    await settleBackup(tester, 8);
+    expect(find.byType(FullBackupLeftOutSheet), findsOneWidget);
+    await closeBackupApp(tester);
+  });
+
+  testWidgets('songs left out are told again when the Backup page closes before their sheet', (
+    tester,
+  ) async {
+    final phone = FullBackupPhone(job: _running);
+    await startApp(tester, phone);
+    final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+    unawaited(navigator.push(MaterialPageRoute<void>(builder: (_) => const BackupPage())));
+    await settleBackup(tester);
+    phone.jobs.end((folder) => saved(folder, leftOut: 7));
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 30)));
+    await tester.pump(const Duration(milliseconds: 300));
+    navigator.pop();
+    // Fine frames: the page is gone before its sheet would open.
+    for (var i = 0; i < 40; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    for (var i = 0; i < 25; i++) {
+      await settleBackup(tester, 1);
+    }
+    expect(find.byType(BackupPage), findsNothing);
+    expect(find.byType(FullBackupLeftOutSheet), findsNothing);
+    expect(find.text('Backup saved, but 7 songs are missing from it'), findsOneWidget);
+    await tester.tap(find.text('Show'));
     await settleBackup(tester, 8);
     expect(find.byType(FullBackupLeftOutSheet), findsOneWidget);
     await closeBackupApp(tester);
