@@ -1167,6 +1167,10 @@ Old radio, "Computer, 1990s", Neon night and Calm.
   when the finger leaves (`desk_song_place.dart`). A swipe that starts on the line never changes the scene; one that
   starts on the cover does. The parts for this are in `desk_touch.dart`.
 - **Burn-in:** the picture shifts a few pixels every 8 minutes.
+- **Old radio:** the needle follows a finger on the dial, and the Tune knob moves through the song by a drag to the
+  right or up (260 dp for the whole song). The left knob plays and pauses, the two ivory keys skip.
+- **Computer, 1990s:** a tap on the seek bar jumps there and its thumb drags. Play and Pause are two keys: the one that
+  would change nothing does nothing. X closes the page, and "Suzu" in the task bar opens the list of scenes.
 - **Bars that follow the music:** the twelve bars of "Computer, 1990s" show how loud the sound is that is heard at that
   moment, from low notes (left) to high ones (right), after the equalizer, the effects and fades. A small line stays at
   each peak for 0.6 seconds. Paused the bars sink; with "Remove animations" they are a flat low row. The sound is measured
