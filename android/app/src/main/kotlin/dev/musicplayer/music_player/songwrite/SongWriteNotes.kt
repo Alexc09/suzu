@@ -1,5 +1,6 @@
 package dev.musicplayer.music_player.songwrite
 
+import android.content.Context
 import java.io.DataInputStream
 import java.io.DataOutputStream
 import java.io.File
@@ -116,10 +117,15 @@ class SongWriteNotes(private val dir: File) {
 
     private fun noteFile(mediaStoreId: Long) = File(dir, "$mediaStoreId$NOTE_END")
 
-    private companion object {
-        const val ORIGINAL = "original"
-        const val NEW = "new"
-        const val PRESENT = "present"
-        const val NOTE_END = ".note"
+    companion object {
+        private const val FOLDER = "song-writes"
+
+        /** The ones of the app. */
+        fun of(context: Context) = SongWriteNotes(File(context.noBackupFilesDir, FOLDER))
+
+        private const val ORIGINAL = "original"
+        private const val NEW = "new"
+        private const val PRESENT = "present"
+        private const val NOTE_END = ".note"
     }
 }
