@@ -84,6 +84,27 @@ class BackupDocument {
   /// The saved chords, with the same rules as [analysis].
   final BackupChords? chords;
 
+  /// A file of Suzu's computer program: song analysis or chords, and no part of the user's own (each
+  /// is null, not only empty). Such a file only adds to what the phone has and replaces nothing.
+  bool get holdsOnlyResults =>
+      (analysis != null || chords != null) &&
+      [
+        playlists,
+        favourites,
+        ratings,
+        notes,
+        playEvents,
+        labelFixes,
+        tagFamilyFixes,
+        pinnedLabels,
+        settings,
+        soundSettings,
+        smartPlaylists,
+        ownProgressions,
+        chordPicks,
+        lyricShifts,
+      ].every((part) => part == null);
+
   /// Tag fixes as the screens count them: song fixes and "hide this label" of both kinds.
   int get tagFixCount => (labelFixes?.length ?? 0) + (tagFamilyFixes?.length ?? 0);
 
