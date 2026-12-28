@@ -25,6 +25,17 @@ BoxShadow deskShadow({required double y, required double blur, required double o
       blurRadius: (blur / 2 - 0.5) / 0.57735,
     );
 
+/// Light around a shape or a text: a CSS shadow of `0 0 [blur] [color]`.
+BoxShadow deskGlow({required double blur, required Color color}) =>
+    deskShadow(y: 0, blur: blur, opacity: 1).copyWith(color: color);
+
+/// Letters all of one width, as on a counter or an old screen. iPhones know no "monospace".
+const TextStyle deskMonoStyle = TextStyle(
+  fontFamily: 'monospace',
+  fontFamilyFallback: ['Menlo', AppFonts.body],
+  leadingDistribution: TextLeadingDistribution.even,
+);
+
 /// A CSS `linear-gradient([cssDegrees], ...)` over [box]; CSS counts clockwise from "upwards".
 ui.Gradient deskGradient(Rect box, double cssDegrees, List<Color> colors) {
   final way = _cssDirection(cssDegrees);

@@ -6,6 +6,7 @@ import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/theme/oklch.dart';
 import '../desk_parts.dart';
+import '../desk_progress_bar.dart';
 import '../desk_scene.dart';
 
 /// The cover, a large clock and a slow glow in the cover's colour. Measures: tonal-desk.css.
@@ -23,7 +24,12 @@ Widget _build(BuildContext context, DeskSceneData data) {
     isCentered: isUpright,
     below: [
       const SizedBox(height: 22),
-      _ProgressBar(data: data),
+      DeskProgressBar(
+        progress: data.progress,
+        height: 4,
+        color: oklch(0.82, 0.08, data.hue),
+        trackColor: Colors.white.withValues(alpha: 0.14),
+      ),
       const SizedBox(height: 10),
       DeskTime(progress: data.progress, isCentered: isUpright),
     ],
@@ -118,43 +124,6 @@ class _Clock extends StatelessWidget {
       ),
     ),
   );
-}
-
-/// How far the song is; it moves with the time text, about once a second.
-class _ProgressBar extends StatelessWidget {
-  const _ProgressBar({required this.data});
-
-  final DeskSceneData data;
-
-  @override
-  Widget build(BuildContext context) => RepaintBoundary(
-    child: CustomPaint(
-      size: const Size.fromHeight(4),
-      painter: _BarPainter(progress: data.progress, color: oklch(0.82, 0.08, data.hue)),
-    ),
-  );
-}
-
-class _BarPainter extends CustomPainter {
-  _BarPainter({required this.progress, required this.color}) : super(repaint: progress);
-
-  final ValueListenable<DeskProgress> progress;
-  final Color color;
-
-  static final Color _track = Colors.white.withValues(alpha: 0.14);
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final round = Radius.circular(size.height / 2);
-    final whole = Offset.zero & size;
-    canvas.drawRRect(RRect.fromRectAndRadius(whole, round), Paint()..color = _track);
-    final done = Rect.fromLTWH(0, 0, size.width * progress.value.share, size.height);
-    canvas.drawRRect(RRect.fromRectAndRadius(done, round), Paint()..color = color);
-  }
-
-  @override
-  bool shouldRepaint(_BarPainter oldDelegate) =>
-      oldDelegate.progress != progress || oldDelegate.color != color;
 }
 
 /// Light in the cover's colour that slowly breathes; paler and still while nothing moves.

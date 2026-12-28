@@ -303,13 +303,10 @@ class _Wheel extends StatelessWidget {
     child: Text(
       digit,
       textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: _largestTextScale),
-      style: TextStyle(
-        fontFamily: 'monospace',
-        fontFamilyFallback: const ['Menlo', AppFonts.body], // iPhones know no "monospace".
+      style: deskMonoStyle.copyWith(
         fontWeight: FontWeight.w600,
         fontSize: 16,
         height: 1,
-        leadingDistribution: TextLeadingDistribution.even,
         color: oklch(0.84, 0.02, 80),
       ),
     ),
@@ -341,13 +338,7 @@ class _Lamp extends StatelessWidget {
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 color: light,
-                boxShadow: [
-                  deskShadow(
-                    y: 0,
-                    blur: 8,
-                    opacity: 1,
-                  ).copyWith(color: light.withValues(alpha: 0.7)),
-                ],
+                boxShadow: [deskGlow(blur: 8, color: light.withValues(alpha: 0.7))],
               ),
             ),
             const SizedBox(width: 8),

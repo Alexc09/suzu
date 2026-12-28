@@ -12301,4 +12301,10 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get deskSceneCalm => 'Calm';
+
+  @override
+  String get deskPlaying => 'Playing';
+
+  @override
+  String get deskPaused => 'Paused';
 }
