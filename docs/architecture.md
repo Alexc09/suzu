@@ -53,6 +53,7 @@ Every Pigeon API, with where it is described below. Host APIs are Flutter → Ko
 - Time to take action: `TimeToActHostApi` (Glass, Messages).
 - Backup: `BackupFolderHostApi`, `AutomaticBackupHostApi`, `BackgroundBackupJobHostApi` (`reportFinished`, called by the screenless backup engine) (Backup and restore), `FullBackupHostApi` and `FullBackupEvents` (a backup with all songs in one zip).
 - A full backup: `FullBackupBridge` → `FullBackupJobs` (one at a time in the process) → `FullBackupWorker` (WorkManager, unique work `full-backup`, notification id 2005, a `dataSync` service) → `FullBackupSave`. The end stays on the disk (`FullBackupStateNote`) until `forgetEnd`. A backup that Android or the app's end cut off is cleaned up and told at the next start (`FullBackupJobs.tellOfEarlierRun`, on a background thread).
+- Songs back from a full backup: `FullBackupOpener` (what a picked zip is, and what a restore would do) and `SongRestorer` (writes the songs through `RestoredSongTarget`, the media store). `MusicPlacement` decides from the backup alone where each song goes, so a second restore finds what the first one wrote. Half songs are noted in `SongRestoreNotes` before they are made; `SongRestoreCleanup` deletes them. Nothing calls these yet.
 - Files: `TagEditorHostApi` (Tag editor), `TrimHostApi`, `TrimEvents` (Trim song), `SongRescueHostApi` (Writing a song's file), `SongTrashHostApi` (Delete songs).
 - Car: `CarHostApi` (Android Auto).
 
