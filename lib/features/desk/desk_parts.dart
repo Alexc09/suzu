@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 
 import '../../core/format/duration_format.dart';
 import '../../core/theme/app_typography.dart';
@@ -215,7 +216,7 @@ class DeskShrinkToFit extends StatelessWidget {
 }
 
 /// Goes from 0 to 1 over [period], again and again, in [stepsPerSecond] steps. It stands still
-/// where it is while not [isMoving], and goes on from there.
+/// where it is while not [isMoving] and while the app is in the background, and goes on from there.
 ///
 /// A timer, not a Ticker: a Ticker asks for a frame at every screen refresh, up to 120 a second,
 /// on a page that stays open for hours.
@@ -241,11 +242,13 @@ class DeskSteps extends StatefulWidget {
 
 class _DeskStepsState extends State<DeskSteps> {
   final _share = ValueNotifier<double>(0);
+  late final AppLifecycleListener _lifecycle;
   Timer? _timer;
 
   @override
   void initState() {
     super.initState();
+    _lifecycle = AppLifecycleListener(onStateChange: (_) => _startOrStop());
     _startOrStop();
   }
 
@@ -256,7 +259,9 @@ class _DeskStepsState extends State<DeskSteps> {
   }
 
   void _startOrStop() {
-    if (!widget.isMoving) {
+    // In the background no frame is built, so no new [isMoving] arrives, and a timer, unlike a
+    // Ticker, would go on.
+    if (!widget.isMoving || !SchedulerBinding.instance.framesEnabled) {
       _timer?.cancel();
       _timer = null;
       return;
@@ -269,6 +274,7 @@ class _DeskStepsState extends State<DeskSteps> {
 
   @override
   void dispose() {
+    _lifecycle.dispose();
     _timer?.cancel();
     _share.dispose();
     super.dispose();
