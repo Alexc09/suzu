@@ -2,6 +2,7 @@ import 'desk_scene.dart';
 import 'scenes/calm_scene.dart';
 import 'scenes/cassette_scene.dart';
 import 'scenes/computer_scene.dart';
+import 'scenes/neon_scene.dart';
 import 'scenes/radio_scene.dart';
 import 'scenes/record_player_scene.dart';
 
@@ -12,5 +13,6 @@ const List<DeskScene> deskScenes = [
   cassetteScene,
   radioScene,
   computerScene,
+  neonScene,
   calmScene,
 ];
