@@ -198,41 +198,61 @@ class BackupService {
     return (await _folder.listFiles()).any((file) => file.name == last.fileName);
   }
 
-  /// Saves [document] with the AI results and saved chords in the folder, if a file is needed. The
-  /// file is put together in a temporary folder, which is gone afterwards.
-  Future<BackupAttempt> _saveUserData(
-    BackupDocument document, {
-    bool isBeforeRestore = false,
-  }) async {
+  /// Saves [document] with the AI results and saved chords in the folder, if a file is needed.
+  Future<BackupAttempt> _saveUserData(BackupDocument document, {bool isBeforeRestore = false}) =>
+      _withFileWriter((writer) async {
+        if (!await _orWriteFailed(() => _writeUserData(document, writer))) {
+          return const BackupSkipped(BackupSkipReason.nothingToBackUp);
+        }
+        final fingerprint = await _orWriteFailed(writer.fingerprint);
+        if (await _isSavedAlready(fingerprint)) {
+          return const BackupSkipped(BackupSkipReason.unchanged);
+        }
+        final zip = await _orWriteFailed(() => writer.zip(modified: document.createdAt));
+        return BackupWritten(
+          await _save(
+            document.createdAt,
+            zip,
+            fingerprint: fingerprint,
+            isBeforeRestore: isBeforeRestore,
+          ),
+        );
+      });
+
+  /// Gives [use] the path of a backup file as [backUpNow] saves it, made even when it holds nothing of
+  /// the user's. Nothing is saved or noted. [use] may move the file; what it leaves is deleted. Throws
+  /// `BackupFolderException` when the file can't be written.
+  Future<T> withUnsavedFile<T>(Future<T> Function(String path) use) async {
+    final document = await snapshot();
+    return _withFileWriter((writer) async {
+      final zip = await _orWriteFailed(() async {
+        await _writeUserData(document, writer, isEvenEmpty: true);
+        return writer.zip(modified: document.createdAt);
+      });
+      return use(zip.path);
+    });
+  }
+
+  /// The file is put together in a temporary folder, which is gone afterwards.
+  Future<T> _withFileWriter<T>(Future<T> Function(BackupFileWriter writer) work) async {
     await deleteLeftovers();
     final folder = await _orWriteFailed(
       () async => (await _temporaryFolder()).createTempSync(_ownTemporaryPrefix),
     );
     try {
-      final writer = BackupFileWriter(folder, runInBackground);
-      if (!await _orWriteFailed(() => _writeUserData(document, writer))) {
-        return const BackupSkipped(BackupSkipReason.nothingToBackUp);
-      }
-      final fingerprint = await _orWriteFailed(writer.fingerprint);
-      if (await _isSavedAlready(fingerprint)) {
-        return const BackupSkipped(BackupSkipReason.unchanged);
-      }
-      final zip = await _orWriteFailed(() => writer.zip(modified: document.createdAt));
-      return BackupWritten(
-        await _save(
-          document.createdAt,
-          zip,
-          fingerprint: fingerprint,
-          isBeforeRestore: isBeforeRestore,
-        ),
-      );
+      return await work(BackupFileWriter(folder, runInBackground));
     } finally {
       await _deleteFolders([folder.path]);
     }
   }
 
-  /// False when a backup would hold nothing of the user's.
-  Future<bool> _writeUserData(BackupDocument document, BackupFileWriter writer) async {
+  /// False when a backup would hold nothing of the user's: the document is then only written when
+  /// [isEvenEmpty].
+  Future<bool> _writeUserData(
+    BackupDocument document,
+    BackupFileWriter writer, {
+    bool isEvenEmpty = false,
+  }) async {
     final maxAnalysisBytes = _tuning.maxAnalysisBytes;
     final hasAnalysis = await writer.addAnalysis(
       _db.readBackupAnalysis(maxSongs: maxAnalysisBytes ~/ embeddingBytes),
@@ -243,9 +263,9 @@ class BackupService {
       _db.readBackupChords(maxBytes: maxChordsBytes),
       maxBytes: maxChordsBytes,
     );
-    if (!holdsUserData(document, hasAnalysis: hasAnalysis, hasChords: hasChords)) return false;
-    await writer.addDocument(document);
-    return true;
+    final isWorthIt = holdsUserData(document, hasAnalysis: hasAnalysis, hasChords: hasChords);
+    if (isWorthIt || isEvenEmpty) await writer.addDocument(document);
+    return isWorthIt;
   }
 
   /// A temporary file that can't be written (the phone is full) is a backup that failed, as a file
