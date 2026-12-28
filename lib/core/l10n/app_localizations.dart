@@ -16391,6 +16391,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Delete note'**
   String get songNoteDeleteLabel;
+
+  /// Screen reader: the user's own note on the song playing, a button on Now playing that opens the sheet songNoteChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Your note: {words}. Written {date}. Change it'**
+  String songNotePlaying(String words, String date);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

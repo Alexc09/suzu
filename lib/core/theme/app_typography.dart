@@ -313,6 +313,9 @@ abstract final class AppNoteText {
   /// `.mm-info-t`: the card on Song info.
   static final TextStyle card = _quote(16, 22.4);
 
+  /// `.np-note`: beside the style chip on Now playing, with lines as high as the chip's.
+  static final TextStyle playing = _quote(13, 18);
+
   static TextStyle _quote(double size, double lineHeight) =>
       _display(size, lineHeight, FontWeight.w500).copyWith(fontStyle: FontStyle.italic);
 }

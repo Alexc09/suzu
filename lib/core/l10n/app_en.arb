@@ -4599,5 +4599,7 @@
   "songNoteCardChange": "Change",
   "@songNoteCardChange": {"description": "Link under the note on Song info. A screen reader says songNoteChange."},
   "songNoteDeleteLabel": "Delete note",
-  "@songNoteDeleteLabel": {"description": "Screen reader: the link songNoteDelete on Song info."}
+  "@songNoteDeleteLabel": {"description": "Screen reader: the link songNoteDelete on Song info."},
+  "songNotePlaying": "Your note: {words}. Written {date}. Change it",
+  "@songNotePlaying": {"description": "Screen reader: the user's own note on the song playing, a button on Now playing that opens the sheet songNoteChange.", "placeholders": {"words": {"type": "String", "example": "By the sea, last night"}, "date": {"type": "String", "example": "November 28, 2026"}}}
 }

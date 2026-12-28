@@ -12027,4 +12027,9 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get songNoteDeleteLabel => 'Delete note';
+
+  @override
+  String songNotePlaying(String words, String date) {
+    return 'Your note: $words. Written $date. Change it';
+  }
 }

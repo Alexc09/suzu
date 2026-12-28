@@ -2,7 +2,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/widgets/song_cover.dart';
 import '../../data/database/app_database.dart';
+import '../../data/song_note_providers.dart';
 import '../../platform/artwork_cache.dart';
+import '../../platform/models.dart' show isOpenedFile;
 import 'now_playing_view_model.dart';
 
 /// What Now playing draws of the current song. Each part keeps showing the song before it until the
@@ -57,5 +59,31 @@ class ShownCover extends _ShownPart<CoverArt> {
     );
     if (!artwork.hasValue && !artwork.hasError) return const AsyncLoading();
     return AsyncData(CoverArt(seedKey: '$songId', title: song.title, artworkBytes: artwork.value));
+  }
+}
+
+/// The note on the current song, together with the song. [isLoading]: not known yet, and the song
+/// before had one, so its place is kept but its words are not shown as this song's.
+typedef ShownNote = ({Song? song, SongNote? note, bool isLoading});
+
+final shownNoteProvider = NotifierProvider.autoDispose<ShownNoteNotifier, ShownNote>(
+  ShownNoteNotifier.new,
+);
+
+class ShownNoteNotifier extends Notifier<ShownNote> {
+  static const ShownNote _none = (song: null, note: null, isLoading: false);
+
+  @override
+  ShownNote build() {
+    final songId = ref.watch(nowPlayingSongIdProvider);
+    if (songId == null || isOpenedFile(songId)) return _none;
+    final song = ref.watch(songRowProvider(songId));
+    final note = ref.watch(songNoteProvider(songId));
+    if (song.hasValue && note.hasValue) {
+      return note.value == null ? _none : (song: song.value, note: note.value, isLoading: false);
+    }
+    if (song.hasError || note.hasError) return _none;
+    final before = stateOrNull ?? _none;
+    return (song: null, note: null, isLoading: before.isLoading || before.note != null);
   }
 }
