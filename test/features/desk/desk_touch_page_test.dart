@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music_player/features/desk/desk_night.dart';
 import 'package:music_player/features/desk/desk_page.dart';
 import 'package:music_player/features/desk/desk_parts.dart';
 import 'package:music_player/features/desk/desk_progress_bar.dart';
@@ -56,9 +57,13 @@ void main() {
       testWidgets(
         '${scene.id} at $size: the cover plays, the line jumps, the buttons stay as they are',
         (tester) async {
-          // A quarter past, when the picture has drifted from its place.
-          final kit = DeskKit(tester, time: DateTime(2026, 3, 1, 15, 16));
+          var time = DateTime(2026, 3, 1, 15);
+          while (deskDriftAt(time) == Offset.zero) {
+            time = time.add(const Duration(minutes: 1));
+          }
+          final kit = DeskKit(tester, time: time);
           await kit.open(size: size, scenes: [scene, ...looks.where((other) => other != scene)]);
+          expect(tester.widget<DeskStage>(onPage(DeskStage)).drift, isNot(Offset.zero));
           final lengthMs = kit.player.state.durationMs;
           expect(lengthMs, greaterThan(20000));
           final line = tester.getRect(onPage(DeskProgressBar));
