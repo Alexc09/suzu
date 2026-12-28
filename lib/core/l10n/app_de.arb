@@ -2736,5 +2736,7 @@
   "deskSceneNeon": "Neonnacht",
   "deskSceneCalm": "Ruhe",
   "deskPlaying": "Läuft",
-  "deskPaused": "Pause"
+  "deskPaused": "Pause",
+  "deskRadioOffOn": "AUS · AN",
+  "deskRadioTune": "SENDER"
 }

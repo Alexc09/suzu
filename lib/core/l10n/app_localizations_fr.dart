@@ -12176,8 +12176,8 @@ class AppLocalizationsFr extends AppLocalizations {
   String get deskPaused => 'En pause';
 
   @override
-  String get deskRadioOffOn => 'OFF · ON';
+  String get deskRadioOffOn => 'ARRÊT · MARCHE';
 
   @override
-  String get deskRadioTune => 'TUNE';
+  String get deskRadioTune => 'STATIONS';
 }

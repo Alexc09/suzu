@@ -12655,8 +12655,8 @@ class AppLocalizationsRu extends AppLocalizations {
   String get deskPaused => 'Пауза';
 
   @override
-  String get deskRadioOffOn => 'OFF · ON';
+  String get deskRadioOffOn => 'ВЫКЛ · ВКЛ';
 
   @override
-  String get deskRadioTune => 'TUNE';
+  String get deskRadioTune => 'НАСТРОЙКА';
 }

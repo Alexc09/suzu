@@ -12112,8 +12112,8 @@ class AppLocalizationsHi extends AppLocalizations {
   String get deskPaused => 'रुका हुआ';
 
   @override
-  String get deskRadioOffOn => 'OFF · ON';
+  String get deskRadioOffOn => 'बंद · चालू';
 
   @override
-  String get deskRadioTune => 'TUNE';
+  String get deskRadioTune => 'ट्यून';
 }

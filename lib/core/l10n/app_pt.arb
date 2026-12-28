@@ -2736,5 +2736,7 @@
   "deskSceneNeon": "Noite neon",
   "deskSceneCalm": "Calma",
   "deskPlaying": "Tocando",
-  "deskPaused": "Pausada"
+  "deskPaused": "Pausada",
+  "deskRadioOffOn": "DESL. · LIG.",
+  "deskRadioTune": "SINTONIA"
 }

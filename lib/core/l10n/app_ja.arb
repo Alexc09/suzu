@@ -2736,5 +2736,7 @@
   "deskSceneNeon": "ネオンの夜",
   "deskSceneCalm": "穏やか",
   "deskPlaying": "再生中",
-  "deskPaused": "一時停止"
+  "deskPaused": "一時停止",
+  "deskRadioOffOn": "切 · 入",
+  "deskRadioTune": "選局"
 }

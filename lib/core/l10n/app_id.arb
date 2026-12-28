@@ -2736,5 +2736,7 @@
   "deskSceneNeon": "Malam neon",
   "deskSceneCalm": "Tenang",
   "deskPlaying": "Diputar",
-  "deskPaused": "Dijeda"
+  "deskPaused": "Dijeda",
+  "deskRadioOffOn": "MATI · NYALA",
+  "deskRadioTune": "TUNING"
 }

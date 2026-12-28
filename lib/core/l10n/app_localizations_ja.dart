@@ -11017,8 +11017,8 @@ class AppLocalizationsJa extends AppLocalizations {
   String get deskPaused => '一時停止';
 
   @override
-  String get deskRadioOffOn => 'OFF · ON';
+  String get deskRadioOffOn => '切 · 入';
 
   @override
-  String get deskRadioTune => 'TUNE';
+  String get deskRadioTune => '選局';
 }

@@ -2736,5 +2736,7 @@
   "deskSceneNeon": "네온의 밤",
   "deskSceneCalm": "잔잔함",
   "deskPlaying": "재생 중",
-  "deskPaused": "일시정지"
+  "deskPaused": "일시정지",
+  "deskRadioOffOn": "끔 · 켬",
+  "deskRadioTune": "선국"
 }

@@ -11068,8 +11068,8 @@ class AppLocalizationsZh extends AppLocalizations {
   String get deskPaused => '已暂停';
 
   @override
-  String get deskRadioOffOn => 'OFF · ON';
+  String get deskRadioOffOn => '关 · 开';
 
   @override
-  String get deskRadioTune => 'TUNE';
+  String get deskRadioTune => '调谐';
 }

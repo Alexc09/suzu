@@ -2736,5 +2736,7 @@
   "deskSceneNeon": "Nuit néon",
   "deskSceneCalm": "Calme",
   "deskPlaying": "Lecture",
-  "deskPaused": "En pause"
+  "deskPaused": "En pause",
+  "deskRadioOffOn": "ARRÊT · MARCHE",
+  "deskRadioTune": "STATIONS"
 }

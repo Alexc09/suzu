@@ -294,7 +294,13 @@ class DeskWords extends StatelessWidget {
 
 /// "1:59 / 5:08"; only the position while the length is not known. Repaints alone.
 class DeskTime extends StatelessWidget {
-  const DeskTime({super.key, required this.progress, required this.isCentered, this.color});
+  const DeskTime({
+    super.key,
+    required this.progress,
+    required this.isCentered,
+    this.color,
+    this.shadows,
+  });
 
   static const double _size = 14;
   static const double _opacity = 0.62;
@@ -304,6 +310,7 @@ class DeskTime extends StatelessWidget {
 
   /// Null for the colour most scenes use.
   final Color? color;
+  final List<Shadow>? shadows;
 
   @override
   Widget build(BuildContext context) => SizedBox(
@@ -324,6 +331,7 @@ class DeskTime extends StatelessWidget {
             leadingDistribution: TextLeadingDistribution.even,
             fontFeatures: AppFonts.tabularFigures,
             color: color ?? deskTextColor.withValues(alpha: _opacity),
+            shadows: shadows,
           ),
         ),
       ),

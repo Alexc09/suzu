@@ -2736,5 +2736,7 @@
   "deskSceneNeon": "霓虹之夜",
   "deskSceneCalm": "宁静",
   "deskPlaying": "播放中",
-  "deskPaused": "已暂停"
+  "deskPaused": "已暂停",
+  "deskRadioOffOn": "关 · 开",
+  "deskRadioTune": "调谐"
 }

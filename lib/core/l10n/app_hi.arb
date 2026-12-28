@@ -2736,5 +2736,7 @@
   "deskSceneNeon": "नियॉन रात",
   "deskSceneCalm": "शांत",
   "deskPlaying": "चल रहा है",
-  "deskPaused": "रुका हुआ"
+  "deskPaused": "रुका हुआ",
+  "deskRadioOffOn": "बंद · चालू",
+  "deskRadioTune": "ट्यून"
 }

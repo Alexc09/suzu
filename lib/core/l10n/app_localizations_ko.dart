@@ -11044,8 +11044,8 @@ class AppLocalizationsKo extends AppLocalizations {
   String get deskPaused => '일시정지';
 
   @override
-  String get deskRadioOffOn => 'OFF · ON';
+  String get deskRadioOffOn => '끔 · 켬';
 
   @override
-  String get deskRadioTune => 'TUNE';
+  String get deskRadioTune => '선국';
 }

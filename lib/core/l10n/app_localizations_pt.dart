@@ -12168,8 +12168,8 @@ class AppLocalizationsPt extends AppLocalizations {
   String get deskPaused => 'Pausada';
 
   @override
-  String get deskRadioOffOn => 'OFF · ON';
+  String get deskRadioOffOn => 'DESL. · LIG.';
 
   @override
-  String get deskRadioTune => 'TUNE';
+  String get deskRadioTune => 'SINTONIA';
 }

@@ -202,7 +202,12 @@ class _Time extends StatelessWidget {
           child: DeskTime(
             progress: data.progress,
             isCentered: true,
-            color: oklch(0.86, 0.06, 200, 0.85),
+            color: oklch(0.96, 0.04, 200),
+            // Upright the sun is right behind it.
+            shadows: [
+              for (final blur in const [3.0, 8.0])
+                Shadow(color: oklch(0.13, 0.05, 295), blurRadius: blur),
+            ],
           ),
         ),
       ),
