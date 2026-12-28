@@ -5,6 +5,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/core/theme/app_icons.dart';
 import 'package:music_player/core/widgets/action_rows.dart';
+import 'package:music_player/features/stats/song_and_day.dart';
 import 'package:music_player/features/stats/memories_note.dart';
 import 'package:music_player/features/stats/memories_view_model.dart';
 import 'package:music_player/features/stats/stats_library_cards.dart';
@@ -17,6 +18,10 @@ import 'memories_test_kit.dart';
 import 'your_notes_kit.dart';
 
 /// Your stats › Your notes.
+Finder _songAndDay(String title, String day) => find.byWidgetPredicate(
+  (widget) => widget is SongAndDay && widget.title == title && widget.day == day,
+);
+
 void main() {
   setUpAll(loadAppFonts);
 
@@ -46,8 +51,8 @@ void main() {
       [for (final row in tester.widgetList<YourNotesRow>(rows)) row.written.note.words],
       ['Coffee before the exam', 'Rain on the window', 'Last train home'],
     );
-    expect(find.text('Made-up Garden · Nov 28'), findsOneWidget);
-    expect(find.text('Made-up Window · Dec 24, 2025'), findsOneWidget, reason: 'another year');
+    expect(_songAndDay('Made-up Garden', 'Nov 28'), findsOneWidget);
+    expect(_songAndDay('Made-up Window', 'Dec 24, 2025'), findsOneWidget, reason: 'another year');
     expect(
       tester.getTopLeft(heading).dy,
       greaterThan(tester.getBottomLeft(find.text('Memories')).dy),
@@ -81,7 +86,7 @@ void main() {
     await tester.enterText(find.byType(TextField), 'Tea before the exam');
     await kit.tap(find.text('Save'));
     expect(rowOf('Tea before the exam'), findsOneWidget);
-    expect(find.text('Made-up Garden · Nov 28'), findsOneWidget, reason: 'the day stays');
+    expect(_songAndDay('Made-up Garden', 'Nov 28'), findsOneWidget, reason: 'the day stays');
     await kit.tap(find.text('Undo'));
     expect(rowOf('Coffee before the exam'), findsOneWidget);
     expect(rowOf('Tea before the exam'), findsNothing);
@@ -123,7 +128,7 @@ void main() {
     await kit.tap(find.text('Save'));
     expect(addRow, findsNothing);
     expect(rowOf('By the sea'), findsOneWidget);
-    expect(find.text('Made-up Kites · Dec 6'), findsOneWidget);
+    expect(_songAndDay('Made-up Kites', 'Dec 6'), findsOneWidget);
   });
 
   for (final (what, playing) in [('no song', null), ('a file from another app', -1)]) {
@@ -252,7 +257,7 @@ void main() {
             find.textContaining('Rain on the window', skipOffstage: false),
           );
           final day = tester.renderObject<RenderParagraph>(
-            find.text('Made-up Garden · Dec 1', skipOffstage: false),
+            find.text(' · Dec 1', skipOffstage: false),
           );
           expect(day.didExceedMaxLines, isFalse, reason: 'the date shows');
           final lineHeight = 20.25 * variant.textScale;

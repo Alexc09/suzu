@@ -205,16 +205,15 @@ void main() {
       await newer.close();
     });
 
-    testWidgets('the hint shows on the first opening only, and goes with a new scene', (
-      tester,
-    ) async {
+    testWidgets('the hint shows until the scene was changed once', (tester) async {
       final hint = find.text('Swipe sideways for another scene');
       final kit = DeskKit(tester);
       await kit.open();
       expect(hint, findsOneWidget);
-      expect((await kit.settings.read())['desk.hintSeen'], isTrue);
+      expect((await kit.settings.read())['desk.hintSeen'], isNull, reason: 'it may be covered');
       await kit.swipe(const Offset(-100, 0));
       expect(hint, findsNothing);
+      expect((await kit.settings.read())['desk.hintSeen'], isTrue);
       await kit.close();
 
       final again = DeskKit(tester, saved: {'desk.hintSeen': true});
@@ -252,7 +251,7 @@ void main() {
       kit.clock.time = DateTime(2026, 3, 1, 22);
       await tester.pump(const Duration(minutes: 1));
       expect(kit.data.isNight, isTrue);
-      expect((await kit.settings.read()).keys, ['desk.hintSeen']);
+      expect((await kit.settings.read()).keys, isEmpty);
       await kit.close();
     });
 

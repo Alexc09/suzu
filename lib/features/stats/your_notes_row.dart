@@ -10,7 +10,7 @@ import '../../core/widgets/pressable.dart';
 import '../../data/providers.dart';
 import '../../data/song_note_providers.dart';
 import '../../shared/notes/note_date.dart';
-import 'memories_photos.dart' show largeTextScale, textScaleOf;
+import 'song_and_day.dart';
 import 'stats_cover.dart';
 import 'stats_view_model.dart';
 
@@ -68,14 +68,9 @@ class YourNotesRow extends ConsumerWidget {
                               overflow: TextOverflow.ellipsis,
                               style: AppMemoriesText.notesRow.copyWith(color: colors.onSurface),
                             ),
-                            Text(
-                              l10n.memoriesNoteSong(
-                                song.title,
-                                noteDay(context, note.writtenAt, ref.watch(clockProvider)()),
-                              ),
-                              // One line would cut the date at large text.
-                              maxLines: textScaleOf(context) >= largeTextScale ? 2 : 1,
-                              overflow: TextOverflow.ellipsis,
+                            SongAndDay(
+                              title: song.title,
+                              day: noteDay(context, note.writtenAt, ref.watch(clockProvider)()),
                               style: AppMemoriesText.notesRowSong.copyWith(
                                 color: colors.onSurfaceVariant,
                               ),

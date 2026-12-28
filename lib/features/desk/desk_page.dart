@@ -34,7 +34,6 @@ Future<void> openDeskPage(BuildContext context, {List<DeskScene> scenes = deskSc
   // First, or the page would open with another scene and flash the hint.
   final settings = await container.read(deskSettingsProvider.future);
   if (!navigator.mounted) return;
-  if (!settings.isHintSeen) container.read(deskSettingsProvider.notifier).markHintSeen();
   final fade = AppMotion.isReduced(navigator.context) ? Duration.zero : DeskPage.openFade;
   await navigator.push(
     // Not a MaterialPageRoute: on an iPhone its swipe from the edge would go back where a swipe
@@ -238,6 +237,8 @@ class _DeskPageState extends ConsumerState<DeskPage> {
 
   void _prepareScene(DeskScene next) {
     if (next.id == _scene.id) return;
+    // Not when it first shows: Android's own box about full screens can cover it then.
+    if (_hasHint) ref.read(deskSettingsProvider.notifier).markHintSeen();
     _hasHint = false;
     _hasChangedScene = true;
   }
