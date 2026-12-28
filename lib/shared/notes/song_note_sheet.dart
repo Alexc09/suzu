@@ -146,7 +146,8 @@ class _SongNoteSheetState extends State<SongNoteSheet> {
       labelText: l10n.songNoteField,
       floatingLabelBehavior: FloatingLabelBehavior.always,
       hintText: l10n.songNoteHint,
-      hintMaxLines: _fewestLines,
+      // At large text it needs more lines than an empty box has.
+      hintMaxLines: _mostLines,
       contentPadding: _boxPadding,
       border: const OutlineInputBorder(
         borderRadius: BorderRadius.all(Radius.circular(AppRadii.cover)),

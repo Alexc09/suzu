@@ -24,6 +24,8 @@ void main() {
       'Removed from playlist': (l10n) => (l10n.playlistsRemoved(name), null),
       'Order saved': (l10n) => (l10n.playlistsOrderSaved, null),
       'Mix hidden': (l10n) => (l10n.homeMixHidden(name), null),
+      'Note changed': (l10n) => (l10n.songNoteChanged, null),
+      'Note deleted': (l10n) => (l10n.songNoteDeleted, null),
       'Filter is on': (l10n) => (l10n.playlistsFilterIsOn, l10n.playlistsUseMyOrder),
       'Smart playlist saved': (l10n) => (l10n.smartSavedNew(name, 14), l10n.smartOpen),
     };
