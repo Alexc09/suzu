@@ -426,6 +426,29 @@ void main() {
       await kit.close();
     });
 
+    testWidgets('in the background, not even the position; it is right again in front', (
+      tester,
+    ) async {
+      final kit = DeskKit(tester);
+      await kit.open(isPlaying: true);
+      final progress = kit.data.progress;
+      var changes = 0;
+      progress.addListener(() => changes++);
+      for (final state in [AppLifecycleState.inactive, AppLifecycleState.hidden]) {
+        tester.binding.handleAppLifecycleStateChanged(state);
+      }
+      // No pump: in the background there are no frames.
+      await kit.player.seekTo(40000);
+      await tester.binding.delayed(const Duration(seconds: 10));
+      expect(changes, 0);
+      for (final state in [AppLifecycleState.inactive, AppLifecycleState.resumed]) {
+        tester.binding.handleAppLifecycleStateChanged(state);
+      }
+      await kit.settle();
+      expect(progress.value.position.inSeconds, greaterThanOrEqualTo(40));
+      await kit.close();
+    });
+
     testWidgets('under another page, also when the song goes on', (tester) async {
       final kit = DeskKit(tester);
       await kit.open(isPlaying: true);

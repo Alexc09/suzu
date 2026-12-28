@@ -1,4 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
+import 'package:flutter/scheduler.dart';
+import 'package:flutter/widgets.dart' show AppLifecycleListener;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/current_then_changes.dart';
@@ -15,9 +19,32 @@ import 'desk_scene.dart';
 /// The hue of the playing song's cover, filled in by the app. Null for a cover without a colour.
 final deskCoverHueProvider = Provider<double?>((ref) => null);
 
+/// Not followed while the app is in the background: the player tells its position twice a second
+/// there too, for hours. Back in front it starts with the state of that moment.
 final deskPlayerStateProvider = StreamProvider.autoDispose<PlayerState>((ref) {
   final player = ref.watch(playerServiceProvider);
-  return currentThenChanges(() => player.state, player.states);
+  final states = StreamController<PlayerState>();
+  StreamSubscription<PlayerState>? following;
+  void followInFront() {
+    if (SchedulerBinding.instance.framesEnabled) {
+      following ??= currentThenChanges(
+        () => player.state,
+        player.states,
+      ).listen(states.add, onError: states.addError);
+    } else {
+      following?.cancel();
+      following = null;
+    }
+  }
+
+  final lifecycle = AppLifecycleListener(onStateChange: (_) => followInFront());
+  followInFront();
+  ref.onDispose(() {
+    lifecycle.dispose();
+    following?.cancel();
+    states.close();
+  });
+  return states.stream;
 });
 
 /// The player itself is asked before the stream's first value, so that the page opens complete.
