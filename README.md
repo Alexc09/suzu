@@ -65,6 +65,14 @@ pure black, pastel Candy, Sky, and Cloud.
 
 <img src="docs/images/colours.webp" alt="The Now playing page for three songs: orange and cream for a cover with painted arches, pale green for lanterns over a lake, and pale teal for paper waves.">
 
+## Put it on your desk.
+
+Lean your phone against something and let the playing song fill the screen, upright or sideways: as a record player, a
+cassette deck, an old radio, a 1990s computer, a neon night, or a calm page with a clock. Swipe to change the scene. The
+screen stays on, and dims at night if you like. It is called "Suzu on your desk", in the player's menu.
+
+<img src="docs/images/desk.webp" alt="One song in the six scenes of Suzu on your desk, sideways: a record player with the cover on the label, a cassette deck with the title on the tape, a wooden radio, a 1990s computer with green level bars, a neon night with a striped sun, and a calm page with a clock.">
+
 ## Mumble along with confidence.
 
 Find lyrics for your songs using the "Find lyrics online" feature, which searches [LRCLIB](https://lrclib.net), a free and open lyrics database. Lyrics follow the song line by line, word by word when the lyrics have word timings. A translation sits under each line if there is one. Tap a line to jump to it.
@@ -141,6 +149,12 @@ Your stats show the last four weeks: how long you listened, when, and to whom. S
 
 <img src="docs/images/stats.webp" alt="Three cards of Your stats: listening time per week, the busiest time of day, and the top artist with a list of the four most played.">
 
+Below them is "Memories", a photo album of your music with a page for each month: the song you played most, the one you
+played over and over on a single day, and the songs you heard for the first time. You can write a note on any song, such as
+where you were when you heard it. It comes back in the player whenever the song does, and only you see it.
+
+<img src="docs/images/memories.webp" alt="Memories in Your stats: A year ago today with a song and its note, and the page for December below it. Next to it, the page for October with the cover of the most played song as a photo, a song played 7 times on one day, 6 songs heard for the first time and a note about a rainy Sunday. Last, the Now playing page with the note Breakfast with Mika beside the song's style.">
+
 ## Skip the quiet and the noise.
 
 A song that starts with a long silence, or ends in a minute of applause? Trim songs with a built-in waveform editor that directly edits your files. MP3, WAV,
@@ -163,7 +177,7 @@ stays the same.
 - **Loudness levelling.** Plays every song at a similar volume: quiet, normal or loud. Each output has its own setting.
 - **Favourites and star ratings.** Both work as playlist rules.
 - **Playlists in and out.** Import M3U and M3U8 files. Export a playlist alone, or as one zip with its songs.
-- **Backup.** Playlists, settings, your own sounds, chords and the song analysis, into a folder you choose, daily or weekly. A new phone doesn't
+- **Backup.** Playlists, settings, your notes, your own sounds, chords and the song analysis, into a folder you choose, daily or weekly. A new phone doesn't
   have to listen to everything again.
 - **Delete with Undo.** On Android 11 or newer, songs go to the phone's trash first.
 
