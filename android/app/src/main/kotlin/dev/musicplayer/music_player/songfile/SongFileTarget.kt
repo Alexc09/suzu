@@ -64,9 +64,11 @@ class SongFileTargets(private val resolver: ContentResolver, private val package
  * Whether both names are one file for Android's storage, which ignores upper and lower case and the
  * two ways to write a letter with an accent.
  */
-internal fun isSameFileName(one: String, other: String): Boolean = comparable(one) == comparable(other)
+internal fun isSameFileName(one: String, other: String): Boolean =
+    comparableFileName(one) == comparableFileName(other)
 
-private fun comparable(name: String) = Normalizer.normalize(name, Normalizer.Form.NFC).lowercase(Locale.ROOT)
+/** The same text for all names, or paths, that are one file by [isSameFileName]. */
+internal fun comparableFileName(name: String): String = Normalizer.normalize(name, Normalizer.Form.NFC).lowercase(Locale.ROOT)
 
 /** Music/Suzu, through the media store, which needs no permission for the app's own files. */
 @RequiresApi(Build.VERSION_CODES.Q)
