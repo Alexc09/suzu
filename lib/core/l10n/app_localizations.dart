@@ -16079,6 +16079,90 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This replaces your current playlists, favourites, ratings, notes, tag fixes, settings, own sounds in EQ & FX and own chord progressions.'**
   String get backupRestoreWarningStrongWithNotes;
+
+  /// Song info: row under Your rating that opens the sheet with the same title, where the user writes a few words about a song.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a note'**
+  String get songNoteAdd;
+
+  /// Title of the sheet songNoteAdd for a song that has a note.
+  ///
+  /// In en, this message translates to:
+  /// **'Change note'**
+  String get songNoteChange;
+
+  /// Label of the text box in the sheets songNoteAdd and songNoteChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Your note'**
+  String get songNoteField;
+
+  /// In the empty text box songNoteField.
+  ///
+  /// In en, this message translates to:
+  /// **'Where you were, who you were with…'**
+  String get songNoteHint;
+
+  /// Under the text box in the sheet songNoteAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Only you see it. It shows quietly when this song plays again.'**
+  String get songNoteHelp;
+
+  /// Under the text box in the sheet songNoteChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Written {date}. Changing the words keeps this date.'**
+  String songNoteHelpWritten(String date);
+
+  /// Under the text box songNoteField: the characters typed and the most there can be.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} / {most}'**
+  String songNoteCount(int count, int most);
+
+  /// In red under the text box songNoteField after Save with nothing in it.
+  ///
+  /// In en, this message translates to:
+  /// **'Type a few words first.'**
+  String get songNoteEmpty;
+
+  /// Button of the sheets songNoteAdd and songNoteChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get songNoteCancel;
+
+  /// Button of the sheets songNoteAdd and songNoteChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get songNoteSave;
+
+  /// Button of the sheet songNoteChange and of the note on Song info: deletes the note, not the song.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get songNoteDelete;
+
+  /// Message after a new note.
+  ///
+  /// In en, this message translates to:
+  /// **'Note saved'**
+  String get songNoteSaved;
+
+  /// Message with Undo.
+  ///
+  /// In en, this message translates to:
+  /// **'Note changed'**
+  String get songNoteChanged;
+
+  /// Message with Undo.
+  ///
+  /// In en, this message translates to:
+  /// **'Note deleted'**
+  String get songNoteDeleted;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

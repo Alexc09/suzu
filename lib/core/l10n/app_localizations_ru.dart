@@ -12268,4 +12268,50 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get backupRestoreWarningStrongWithNotes =>
       'This replaces your current playlists, favourites, ratings, notes, tag fixes, settings, own sounds in EQ & FX and own chord progressions.';
+
+  @override
+  String get songNoteAdd => 'Add a note';
+
+  @override
+  String get songNoteChange => 'Change note';
+
+  @override
+  String get songNoteField => 'Your note';
+
+  @override
+  String get songNoteHint => 'Where you were, who you were with…';
+
+  @override
+  String get songNoteHelp => 'Only you see it. It shows quietly when this song plays again.';
+
+  @override
+  String songNoteHelpWritten(String date) {
+    return 'Written $date. Changing the words keeps this date.';
+  }
+
+  @override
+  String songNoteCount(int count, int most) {
+    return '$count / $most';
+  }
+
+  @override
+  String get songNoteEmpty => 'Type a few words first.';
+
+  @override
+  String get songNoteCancel => 'Cancel';
+
+  @override
+  String get songNoteSave => 'Save';
+
+  @override
+  String get songNoteDelete => 'Delete';
+
+  @override
+  String get songNoteSaved => 'Note saved';
+
+  @override
+  String get songNoteChanged => 'Note changed';
+
+  @override
+  String get songNoteDeleted => 'Note deleted';
 }

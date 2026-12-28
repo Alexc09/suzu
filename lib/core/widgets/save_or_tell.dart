@@ -6,15 +6,16 @@ import 'undo_snackbar.dart';
 /// Runs [save] and returns what it gives. When it fails, as on a full phone, says so over the sheet or
 /// on the page of [context], also when that has closed by then, and returns null.
 Future<T?> saveOrTell<T extends Object>(BuildContext context, Future<T> Function() save) =>
-    _saveOrTellAt(messagePlaceOf(context), save);
+    saveOrTellAt(messagePlaceOf(context), save);
 
 /// As [saveOrTell], for a page whose sheet or bar is gone by then.
 Future<T?> saveOrTellOn<T extends Object>(
   ScaffoldMessengerState messenger,
   Future<T> Function() save,
-) => _saveOrTellAt(PageMessagePlace(messenger), save);
+) => saveOrTellAt(PageMessagePlace(messenger), save);
 
-Future<T?> _saveOrTellAt<T extends Object>(MessagePlace place, Future<T> Function() save) async {
+/// As [saveOrTell], for a widget that can be gone by then: its [place] was taken before the wait.
+Future<T?> saveOrTellAt<T extends Object>(MessagePlace place, Future<T> Function() save) async {
   try {
     return await save();
   } on Exception catch (error) {
