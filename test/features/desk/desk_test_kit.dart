@@ -9,6 +9,7 @@ import 'package:music_player/data/settings/settings_providers.dart';
 import 'package:music_player/data/settings/settings_store.dart';
 import 'package:music_player/features/desk/desk_page.dart';
 import 'package:music_player/features/desk/desk_scene.dart';
+import 'package:music_player/features/desk/desk_scenes_sheet.dart';
 import 'package:music_player/platform/fake_library_service.dart';
 import 'package:music_player/platform/fake_player_service.dart';
 import 'package:music_player/platform/fake_screen_awake_service.dart';
@@ -61,9 +62,13 @@ class _MadeUpSceneState extends State<MadeUpScene> {
 
 /// The desk page over a page with a button that opens it, on made-up songs.
 class DeskKit {
-  DeskKit(this.tester, {Map<String, Object?> saved = const {}, DateTime? time})
-    : settings = InMemorySettingsStore(saved),
-      clock = FixedClock(time ?? DateTime(2026, 3, 1, 15));
+  DeskKit(
+    this.tester, {
+    Map<String, Object?> saved = const {},
+    InMemorySettingsStore? settings,
+    DateTime? time,
+  }) : settings = settings ?? InMemorySettingsStore(saved),
+       clock = FixedClock(time ?? DateTime(2026, 3, 1, 15));
 
   final WidgetTester tester;
   final InMemorySettingsStore settings;
@@ -135,6 +140,14 @@ class DeskKit {
     }
   }
 
+  /// The sheet "Scenes", by its button.
+  Future<void> openSheet() async {
+    await tester.tap(find.byTooltip('Choose a scene'));
+    await settle();
+  }
+
+  bool get isSheetOpen => find.byType(DeskScenesSheet).evaluate().isNotEmpty;
+
   Future<void> close() async {
     await tester.pumpWidget(const SizedBox());
     await tester.runAsync(db.close);
@@ -142,7 +155,10 @@ class DeskKit {
     await tester.pump(const Duration(seconds: 5));
   }
 
-  MadeUpScene get _scene => tester.widget<MadeUpScene>(find.byType(MadeUpScene));
+  /// The page's own; the sheet's small pictures lie above it.
+  MadeUpScene get _scene => tester.widget<MadeUpScene>(
+    find.descendant(of: find.byType(DeskPage), matching: find.byType(MadeUpScene)),
+  );
 
   DeskSceneData get data => _scene.data;
 

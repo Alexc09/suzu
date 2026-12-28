@@ -13,6 +13,7 @@ import '../../core/theme/app_palette.dart';
 import '../../core/theme/app_status_bar.dart';
 import '../../core/theme/dark_theme_of.dart';
 import '../../core/theme/oklch.dart';
+import '../../core/widgets/save_or_tell.dart';
 import '../../data/settings/desk_settings_store.dart';
 import '../../platform/providers.dart';
 import '../../platform/screen_awake_holds.dart';
@@ -21,6 +22,7 @@ import 'desk_buttons.dart';
 import 'desk_night.dart';
 import 'desk_scene.dart';
 import 'desk_scenes.dart';
+import 'desk_scenes_sheet.dart';
 import 'desk_settings.dart';
 import 'desk_stage.dart';
 import 'desk_view_model.dart';
@@ -225,16 +227,30 @@ class _DeskPageState extends ConsumerState<DeskPage> {
     return index < 0 ? 0 : index;
   }
 
-  void _moveScene(int step) =>
-      _chooseScene(widget.scenes[(_sceneIndex(_settings.sceneId) + step) % widget.scenes.length]);
+  DeskScene get _scene => widget.scenes[_sceneIndex(_settings.sceneId)];
 
-  void _chooseScene(DeskScene scene) {
-    if (scene.id != widget.scenes[_sceneIndex(_settings.sceneId)].id) {
-      _hasHint = false;
-      _hasChangedScene = true;
-    }
-    ref.read(deskSettingsProvider.notifier).chooseScene(scene.id);
+  void _moveScene(int step) {
+    final scene = widget.scenes[(_sceneIndex(_settings.sceneId) + step) % widget.scenes.length];
+    _prepareScene(scene);
+    ref.read(deskSettingsProvider.notifier).moveToScene(scene.id);
     _showButtons();
+  }
+
+  void _prepareScene(DeskScene next) {
+    if (next.id == _scene.id) return;
+    _hasHint = false;
+    _hasChangedScene = true;
+  }
+
+  Future<void> _pickScene() async {
+    final scene = await showDeskScenesSheet(context, scenes: widget.scenes, current: _scene);
+    if (scene == null || !mounted) return;
+    _prepareScene(scene);
+    await saveOrTell(context, () async {
+      await ref.read(deskSettingsProvider.notifier).chooseScene(scene.id);
+      return true;
+    });
+    if (mounted) _showButtons();
   }
 
   void _endSwipe(DragEndDetails drag) {
@@ -301,6 +317,7 @@ class _DeskPageState extends ConsumerState<DeskPage> {
     final player = ref.watch(deskPlayerProvider);
     final buttons = DeskButtons(
       isShown: _areButtonsShown,
+      isUnderSheet: !_isOnTop,
       fade: isReduced ? Duration.zero : _buttonsFade,
       sceneName: scene.name(l10n),
       sceneIndex: sceneIndex,
@@ -312,7 +329,7 @@ class _DeskPageState extends ConsumerState<DeskPage> {
       commands: DeskCommands(
         close: _close,
         toggleNight: _pressed(_toggleNight),
-        openScenes: _showButtons,
+        openScenes: _pickScene,
         playPause: _pressed(player.playPause),
         next: _pressed(player.next),
         previous: _pressed(player.previous),
@@ -345,10 +362,14 @@ class _DeskPageState extends ConsumerState<DeskPage> {
                 onPanEnd: _endSwipe,
                 child: GlassScope(
                   background: Colors.black,
-                  child: Material(
-                    color: Colors.black,
-                    textStyle: TextStyle(color: _text),
-                    child: Stack(fit: StackFit.expand, children: [stage, buttons]),
+                  // A Scaffold for the message that a choice could not be saved.
+                  child: Scaffold(
+                    backgroundColor: Colors.black,
+                    body: Material(
+                      type: MaterialType.transparency,
+                      textStyle: TextStyle(color: _text),
+                      child: Stack(fit: StackFit.expand, children: [stage, buttons]),
+                    ),
                   ),
                 ),
               ),

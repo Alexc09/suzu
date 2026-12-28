@@ -48,6 +48,7 @@ class DeskButtons extends StatelessWidget {
   const DeskButtons({
     super.key,
     required this.isShown,
+    required this.isUnderSheet,
     required this.fade,
     required this.sceneName,
     required this.sceneIndex,
@@ -60,6 +61,9 @@ class DeskButtons extends StatelessWidget {
   });
 
   final bool isShown;
+
+  /// Then only the top row is left, which shows above the sheet.
+  final bool isUnderSheet;
   final Duration fade;
   final String sceneName;
   final int sceneIndex;
@@ -111,21 +115,22 @@ class DeskButtons extends StatelessWidget {
                       commands: commands,
                     ),
                   ),
-                  if (hasHint)
+                  if (hasHint && !isUnderSheet)
                     Positioned(
                       left: side,
                       right: side,
                       bottom: isUpright ? 148 : 120,
                       child: const Center(child: _Hint()),
                     ),
-                  Positioned(
-                    left: side,
-                    right: side,
-                    bottom: clear(isUpright ? 38 : 18, cutouts.bottom),
-                    child: Center(
-                      child: _Controls(isPlaying: isPlaying, commands: commands),
+                  if (!isUnderSheet)
+                    Positioned(
+                      left: side,
+                      right: side,
+                      bottom: clear(isUpright ? 38 : 18, cutouts.bottom),
+                      child: Center(
+                        child: _Controls(isPlaying: isPlaying, commands: commands),
+                      ),
                     ),
-                  ),
                 ],
               ),
             ),

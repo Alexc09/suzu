@@ -17,20 +17,28 @@ class DeskSettingsNotifier extends AsyncNotifier<DeskSettings> {
 
   DeskSettings get _current => state.value ?? const DeskSettings();
 
-  void chooseScene(String sceneId) {
-    if (sceneId == _current.sceneId) return;
-    _change(_current.copyWith(sceneId: sceneId), (store) => store.saveScene(sceneId));
+  /// Picked in the sheet. Throws, and changes nothing, when it can't be saved.
+  Future<void> chooseScene(String sceneId) async {
+    await ref.read(deskSettingsStoreProvider).saveScene(sceneId);
+    state = AsyncData(_current.copyWith(sceneId: sceneId));
   }
 
-  void setDimsAtNight(bool dimsAtNight) => _change(
-    _current.copyWith(dimsAtNight: dimsAtNight),
-    (store) => store.saveDimsAtNight(dimsAtNight),
-  );
+  /// Throws, and changes nothing, when it can't be saved.
+  Future<void> setDimsAtNight(bool dimsAtNight) async {
+    await ref.read(deskSettingsStoreProvider).saveDimsAtNight(dimsAtNight);
+    state = AsyncData(_current.copyWith(dimsAtNight: dimsAtNight));
+  }
+
+  /// By a swipe or an arrow key: the scene changes at once, and a failure to save it is not told.
+  void moveToScene(String sceneId) {
+    if (sceneId == _current.sceneId) return;
+    _changeQuietly(_current.copyWith(sceneId: sceneId), (store) => store.saveScene(sceneId));
+  }
 
   void markHintSeen() =>
-      _change(_current.copyWith(isHintSeen: true), (store) => store.saveHintSeen());
+      _changeQuietly(_current.copyWith(isHintSeen: true), (store) => store.saveHintSeen());
 
-  void _change(DeskSettings next, Future<void> Function(DeskSettingsStore store) save) {
+  void _changeQuietly(DeskSettings next, Future<void> Function(DeskSettingsStore store) save) {
     state = AsyncData(next);
     final store = ref.read(deskSettingsStoreProvider);
     unawaited(saveQuietly('the desk page', () => save(store)));

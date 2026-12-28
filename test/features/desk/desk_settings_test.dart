@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/data/settings/desk_settings_store.dart';
@@ -21,10 +23,9 @@ void main() {
     final store = InMemorySettingsStore();
     final app = appOn(store);
     expect(await app.read(deskSettingsProvider.future), const DeskSettings());
-    app.read(deskSettingsProvider.notifier)
-      ..chooseScene('calm')
-      ..setDimsAtNight(false)
-      ..markHintSeen();
+    final settings = app.read(deskSettingsProvider.notifier)..markHintSeen();
+    await settings.chooseScene('calm');
+    await settings.setDimsAtNight(false);
     await pumpEventQueue();
     expect(await store.read(), {
       'desk.scene': 'calm',
@@ -46,12 +47,15 @@ void main() {
     expect(await appOn(store).read(deskSettingsProvider.future), const DeskSettings());
   });
 
-  test('a full phone keeps the choice as tapped', () async {
+  test('a full phone keeps the scene swiped to, and changes nothing that was picked', () async {
     final app = appOn(FullSettingsStore()..isFull = true);
     await app.read(deskSettingsProvider.future);
-    app.read(deskSettingsProvider.notifier).chooseScene('calm');
+    final settings = app.read(deskSettingsProvider.notifier)..moveToScene('calm');
     await pumpEventQueue();
     expect(app.read(deskSettingsProvider).value?.sceneId, 'calm');
+    await expectLater(settings.chooseScene('record'), throwsA(isA<FileSystemException>()));
+    await expectLater(settings.setDimsAtNight(false), throwsA(isA<FileSystemException>()));
+    expect(app.read(deskSettingsProvider).value, const DeskSettings(sceneId: 'calm'));
   });
 
   test('a restore replaces what the open app shows', () async {
