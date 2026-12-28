@@ -1,17 +1,25 @@
-import 'dart:math' as math;
-
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/theme/oklch.dart';
+import '../desk_held.dart';
 import '../desk_parts.dart';
 import '../desk_scene.dart';
+import '../desk_touch.dart';
+import '../desk_track.dart';
+import 'radio_controls.dart';
 
-/// An old wooden radio: the needle on its glowing dial shows how far the song is, and nothing else
-/// moves. Measures: tonal-desk.css.
-const radioScene = DeskScene(id: 'radio', name: _name, backdrop: _backdrop, build: _build);
+/// An old wooden radio: the needle on its glowing dial and the pointer of its Tune knob show how far
+/// the song is, and nothing else moves by itself. Measures: tonal-desk.css.
+const radioScene = DeskScene(
+  id: 'radio',
+  name: _name,
+  backdrop: _backdrop,
+  build: _build,
+  hasOwnControls: true,
+);
 
 String _name(AppLocalizations l10n) => l10n.deskSceneRadio;
 
@@ -103,10 +111,7 @@ class _UprightFront extends StatelessWidget {
         ),
       ),
       _gap,
-      const Padding(
-        padding: EdgeInsets.symmetric(horizontal: 28),
-        child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [_Knob(), _Knob()]),
-      ),
+      RadioControls(data: data),
     ],
   );
 }
@@ -146,10 +151,7 @@ class _SidewaysFront extends StatelessWidget {
               ),
             ),
             const SizedBox(height: _gap),
-            const Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [_Knob(), SizedBox(width: 18), _Knob()],
-            ),
+            RadioControls(data: data),
           ],
         ),
       ),
@@ -194,7 +196,8 @@ class _Speaker extends StatelessWidget {
   );
 }
 
-/// The dial glows while the song plays and is darker while it is paused.
+/// The dial glows while the song plays and is darker while it is paused. The needle goes to the
+/// finger on it, and the dial glows more meanwhile.
 class _Dial extends StatelessWidget {
   const _Dial({required this.data});
 
@@ -204,7 +207,14 @@ class _Dial extends StatelessWidget {
   final DeskSceneData data;
 
   @override
-  Widget build(BuildContext context) => DeskGlide(
+  Widget build(BuildContext context) => DeskDragArea(
+    data: data,
+    track: const DeskInsetLineTrack(inset: _scaleInset),
+    isSpoken: true,
+    child: DeskHeld(builder: _buildPicture),
+  );
+
+  Widget _buildPicture(BuildContext context, ValueListenable<bool> isHeld) => DeskGlide(
     data: data,
     valueOf: _lightOf,
     duration: const Duration(milliseconds: 1200),
@@ -214,14 +224,16 @@ class _Dial extends StatelessWidget {
       clipBehavior: Clip.none,
       children: [
         RepaintBoundary(
-          child: CustomPaint(painter: _ScalePainter(light: light)),
+          child: CustomPaint(
+            painter: _ScalePainter(light: light, isHeld: isHeld),
+          ),
         ),
         DeskGlide(
           data: data,
           valueOf: _shareOf,
           builder: (context, share) => RepaintBoundary(
             child: CustomPaint(
-              painter: RadioNeedlePainter(share: share, light: light),
+              painter: RadioNeedlePainter(share: share, light: light, isHeld: isHeld),
             ),
           ),
         ),
@@ -248,7 +260,8 @@ Color _lit(Color color, double light) {
 
 /// The glass of the dial with its marks and numbers.
 class _ScalePainter extends CustomPainter {
-  _ScalePainter({required this.light}) : super(repaint: light);
+  _ScalePainter({required this.light, required this.isHeld})
+    : super(repaint: Listenable.merge([light, isHeld]));
 
   static const _corner = Radius.circular(12);
   static const double _marksTop = 12;
@@ -260,6 +273,7 @@ class _ScalePainter extends CustomPainter {
   static const int _stepsPerNumber = 4;
 
   final ValueListenable<double> light;
+  final ValueListenable<bool> isHeld;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -267,8 +281,11 @@ class _ScalePainter extends CustomPainter {
     canvas.drawRRect(
       glass,
       Paint()
-        ..color = _lit(oklch(0.6, 0.12, 70, 0.3), light.value)
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 14),
+        ..color = _lit(
+          isHeld.value ? oklch(0.66, 0.13, 70, 0.5) : oklch(0.6, 0.12, 70, 0.3),
+          light.value,
+        )
+        ..maskFilter = MaskFilter.blur(BlurStyle.normal, isHeld.value ? 17 : 14),
     );
     canvas.drawRRect(
       glass,
@@ -314,26 +331,31 @@ class _ScalePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_ScalePainter oldDelegate) => oldDelegate.light != light;
+  bool shouldRepaint(_ScalePainter oldDelegate) =>
+      oldDelegate.light != light || oldDelegate.isHeld != isHeld;
 }
 
 /// The red needle at the song's place on the scale.
 class RadioNeedlePainter extends CustomPainter {
-  RadioNeedlePainter({required this.share, required this.light})
-    : super(repaint: Listenable.merge([share, light]));
+  RadioNeedlePainter({required this.share, required this.light, required this.isHeld})
+    : super(repaint: Listenable.merge([share, light, isHeld]));
 
   static const double _width = 3;
+  static const double _heldWidth = 4;
+  static const double _corner = 1.5;
   static const double _inset = 6;
 
   final ValueListenable<double> share;
   final ValueListenable<double> light;
+  final ValueListenable<bool> isHeld;
 
   @override
   void paint(Canvas canvas, Size size) {
     final left = _scaleInset + (size.width - 2 * _scaleInset) * share.value;
+    final width = isHeld.value ? _heldWidth : _width;
     final needle = RRect.fromRectAndRadius(
-      Rect.fromLTRB(left, _inset, left + _width, size.height - _inset),
-      const Radius.circular(_width / 2),
+      Rect.fromLTRB(left, _inset, left + width, size.height - _inset),
+      const Radius.circular(_corner),
     );
     canvas.drawRRect(
       needle,
@@ -346,50 +368,7 @@ class RadioNeedlePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(RadioNeedlePainter oldDelegate) =>
-      oldDelegate.share != share || oldDelegate.light != light;
-}
-
-class _Knob extends StatelessWidget {
-  const _Knob();
-
-  @override
-  Widget build(BuildContext context) =>
-      const CustomPaint(size: Size.square(48), painter: _KnobPainter());
-}
-
-/// A knob with the light from the upper left. It is only a picture: nothing happens on a tap.
-class _KnobPainter extends CustomPainter {
-  const _KnobPainter();
-
-  /// Where the light falls, as shares of the size; CSS goes on to the farthest corner.
-  static const double _lightX = 0.4;
-  static const double _lightY = 0.35;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final box = Offset.zero & size;
-    final circle = RRect.fromRectAndRadius(box, Radius.circular(size.width / 2));
-    paintDeskShadow(canvas, circle, y: 4, blur: 10, opacity: 0.6);
-    final light = Offset(size.width * _lightX, size.height * _lightY);
-    final reach = math.sqrt(math.pow(1 - _lightX, 2) + math.pow(1 - _lightY, 2)) * size.width;
-    canvas.drawRRect(
-      circle,
-      Paint()
-        ..shader = RadialGradient(
-          colors: [oklch(0.36, 0.02, 60), oklch(0.17, 0.01, 50)],
-        ).createShader(Rect.fromCircle(center: light, radius: reach)),
-    );
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromLTWH(size.width / 2 - 1.5, 6, 3, 12),
-        const Radius.circular(1.5),
-      ),
-      Paint()..color = oklch(0.72, 0.04, 75),
-    );
-  }
-
-  @override
-  bool shouldRepaint(_KnobPainter oldDelegate) => false;
+      oldDelegate.share != share || oldDelegate.light != light || oldDelegate.isHeld != isHeld;
 }
 
 RRect _archedBox(Rect box, double topRadius, double bottomRadius) => RRect.fromRectAndCorners(

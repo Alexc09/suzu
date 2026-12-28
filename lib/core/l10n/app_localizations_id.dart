@@ -11469,4 +11469,10 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get deskPaused => 'Dijeda';
+
+  @override
+  String get deskRadioOffOn => 'OFF · ON';
+
+  @override
+  String get deskRadioTune => 'TUNE';
 }

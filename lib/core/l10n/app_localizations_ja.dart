@@ -11015,4 +11015,10 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get deskPaused => '一時停止';
+
+  @override
+  String get deskRadioOffOn => 'OFF · ON';
+
+  @override
+  String get deskRadioTune => 'TUNE';
 }

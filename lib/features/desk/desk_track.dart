@@ -46,3 +46,24 @@ class DeskArcTrack implements DeskTrack {
     return 0.5 + nearest / (endAngle - startAngle);
   }
 }
+
+/// A line whose first and last mark lie [inset] inside the area's sides, such as a radio's scale.
+class DeskInsetLineTrack implements DeskTrack {
+  const DeskInsetLineTrack({required this.inset});
+
+  final double inset;
+
+  @override
+  double shareAt(Offset place, Size area) => (place.dx - inset) / (area.width - 2 * inset);
+}
+
+/// A knob that is turned by a drag to the right or up; [travel] is the way for the whole song. For
+/// an area that is grabbed: only the way counts, not where it began.
+class DeskKnobTrack implements DeskTrack {
+  const DeskKnobTrack({required this.travel});
+
+  final double travel;
+
+  @override
+  double shareAt(Offset place, Size area) => (place.dx - place.dy) / travel;
+}
