@@ -115,7 +115,7 @@ class SystemBridges(
         thread(name = "full-backup-leftovers") {
             // The app is starting, and nobody waits for this.
             Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND)
-            FullBackupWork.jobs(context).tellOfEarlierRun()
+            FullBackupWork.tellOfEarlierRun(context)
         }
     }
 
