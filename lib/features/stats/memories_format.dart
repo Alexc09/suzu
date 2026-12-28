@@ -40,7 +40,11 @@ String memoryShortDate(BuildContext context, DateTime day, {required DateTime to
   final isCurrent = period.contains(today);
   if (period.span == MemorySpan.month) {
     return (
-      title: DateFormat.yMMMM(_locale(context)).format(period.firstDay),
+      // Many languages write months with a small letter, but not at the start of a title.
+      title: toBeginningOfSentenceCase(
+        DateFormat.yMMMM(_locale(context)).format(period.firstDay),
+        _locale(context),
+      ),
       time: time != null && isCurrent ? l10n.memoriesSoFar(time) : time,
     );
   }

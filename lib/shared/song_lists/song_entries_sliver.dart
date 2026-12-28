@@ -112,9 +112,12 @@ class _GroupHeader extends StatelessWidget {
       UnknownAlbumHeader() => l10n.unknownAlbum,
       NoYearHeader() => l10n.libraryNoYear,
       YearHeader(:final year) => '$year',
-      MonthHeader(:final year, :final month) => DateFormat.yMMMM(
-        Localizations.localeOf(context).toLanguageTag(),
-      ).format(DateTime(year, month)),
+      // Many languages write months with a small letter, but not at the start of a title.
+      MonthHeader(:final year, :final month) => toBeginningOfSentenceCase(
+        DateFormat.yMMMM(
+          Localizations.localeOf(context).toLanguageTag(),
+        ).format(DateTime(year, month)),
+      ),
     };
     return Padding(
       padding: _padding,

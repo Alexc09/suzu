@@ -12523,7 +12523,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String songNoteHelpWritten(String date) {
-    return 'Написано $date. При изменении текста дата сохранится.';
+    return 'Если изменить текст, дата заметки ($date) не изменится.';
   }
 
   @override

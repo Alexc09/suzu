@@ -11950,7 +11950,7 @@ class AppLocalizationsDe extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Am meisten gespielt · $count-mal',
+      other: 'Am meisten gespielt · $count Mal',
       two: 'Am meisten gespielt · zweimal',
       one: 'Am meisten gespielt · einmal',
     );
@@ -11962,7 +11962,7 @@ class AppLocalizationsDe extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Am $day hast du $title $count-mal gespielt.',
+      other: 'Am $day hast du $title $count Mal gespielt.',
       two: 'Am $day hast du $title zweimal gespielt.',
       one: 'Am $day hast du $title einmal gespielt.',
     );
@@ -12024,7 +12024,7 @@ class AppLocalizationsDe extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Du hast ihn an diesem Tag $count-mal gespielt.',
+      other: 'Du hast ihn an diesem Tag $count Mal gespielt.',
       two: 'Du hast ihn an diesem Tag zweimal gespielt.',
       one: 'Du hast ihn an diesem Tag einmal gespielt.',
     );
@@ -12051,7 +12051,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get songNoteField => 'Deine Notiz';
 
   @override
-  String get songNoteHint => 'Wo du warst, mit wem du zusammen warst…';
+  String get songNoteHint => 'Wo du warst, mit wem…';
 
   @override
   String get songNoteHelp =>

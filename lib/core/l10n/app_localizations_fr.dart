@@ -12161,7 +12161,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get deskSceneRadio => 'Vieille radio';
 
   @override
-  String get deskSceneComputer => 'Ordinateur, années 90';
+  String get deskSceneComputer => 'PC, années 90';
 
   @override
   String get deskSceneNeon => 'Nuit néon';

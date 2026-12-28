@@ -2699,7 +2699,7 @@
   "songNoteField": "Ваша заметка",
   "songNoteHint": "Где вы были, с кем вы были…",
   "songNoteHelp": "Видите только вы. Она ненавязчиво появится, когда эта песня заиграет снова.",
-  "songNoteHelpWritten": "Написано {date}. При изменении текста дата сохранится.",
+  "songNoteHelpWritten": "Если изменить текст, дата заметки ({date}) не изменится.",
   "songNoteCount": "{count} / {most}",
   "songNoteEmpty": "Сначала напишите пару слов.",
   "songNoteCancel": "Отмена",
