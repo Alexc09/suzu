@@ -16157,6 +16157,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Calm'**
   String get deskSceneCalm;
+
+  /// On the little screen of the scene Computer, 1990s while the song plays. Short.
+  ///
+  /// In en, this message translates to:
+  /// **'Playing'**
+  String get deskPlaying;
+
+  /// On the little screen of the scene Computer, 1990s while the song is paused. Short.
+  ///
+  /// In en, this message translates to:
+  /// **'Paused'**
+  String get deskPaused;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

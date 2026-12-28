@@ -4569,5 +4569,13 @@
   "deskSceneCalm": "Calm",
   "@deskSceneCalm": {
     "description": "Name of a scene of the desk page."
+  },
+  "deskPlaying": "Playing",
+  "@deskPlaying": {
+    "description": "On the little screen of the scene Computer, 1990s while the song plays. Short."
+  },
+  "deskPaused": "Paused",
+  "@deskPaused": {
+    "description": "On the little screen of the scene Computer, 1990s while the song is paused. Short."
   }
 }
