@@ -168,8 +168,9 @@ class _TopRow extends StatelessWidget {
         _RoundButton(icon: AppIcons.close, label: l10n.deskClose, onPressed: commands.close),
         Expanded(
           child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: _nameMaxWidth),
+            // As wide for every scene, so that it stays still while swiping.
+            child: SizedBox(
+              width: _nameMaxWidth,
               child: _SceneName(name: sceneName, index: sceneIndex, count: sceneCount),
             ),
           ),
