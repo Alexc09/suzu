@@ -1,11 +1,13 @@
 import 'dart:async';
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
 import '../../core/format/duration_format.dart';
+import '../../core/theme/app_motion.dart';
 import '../../core/theme/app_typography.dart';
 import '../../core/theme/oklch.dart';
 import '../../core/widgets/song_cover.dart';
@@ -22,6 +24,125 @@ BoxShadow deskShadow({required double y, required double blur, required double o
       offset: Offset(0, y),
       blurRadius: (blur / 2 - 0.5) / 0.57735,
     );
+
+/// A CSS `linear-gradient([cssDegrees], ...)` over [box]; CSS counts clockwise from "upwards".
+ui.Gradient deskGradient(Rect box, double cssDegrees, List<Color> colors) {
+  final way = _cssDirection(cssDegrees);
+  final halfWay = way * ((box.width * way.dx).abs() + (box.height * way.dy).abs()) / 2;
+  return ui.Gradient.linear(box.center - halfWay, box.center + halfWay, colors);
+}
+
+/// Endless stripes, [width] wide every [period], going on in the direction [cssDegrees].
+/// [edge] is how much of the period one colour takes to become the other: very thin stripes
+/// need some, or their edges look jagged.
+ui.Gradient deskStripes({
+  required double cssDegrees,
+  required double width,
+  required double period,
+  required Color stripe,
+  required Color between,
+  double edge = 0,
+}) {
+  final share = width / period;
+  return ui.Gradient.linear(
+    Offset.zero,
+    _cssDirection(cssDegrees) * period,
+    [stripe, stripe, between, between, stripe],
+    [0, share - edge, share, 1 - edge, 1],
+    TileMode.repeated,
+  );
+}
+
+Offset _cssDirection(double cssDegrees) => Offset.fromDirection((cssDegrees - 90) * math.pi / 180);
+
+/// The same shadow as [deskShadow] for a painter.
+void paintDeskShadow(
+  Canvas canvas,
+  RRect shape, {
+  required double y,
+  required double blur,
+  required double opacity,
+}) => canvas.drawRRect(
+  shape.shift(Offset(0, y)),
+  Paint()
+    ..color = Colors.black.withValues(alpha: opacity)
+    ..maskFilter = MaskFilter.blur(BlurStyle.normal, blur / 2),
+);
+
+/// A CSS `box-shadow: 0 [y] [blur] [color] inset`.
+void paintDeskInnerShadow(
+  Canvas canvas,
+  RRect shape, {
+  double y = 0,
+  required double blur,
+  required Color color,
+}) {
+  final around = Path()
+    ..fillType = PathFillType.evenOdd
+    ..addRect(shape.outerRect.inflate(2 * blur + y))
+    ..addRRect(shape.shift(Offset(0, y)));
+  canvas
+    ..save()
+    ..clipRRect(shape)
+    ..drawPath(
+      around,
+      Paint()
+        ..color = color
+        ..maskFilter = MaskFilter.blur(BlurStyle.normal, blur / 2),
+    )
+    ..restore();
+}
+
+/// The light line along the upper edge of a box: the box without the same shape one lower.
+void paintDeskLightLine(Canvas canvas, RRect shape, {required double opacity}) => canvas.drawPath(
+  Path.combine(
+    PathOperation.difference,
+    Path()..addRRect(shape),
+    Path()..addRRect(shape.shift(const Offset(0, 1))),
+  ),
+  Paint()..color = Colors.white.withValues(alpha: opacity),
+);
+
+/// Wood with a fine grain, lit from above.
+@immutable
+class DeskWood {
+  const DeskWood({
+    required this.colors,
+    required this.colorDegrees,
+    required this.grainDegrees,
+    required this.grainWidth,
+    required this.grainPeriod,
+    required this.grainOpacity,
+  });
+
+  static const double _lightLineOpacity = 0.08;
+
+  final List<Color> colors;
+
+  /// Both directions as CSS counts them.
+  final double colorDegrees;
+  final double grainDegrees;
+
+  final double grainWidth;
+  final double grainPeriod;
+  final double grainOpacity;
+
+  void paint(Canvas canvas, RRect shape) {
+    canvas.drawRRect(shape, Paint()..shader = deskGradient(shape.outerRect, colorDegrees, colors));
+    canvas.drawRRect(
+      shape,
+      Paint()
+        ..shader = deskStripes(
+          cssDegrees: grainDegrees,
+          width: grainWidth,
+          period: grainPeriod,
+          stripe: Colors.white.withValues(alpha: grainOpacity),
+          between: Colors.white.withValues(alpha: 0),
+        ),
+    );
+    paintDeskLightLine(canvas, shape, opacity: _lightLineOpacity);
+  }
+}
 
 /// The song's cover, [size] square; without one a dark tile with the title's first letter.
 class DeskCover extends StatelessWidget {
@@ -94,17 +215,25 @@ class DeskWords extends StatelessWidget {
     required this.data,
     required this.titleColor,
     required this.isCentered,
+    this.titleStyle,
+    this.artistStyle,
+    this.artistGap = 6,
     this.below = const [],
   });
 
   static const double _titleSize = 28;
   static const double _artistSize = 17;
-  static const double _artistGap = 6;
   static const double _artistOpacity = 0.78;
 
   final DeskSceneData data;
   final Color titleColor;
   final bool isCentered;
+
+  /// What a scene writes in another way than the others do.
+  final TextStyle? titleStyle;
+  final TextStyle? artistStyle;
+
+  final double artistGap;
   final List<Widget> below;
 
   @override
@@ -127,10 +256,10 @@ class DeskWords extends StatelessWidget {
             height: 1.22,
             leadingDistribution: TextLeadingDistribution.even,
             color: titleColor,
-          ),
+          ).merge(titleStyle),
         ),
         if (data.artist.isNotEmpty) ...[
-          const SizedBox(height: _artistGap),
+          SizedBox(height: artistGap),
           Text(
             data.artist,
             maxLines: 1,
@@ -143,7 +272,7 @@ class DeskWords extends StatelessWidget {
               height: 1.3,
               leadingDistribution: TextLeadingDistribution.even,
               color: deskTextColor.withValues(alpha: _artistOpacity),
-            ),
+            ).merge(artistStyle),
           ),
         ],
         ...below,
@@ -327,4 +456,112 @@ class _TurningDelegate extends FlowDelegate {
   @override
   bool shouldRepaint(_TurningDelegate oldDelegate) =>
       oldDelegate.share != share || oldDelegate.pivot != pivot;
+}
+
+/// A value of the song, such as the place of an arm or a needle. While the song plays it follows
+/// in the small steps of the position; when the song jumps, stops or starts it glides there.
+class DeskGlide extends StatefulWidget {
+  const DeskGlide({
+    super.key,
+    required this.data,
+    required this.valueOf,
+    this.duration = const Duration(seconds: 1),
+    this.curve = Curves.linear,
+    required this.builder,
+  });
+
+  final DeskSceneData data;
+
+  /// May use the progress and whether the song plays.
+  final double Function(DeskSceneData data) valueOf;
+
+  final Duration duration;
+  final Curve curve;
+
+  /// Called once per change of the scene, not per step: listen to [value] as low as possible.
+  final Widget Function(BuildContext context, ValueListenable<double> value) builder;
+
+  @override
+  State<DeskGlide> createState() => _DeskGlideState();
+}
+
+class _DeskGlideState extends State<DeskGlide> with SingleTickerProviderStateMixin {
+  /// The page tells the position about once a second; more than this is a jump in the song.
+  static const _longestStep = Duration(seconds: 3);
+
+  late final AnimationController _glide;
+  late final ValueNotifier<double> _value;
+  late double _glideFrom;
+  late double _glideTo;
+  late DeskProgress _lastProgress;
+  bool _isReduced = false;
+
+  double get _wanted => widget.valueOf(widget.data);
+
+  /// While playing without movement (covered, a small picture) it is simply where it belongs.
+  bool get _canGlide => !_isReduced && (widget.data.isMoving || !widget.data.isPlaying);
+
+  @override
+  void initState() {
+    super.initState();
+    _glide = AnimationController(vsync: this, duration: widget.duration)..addListener(_followGlide);
+    _glideFrom = _glideTo = _wanted;
+    _value = ValueNotifier(_wanted);
+    _lastProgress = widget.data.progress.value;
+    widget.data.progress.addListener(_followSong);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _isReduced = AppMotion.isReduced(context);
+  }
+
+  @override
+  void didUpdateWidget(DeskGlide oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.data.progress != widget.data.progress) {
+      oldWidget.data.progress.removeListener(_followSong);
+      widget.data.progress.addListener(_followSong);
+      _followSong();
+    }
+    if (oldWidget.data.isPlaying != widget.data.isPlaying) _moveTo(_wanted, glides: true);
+  }
+
+  void _followSong() {
+    final now = widget.data.progress.value;
+    final step = now.position - _lastProgress.position;
+    final hasJumped = step.isNegative || step > _longestStep || now.length != _lastProgress.length;
+    _lastProgress = now;
+    _moveTo(_wanted, glides: hasJumped);
+  }
+
+  void _moveTo(double value, {required bool glides}) {
+    if (value == _glideTo) return;
+    _glideTo = value;
+    if (glides && _canGlide) {
+      _glideFrom = _value.value;
+      _glide.forward(from: 0);
+    } else if (!_glide.isAnimating || !_canGlide) {
+      _glide.stop();
+      _value.value = value;
+    }
+    // Otherwise the glide that runs ends at the new place.
+  }
+
+  void _followGlide() {
+    final share = widget.curve.transform(_glide.value);
+    _value.value = _glideFrom + (_glideTo - _glideFrom) * share;
+  }
+
+  @override
+  void dispose() {
+    widget.data.progress.removeListener(_followSong);
+    _glide.dispose();
+    _value.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.builder(context, _value);
 }
