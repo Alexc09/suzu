@@ -35,7 +35,7 @@ void main() {
             ),
           ],
           child: themedApp(
-            const Center(child: TopSongPhoto(queue: _queue, tiltDegrees: -2, roomWidth: 324)),
+            const Center(child: TopSongPhoto(queue: _queue, tiltDegrees: -2)),
             brightness: variant.brightness,
             textScale: variant.textScale,
           ),

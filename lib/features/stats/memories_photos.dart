@@ -48,23 +48,19 @@ class TopSongPhoto extends StatelessWidget {
     super.key,
     required this.queue,
     required this.tiltDegrees,
-    required this.roomWidth,
+    this.width = widest,
   });
 
   /// The most played songs of the page; the first is on the photo.
   final List<StatsSong> queue;
   final double tiltDegrees;
 
-  /// The width inside the page.
-  final double roomWidth;
+  final double width;
 
-  static const double _widest = 216;
+  static const double widest = 216;
   static const double _frame = 10;
   static const double _radius = 3;
   static const double _coverRadius = 2;
-
-  /// From this text size on, one line is too short for most titles.
-  static const double _twoLineTextScale = 1.5;
 
   /// About the paper's height, kept free while the page loads.
   static const double usualHeight = 264;
@@ -72,8 +68,7 @@ class TopSongPhoto extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final song = queue.first;
-    final width = math.min(_widest, roomWidth);
-    final isLargeText = textScaleOf(context) >= _twoLineTextScale;
+    final isLargeText = textScaleOf(context) >= largeTextScale;
     return Transform.rotate(
       angle: _radians(tiltDegrees),
       child: Container(
@@ -202,6 +197,9 @@ class FirstHeardSnaps extends StatelessWidget {
     ),
   );
 }
+
+/// From this text size on, one line is too short for most titles, and words need the whole width.
+const double largeTextScale = 1.5;
 
 /// How much larger than normal the user's text is.
 double textScaleOf(BuildContext context) {

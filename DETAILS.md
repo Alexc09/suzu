@@ -1212,6 +1212,11 @@ is read again.
 Memories looks back at the plays on this phone, one page per month. While Suzu has plays for under a month, a page is a
 week from Monday. A page without plays is left out.
 
+- **The album.** One swipe goes to the next older page. Each page has a dot; when there are more pages than dots that fit,
+  the dots are a window around the open page and get smaller where more follow. Only the pages in sight and one on each
+  side are loaded.
+- **A tap on a photo** plays the most played songs of that month (or of that day a year ago) from the one on the photo, as
+  many as the Top song card plays.
 - **What counts as played** is the rule of Most played: at least 30 seconds or half of the song. Listening time also
   counts the seconds of skipped songs.
 - **When.** A play belongs to the day and month it started in. Its listening time is split at midnight.

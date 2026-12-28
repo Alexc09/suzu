@@ -78,6 +78,9 @@ class _ListeningCardRowState extends State<ListeningCardRow> {
 
   static const Duration _moveDuration = Duration(milliseconds: 360);
 
+  static double _stepIn(double viewWidth) =>
+      math.min(viewWidth - AppSpacing.listSide - _gap - _peek, _widestCard) + _gap;
+
   final ScrollController _scroll = ScrollController();
   int _current = 0;
   final Set<int> _seen = {0};
@@ -133,8 +136,8 @@ class _ListeningCardRowState extends State<ListeningCardRow> {
     return LayoutBuilder(
       builder: (context, constraints) {
         final viewWidth = constraints.maxWidth;
-        final cardWidth = math.min(viewWidth - AppSpacing.listSide - _gap - _peek, _widestCard);
-        final step = cardWidth + _gap;
+        final step = _stepIn(viewWidth);
+        final cardWidth = step - _gap;
         // On a wide screen several cards are on screen at once; each of them starts moving.
         _seen.addAll([
           for (var i = 1; AppSpacing.listSide + i * step + _seenShare * cardWidth <= viewWidth; i++)
@@ -151,7 +154,7 @@ class _ListeningCardRowState extends State<ListeningCardRow> {
               child: SingleChildScrollView(
                 controller: _scroll,
                 scrollDirection: Axis.horizontal,
-                physics: CardSnapPhysics(step: step),
+                physics: const CardSnapPhysics(stepIn: _stepIn),
                 padding: const EdgeInsets.symmetric(horizontal: AppSpacing.listSide),
                 child: Row(
                   spacing: _gap,

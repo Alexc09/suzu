@@ -10,15 +10,16 @@ import '../../core/theme/app_theme.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/pill_button.dart';
 import '../../core/widgets/tab_page_scaffold.dart';
+import 'memories_section.dart';
 import 'stats_card.dart';
 import 'stats_library.dart';
 import 'stats_library_cards.dart';
 import 'stats_listening_row.dart';
 import 'stats_view_model.dart';
 
-/// Your stats (real numbers only): Listening, one chart per card (design "Cards", tonal-stats),
-/// then Your library (song total; vocals, styles, moods and languages from the AI tags, hidden when
-/// AI is off).
+/// Your stats (real numbers only): Listening, one chart per card (design "Cards", tonal-stats), then
+/// Memories, a page per month, then Your library (song total; vocals, styles, moods and languages
+/// from the AI tags, hidden when AI is off).
 class StatsPage extends ConsumerWidget {
   const StatsPage({super.key});
 
@@ -58,6 +59,7 @@ class StatsPage extends ConsumerWidget {
           ],
           _ => const <Widget>[],
         },
+        const SliverToBoxAdapter(child: MemoriesSection()),
         if (library != null) ...[
           SliverToBoxAdapter(child: StatsSectionHeading(l10n.statsYourLibrary)),
           SliverToBoxAdapter(child: LibraryTotalCard(songCount: library.songCount)),
