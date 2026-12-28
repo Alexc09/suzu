@@ -131,6 +131,19 @@ void main() {
     expect(fileMatchKey('Mưa.mp3'), isNot(fileMatchKey('Mua.mp3')));
   });
 
+  test('a Korean file name matches the same name with its letters stored apart', () {
+    // First and last syllable, with and without a final consonant.
+    const pairs = {
+      '\uD55C\uAE00.mp3': '\u1112\u1161\u11AB\u1100\u1173\u11AF.mp3',
+      '\uAC00': '\u1100\u1161',
+      '\uD7A3': '\u1112\u1175\u11C2',
+    };
+    for (final MapEntry(key: whole, value: apart) in pairs.entries) {
+      expect(fileMatchKey(whole), fileMatchKey(apart));
+    }
+    expect(fileMatchKey('\uAC00'), isNot(fileMatchKey('\uAC01')));
+  });
+
   test('decomposed and composed file names match', () {
     expect(fileMatchKey('\u304C.mp3'), fileMatchKey('\u304B\u3099.mp3'));
     expect(fileMatchKey('\u30D1'), fileMatchKey('\u30CF\u309A'));
