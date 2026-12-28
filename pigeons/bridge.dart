@@ -2163,13 +2163,21 @@ abstract class SongFileEvents {
 // without this screen, one at a time.
 
 class FullBackupSongData {
-  FullBackupSongData({required this.mediaStoreId, required this.path, required this.title});
+  FullBackupSongData({
+    required this.mediaStoreId,
+    required this.path,
+    required this.title,
+    required this.isMissing,
+  });
 
   int mediaStoreId;
   String path;
 
   /// To name the song if it can't be read.
   String title;
+
+  /// The last scan did not find it: its file was deleted, or its card was out.
+  bool isMissing;
 }
 
 /// How large a full backup may be in ways other than bytes. The same when one is written and read.
@@ -2208,7 +2216,7 @@ class FullBackupRequestData {
   String treeUri;
   List<FullBackupSongData> songs;
 
-  /// All songs together, as the library knows it.
+  /// All songs that are not missing together, as the library knows it.
   int songBytes;
   FullBackupLimitsData limits;
 }

@@ -38,10 +38,12 @@ class FullBackupJobsKit {
                 scheduleError?.let(onFailure)
             },
             save = { order, isStopped, onProgress ->
-                save?.invoke(isStopped, onProgress) ?: realSave().save(order.request, isStopped) { done, copied ->
+                save?.invoke(isStopped) { done, copied ->
+                    onProgress(FullBackupStep(done, SONGS.size, copied, order.request.songBytes))
+                } ?: realSave().save(order.request, isStopped) { step ->
                     folder.steps.step()
                     onStep()
-                    onProgress(done, copied)
+                    onProgress(step)
                 }
             },
             cleanUp = cleanup::cleanUp,
@@ -57,6 +59,7 @@ class FullBackupJobsKit {
                 folder.steps.step()
                 MadeUpSong(madeUpBytes(song.mediaStoreId.toInt(), SONG_BYTES))
             },
+            isDeleted = { false },
             targetOf = targetOf,
             syncToDisk = { folder.steps.step() },
         )

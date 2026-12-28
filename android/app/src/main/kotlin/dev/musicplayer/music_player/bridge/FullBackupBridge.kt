@@ -66,7 +66,7 @@ class FullBackupBridge(
             } catch (e: IOException) {
                 throw BridgeError(ERROR_CODE, "The small backup can't be taken over: ${e.message}", null)
             }
-            val songs = request.songs.map { BackupSong(it.mediaStoreId, it.path, it.title) }
+            val songs = request.songs.map { BackupSong(it.mediaStoreId, it.path, it.title, it.isMissing) }
             jobs.start(FullBackupOrder(FullBackupRequest(treeUri, smallZip, songs, request.songBytes), limitsOf(request.limits)))
         }
     }

@@ -5,13 +5,21 @@ import 'models/export_folder.dart';
 /// A song for a full backup.
 @immutable
 class FullBackupSong {
-  const FullBackupSong({required this.mediaStoreId, required this.path, required this.title});
+  const FullBackupSong({
+    required this.mediaStoreId,
+    required this.path,
+    required this.title,
+    this.isMissing = false,
+  });
 
   final int mediaStoreId;
   final String path;
 
   /// To name the song if it can't be read.
   final String title;
+
+  /// The last scan did not find it. Named as left out only when its card is out; a deleted song is not.
+  final bool isMissing;
 }
 
 /// How large a full backup may be in ways other than bytes (`FullBackupLimitsData`).
@@ -55,7 +63,7 @@ class FullBackupRequest {
   final String treeUri;
   final List<FullBackupSong> songs;
 
-  /// All songs together, as the library knows it.
+  /// All songs that are not missing together, as the library knows it.
   final int songBytes;
   final FullBackupLimits limits;
 }

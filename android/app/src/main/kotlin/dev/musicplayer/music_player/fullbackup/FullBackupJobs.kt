@@ -22,7 +22,7 @@ class FullBackupOrder(val request: FullBackupRequest, val limits: ZipDirectoryLi
 class FullBackupJobs(
     private val note: FullBackupStateNote,
     private val schedule: (onFailure: (Throwable) -> Unit) -> Unit,
-    private val save: (FullBackupOrder, isStopped: () -> Boolean, onProgress: (songsDone: Int, copiedBytes: Long) -> Unit) -> FullBackupEnd,
+    private val save: (FullBackupOrder, isStopped: () -> Boolean, onProgress: (FullBackupStep) -> Unit) -> FullBackupEnd,
     private val cleanUp: () -> Unit,
     private val takeInterrupted: () -> String?,
     private val logFailure: (String, Throwable?) -> Unit = { _, _ -> },
@@ -71,7 +71,7 @@ class FullBackupJobs(
             unended = null
             waiting = Job(order)
             val request = order.request
-            show(FullBackupState.Running(request.treeUri, songsDone = 0, request.songs.size, percent = 0, isWriting = false))
+            show(FullBackupState.Running(request.treeUri, songsDone = 0, request.songs.count { !it.isMissing }, percent = 0, isWriting = false))
         }
         schedule(::notScheduled)
         return true
@@ -128,11 +128,16 @@ class FullBackupJobs(
 
     private fun run(job: Job, isStopped: () -> Boolean): FullBackupEnd {
         val request = job.request
-        val progress = FullBackupProgress(request.songs.size, request.songBytes) { songsDone, percent ->
-            step(FullBackupState.Running(request.treeUri, songsDone, request.songs.size, percent, isWriting = true))
+        // Made at the first step, which knows how many songs there are after all.
+        var steps: FullBackupProgress? = null
+        fun report(step: FullBackupStep) {
+            val thinned = steps ?: FullBackupProgress(step.songCount, step.songBytes) { songsDone, percent ->
+                step(FullBackupState.Running(request.treeUri, songsDone, step.songCount, percent, isWriting = true))
+            }.also { steps = it }
+            thinned.report(step.songsDone, step.copiedBytes)
         }
         val end = try {
-            save(job.order, { job.isStopped || isStopped() }, progress::report)
+            save(job.order, { job.isStopped || isStopped() }, ::report)
         } catch (e: Throwable) {
             // Out of memory, for example. Without an end no other backup could be made.
             logFailure("The full backup broke off", e)

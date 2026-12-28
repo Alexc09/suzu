@@ -13,7 +13,7 @@ enum FullBackupStart {
   /// Another full backup is being made; that one goes on.
   alreadyRunning,
 
-  /// The library has no song that is on this phone.
+  /// The library is empty.
   noSongs,
 }
 
@@ -40,8 +40,7 @@ class FullBackups {
   /// False on a platform that can't make them: then no way in shows.
   bool get isAvailable => _jobs.isAvailable;
 
-  /// How many songs a full backup made now would hold, and their size together. The rest of the file
-  /// is small next to it.
+  /// See [BackupQueries.songFilesSize]. The rest of a full backup is small next to it.
   Future<({int count, int bytes})> songsSize() => _db.songFilesSize();
 
   /// See [BackupQueries.artistsOfFiles].
@@ -68,9 +67,14 @@ class FullBackups {
           treeUri: folder.treeUri,
           songs: [
             for (final song in songs)
-              FullBackupSong(mediaStoreId: song.mediaStoreId, path: song.path, title: song.title),
+              FullBackupSong(
+                mediaStoreId: song.mediaStoreId,
+                path: song.path,
+                title: song.title,
+                isMissing: song.isMissing,
+              ),
           ],
-          songBytes: songs.fold(0, (sum, song) => sum + song.sizeBytes),
+          songBytes: songs.fold(0, (sum, song) => song.isMissing ? sum : sum + song.sizeBytes),
           limits: _limits,
         ),
       ),

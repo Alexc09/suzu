@@ -4,6 +4,7 @@ import android.app.Application
 import android.provider.MediaStore
 import dev.musicplayer.music_player.songfile.FakeMusicStore
 import dev.musicplayer.music_player.songwrite.SongsBeingWritten
+import java.io.File
 import java.io.FileNotFoundException
 import java.util.concurrent.CancellationException
 import java.util.concurrent.CountDownLatch
@@ -30,7 +31,8 @@ class BackupSongFilesTest {
     private val beingWritten = SongsBeingWritten()
     private val song = BackupSong(1, "/storage/emulated/0/Music/Suzu/a.mp3", "a")
     private lateinit var store: FakeMusicStore
-    private val files by lazy { BackupSongFiles(app.contentResolver, beingWritten) }
+    private var isCardIn = true
+    private val files by lazy { BackupSongFiles(app.contentResolver, { isCardIn }, beingWritten) }
 
     @Before
     fun setUp() {
@@ -43,6 +45,17 @@ class BackupSongFilesTest {
         files.open(song) { false }.use { assertArrayEquals(content, it.input.readBytes()) }
         assertArrayEquals(content, store.filesOnStorage()["a.mp3"])
         assertThrows(FileNotFoundException::class.java) { files.open(song.copy(mediaStoreId = 9)) { false } }
+    }
+
+    @Test
+    fun `a song is deleted only when its storage is there without it`() {
+        val gone = song.copy(path = "/storage/1234-ABCD/Music/gone.mp3")
+        assertTrue(files.isDeleted(gone))
+        isCardIn = false
+        assertFalse(files.isDeleted(gone))
+        isCardIn = true
+        // Back in the phone, and Android has not listed it again yet.
+        assertFalse(files.isDeleted(song.copy(path = File.createTempFile("back", ".mp3").apply { deleteOnExit() }.path)))
     }
 
     @Test

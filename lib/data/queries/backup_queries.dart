@@ -25,7 +25,13 @@ typedef BackupCounts = ({
 });
 
 /// A song file for a backup with the songs in it.
-typedef SongFileForBackup = ({int mediaStoreId, String path, String title, int sizeBytes});
+typedef SongFileForBackup = ({
+  int mediaStoreId,
+  String path,
+  String title,
+  int sizeBytes,
+  bool isMissing,
+});
 
 /// Android's oldest SQLite takes 999 values in one query.
 const int _mostPathsAtOnce = 900;
@@ -51,11 +57,11 @@ extension BackupQueries on AppDatabase {
     );
   }
 
-  /// The files of all songs that are on the phone, in the order of their paths.
+  /// The files of all songs the library knows, in the order of their paths. Also the missing ones:
+  /// their card may be out, or back since the last scan.
   Future<List<SongFileForBackup>> songFilesForBackup() async {
     final rows = selectOnly(songs)
-      ..addColumns([songs.mediaStoreId, songs.path, songs.title, songs.sizeBytes])
-      ..where(songs.isMissing.equals(false))
+      ..addColumns([songs.mediaStoreId, songs.path, songs.title, songs.sizeBytes, songs.isMissing])
       ..orderBy([OrderingTerm(expression: songs.path), OrderingTerm(expression: songs.id)]);
     return [
       for (final row in await rows.get())
@@ -64,6 +70,7 @@ extension BackupQueries on AppDatabase {
           path: row.read(songs.path)!,
           title: row.read(songs.title)!,
           sizeBytes: row.read(songs.sizeBytes)!,
+          isMissing: row.read(songs.isMissing)!,
         ),
     ];
   }
@@ -82,15 +89,20 @@ extension BackupQueries on AppDatabase {
     return artists;
   }
 
-  /// How many songs [songFilesForBackup] gives, and their size together.
+  /// The songs that were there at the last scan, and their size together. When every song is missing
+  /// (all on a card that is out), all of them: the library is not empty.
   Future<({int count, int bytes})> songFilesSize() async {
     final count = countAll();
     final bytes = songs.sizeBytes.sum();
-    final row =
+    final rows =
         await (selectOnly(songs)
               ..addColumns([count, bytes])
-              ..where(songs.isMissing.equals(false)))
-            .getSingle();
+              ..groupBy([songs.isMissing])
+              // False comes first.
+              ..orderBy([OrderingTerm(expression: songs.isMissing)]))
+            .get();
+    if (rows.isEmpty) return (count: 0, bytes: 0);
+    final row = rows.first;
     return (count: row.read(count)!, bytes: row.read(bytes) ?? 0);
   }
 

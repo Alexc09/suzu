@@ -11,6 +11,7 @@ import dev.musicplayer.music_player.songfile.SongFileRoom
 import dev.musicplayer.music_player.songfile.SongStamp
 import java.io.ByteArrayInputStream
 import java.io.File
+import java.io.FileNotFoundException
 import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
@@ -41,6 +42,9 @@ class FullBackupSaveTest {
     private val contents = songs.associate { it.mediaStoreId to madeUpBytes(it.mediaStoreId.toInt(), 300_000) }
     private var onSync: () -> Unit = {}
     private var unreadable = emptySet<String>()
+    private var deleted = emptySet<String>()
+    private var asked = songs
+    private var songCount: Int? = null
     private var phoneFree: Long? = null
     private var cardFree: Long? = null
     private var nowMs = Calendar.getInstance(TimeZone.getDefault()).apply { clear(); set(2026, Calendar.DECEMBER, 29, 9, 5) }.timeInMillis
@@ -80,18 +84,21 @@ class FullBackupSaveTest {
                 ),
                 openSong = { song, _ ->
                     folder.steps.step()
+                    if (song.title in deleted) throw FileNotFoundException("No such song")
                     if (song.title in unreadable) throw IOException("The card is out")
                     MadeUpSong(contents.getValue(song.mediaStoreId))
                 },
+                isDeleted = { it.title in deleted },
                 targetOf = { PickedFolderSongFileTarget(app.contentResolver, FakePickedFolder.TREE) },
                 syncToDisk = {
                     folder.steps.step()
                     onSync()
                 },
                 nowMs = { nowMs },
-            ).save(FullBackupRequest(treeUri, small, songs, songBytes = 900_000), isStopped) { done, copied ->
+            ).save(FullBackupRequest(treeUri, small, asked, songBytes = asked.count { !it.isMissing } * 300_000L), isStopped) { step ->
                 folder.steps.step()
-                onProgress(done, copied)
+                songCount = step.songCount
+                onProgress(step.songsDone, step.copiedBytes)
             }
         } finally {
             assertFalse("The small backup is left", small.exists())
@@ -329,6 +336,40 @@ class FullBackupSaveTest {
         folder.deleteFile(NAME)
         unreadable = setOf("a", "b", "c")
         assertEquals(listOf("a", "b", "c"), (save() as FullBackupEnd.NoSongReadable).leftOut.map { it.title })
+        assertNothingIsLeft()
+    }
+
+    @Test
+    fun `a song the library misses is taken when it is back, named when it is out of reach, and not told when it was deleted`() {
+        asked = songs.map { it.copy(isMissing = it.title != "a") }
+        assertEquals(3, (save() as FullBackupEnd.Saved).songCount)
+        assertEquals(3, songCount)
+        assertWhole(folder.filesOnStorage().getValue(NAME))
+        folder.deleteFile(NAME)
+
+        unreadable = setOf("b")
+        deleted = setOf("c")
+        val end = save() as FullBackupEnd.Saved
+        assertEquals(1 to listOf("b"), end.songCount to end.leftOut.map { it.title })
+        assertEquals("the deleted one is not counted", 2, songCount)
+        folder.deleteFile(NAME)
+
+        // The library did not know that this one is gone.
+        asked = songs
+        assertEquals(listOf("b", "c"), (save() as FullBackupEnd.Saved).leftOut.map { it.title })
+        folder.deleteFile(NAME)
+        asked = songs.map { it.copy(isMissing = true) }
+        deleted = emptySet()
+        unreadable = setOf("a", "b", "c")
+        assertEquals(listOf("a", "b", "c"), (save() as FullBackupEnd.NoSongReadable).leftOut.map { it.title })
+        assertNothingIsLeft()
+    }
+
+    @Test
+    fun `songs that are back count for the room`() {
+        asked = songs.map { it.copy(isMissing = it.title != "a") }
+        cardFree = 0
+        assertTrue((save(treeUri = CARD) as FullBackupEnd.NoRoom).neededBytes > SongFileRoom.SPARE_BYTES + 900_000)
         assertNothingIsLeft()
     }
 

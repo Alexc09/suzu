@@ -60,7 +60,7 @@ class FullBackupBridgeTest {
     private fun request(treeUri: Uri = FakePickedFolder.TREE) = FullBackupRequestData(
         smallZipPath = smallZip.path,
         treeUri = treeUri.toString(),
-        songs = FullBackupJobsKit.SONGS.map { FullBackupSongData(it.mediaStoreId, it.path, it.title) },
+        songs = FullBackupJobsKit.SONGS.map { FullBackupSongData(it.mediaStoreId, it.path, it.title, it.isMissing) },
         songBytes = 900_000,
         limits = FullBackupLimitsData(maxEntries = 100, maxListBytes = 100_000, maxNamePartBytes = 255, maxNameParts = 32),
     )
