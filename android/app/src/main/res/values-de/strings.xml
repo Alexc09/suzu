@@ -34,6 +34,9 @@
     <string name="song_file_notification_title">„%1$s“ wird gespeichert · %2$d%%</string>
     <string name="song_file_notification_title_no_percent">„%1$s“ wird gespeichert</string>
     <string name="song_file_notification_cancel">Abbrechen</string>
+    <string name="full_backup_notification_title">Deine Songs werden gesichert · %1$d%%</string>
+    <string name="full_backup_notification_title_no_percent">Deine Songs werden gesichert</string>
+    <string name="full_backup_notification_stop">Stopp</string>
     <string name="car_recently_played">Zuletzt gespielt</string>
     <string name="car_playlists">Playlists</string>
     <string name="car_sound_mixes">Klang-Mixe</string>

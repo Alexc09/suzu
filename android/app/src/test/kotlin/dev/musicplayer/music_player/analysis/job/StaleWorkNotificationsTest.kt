@@ -143,6 +143,23 @@ class StaleWorkNotificationsTest {
     }
 
     @Test
+    fun `a full backup that starts and ends leaves the analysis its notification`() = runBlocking {
+        val analysis = start(WorkNotification.LIBRARY_ID, "600 of 1200")
+        waitUntil(5_000) { titleOf(WorkNotification.LIBRARY_ID) == "600 of 1200" }
+        val backup = start(WorkNotification.FULL_BACKUP_ID, "37%")
+        waitUntil(5_000) { titleOf(WorkNotification.FULL_BACKUP_ID) == "37%" }
+        forgetStoppedServices()
+        backup.cancelAndJoin()
+        // WorkManager shows the one it was given again when another job ends.
+        serviceShows(WorkNotification.LIBRARY_ID)
+        waitUntil(5_000) { titleOf(WorkNotification.LIBRARY_ID) == "600 of 1200" && shown(WorkNotification.FULL_BACKUP_ID) == null }
+        letPass(6_500)
+        assertEquals("600 of 1200", titleOf(WorkNotification.LIBRARY_ID))
+        assertNull("the analysis needs the service", stoppedService())
+        analysis.cancelAndJoin()
+    }
+
+    @Test
     fun `after the last job ended an old notification goes and the service is stopped`() = runBlocking {
         val analysis = start(WorkNotification.LIBRARY_ID, "1 of 2")
         waitUntil(5_000) { titleOf(WorkNotification.LIBRARY_ID) == "1 of 2" }

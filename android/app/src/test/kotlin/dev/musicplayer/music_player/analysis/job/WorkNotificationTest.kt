@@ -3,6 +3,7 @@ package dev.musicplayer.music_player.analysis.job
 import android.app.Notification
 import android.app.NotificationManager
 import android.content.Context
+import android.net.Uri
 import androidx.test.core.app.ApplicationProvider
 import androidx.work.CoroutineWorker
 import androidx.work.ForegroundUpdater
@@ -17,6 +18,8 @@ import dev.musicplayer.music_player.analysis.chords.ChordRun
 import dev.musicplayer.music_player.analysis.chords.library.LibraryChordsNotification
 import dev.musicplayer.music_player.analysis.chords.library.LibraryChordsSong
 import dev.musicplayer.music_player.analysis.chords.library.LibraryChordsState
+import dev.musicplayer.music_player.fullbackup.FullBackupNotification
+import dev.musicplayer.music_player.fullbackup.FullBackupState
 import dev.musicplayer.music_player.songfile.SongFileNotification
 import dev.musicplayer.music_player.songfile.SongFileState
 import kotlinx.coroutines.Dispatchers
@@ -81,7 +84,7 @@ class WorkNotificationTest {
 
     private class Job(val id: Int, val plainTitle: String, val title: String, val promote: suspend () -> Unit, val keepRight: suspend () -> Unit)
 
-    /** The four jobs with their own words, each in the middle of its run. */
+    /** The five jobs with their own words, each in the middle of its run. */
     private fun jobs(): List<Job> {
         val songs = AnalysisJobPlan.finished(AnalysisJobPlan.add(AnalysisJobState(), listOf(1L, 2L, 3L, 4L, 5L), emptySet(), onlyWhileCharging = false), 1L, hasFailed = false)
         val analysis = AnalysisNotification(app)
@@ -91,6 +94,8 @@ class WorkNotificationTest {
         val all = LibraryChordsNotification.lookOf(LibraryChordsState(pending = listOf(2L, 3L, 4L).map { LibraryChordsSong(it, durationMs = 180_000) }, doneCount = 1), isAfterSongAnalysis = false)!!
         val songFile = SongFileNotification(app)
         val saving = SongFileState.Running(7, "Song", "Song.mp3", treeUri = null, withEqualizer = false, percent = 37)
+        val fullBackup = FullBackupNotification(app)
+        val backingUp = FullBackupState.Running(Uri.EMPTY, songsDone = 1, songCount = 3, percent = 37, isWriting = true)
         return listOf(
             Job(WorkNotification.LIBRARY_ID, "Analysing songs", "20% · 1 of 5 songs", { analysis.tryPromote(worker, songs) { null } }, { analysis.keepRight(worker) }),
             Job(
@@ -101,6 +106,10 @@ class WorkNotificationTest {
             Job(
                 WorkNotification.SONG_FILE_ID, "Saving “Song.mp3”", "Saving “Song.mp3” · 37%",
                 { songFile.tryPromote(worker, SongFileNotification.lookOf(saving)!!) }, { songFile.keepRight(worker) },
+            ),
+            Job(
+                WorkNotification.FULL_BACKUP_ID, "Backing up your songs", "Backing up your songs · 37%",
+                { fullBackup.tryPromote(worker, FullBackupNotification.lookOf(backingUp)!!) }, { fullBackup.keepRight(worker) },
             ),
         )
     }
@@ -117,7 +126,7 @@ class WorkNotificationTest {
             assertTrue(job.plainTitle, extras.getBoolean(Notification.EXTRA_PROGRESS_INDETERMINATE))
             assertEquals(job.title, titleOf(job.id))
         }
-        assertEquals("each job gives WorkManager one", 4, timesGiven)
+        assertEquals("each job gives WorkManager one", 5, timesGiven)
     }
 
     @Test

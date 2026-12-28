@@ -31,6 +31,9 @@
     <string name="song_file_notification_title">‘%1$s’ 저장 중 · %2$d%%</string>
     <string name="song_file_notification_title_no_percent">‘%1$s’ 저장 중</string>
     <string name="song_file_notification_cancel">취소</string>
+    <string name="full_backup_notification_title">노래 백업 중 · %1$d%%</string>
+    <string name="full_backup_notification_title_no_percent">노래 백업 중</string>
+    <string name="full_backup_notification_stop">중지</string>
     <string name="car_recently_played">최근 재생</string>
     <string name="car_playlists">재생목록</string>
     <string name="car_sound_mixes">사운드 믹스</string>

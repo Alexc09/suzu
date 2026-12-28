@@ -62,6 +62,13 @@
     <!-- The notification's button; stops the save. -->
     <string name="song_file_notification_cancel">Cancel</string>
 
+    <!-- A backup with all songs in it: the title, with a bar of the same percent. "Backing up your songs · 37%" -->
+    <string name="full_backup_notification_title">Backing up your songs · %1$d%%</string>
+    <!-- What WorkManager may show again later, so without a number. -->
+    <string name="full_backup_notification_title_no_percent">Backing up your songs</string>
+    <!-- The notification's button; stops the backup. -->
+    <string name="full_backup_notification_stop">Stop</string>
+
     <!-- Android Auto browse tree (car/CarBrowseTree). -->
     <string name="car_recently_played">Recently played</string>
     <string name="car_playlists">Playlists</string>

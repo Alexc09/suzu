@@ -31,6 +31,9 @@
     <string name="song_file_notification_title">Menyimpan “%1$s” · %2$d%%</string>
     <string name="song_file_notification_title_no_percent">Menyimpan “%1$s”</string>
     <string name="song_file_notification_cancel">Batal</string>
+    <string name="full_backup_notification_title">Mencadangkan lagumu · %1$d%%</string>
+    <string name="full_backup_notification_title_no_percent">Mencadangkan lagumu</string>
+    <string name="full_backup_notification_stop">Berhenti</string>
     <string name="car_recently_played">Baru diputar</string>
     <string name="car_playlists">Playlist</string>
     <string name="car_sound_mixes">Mix bunyi</string>
