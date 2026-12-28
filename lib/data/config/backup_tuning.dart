@@ -8,6 +8,10 @@ class BackupTuning {
     this.maxBackupMegabytes = 64,
     this.maxAnalysisMegabytes = 128,
     this.maxChordsMegabytes = 64,
+    this.maxFullBackupFiles = 200000,
+    this.maxFullBackupListMegabytes = 64,
+    this.maxFullBackupNameBytes = 255,
+    this.maxFullBackupNameParts = 32,
   });
 
   factory BackupTuning._read(_Reader r) {
@@ -28,6 +32,30 @@ class BackupTuning {
         max: 1024,
       ),
       maxChordsMegabytes: r.integer('maxChordsMegabytes', d.maxChordsMegabytes, min: 1, max: 1024),
+      maxFullBackupFiles: r.integer(
+        'maxFullBackupFiles',
+        d.maxFullBackupFiles,
+        min: 1000,
+        max: 1000000,
+      ),
+      maxFullBackupListMegabytes: r.integer(
+        'maxFullBackupListMegabytes',
+        d.maxFullBackupListMegabytes,
+        min: 1,
+        max: 256,
+      ),
+      maxFullBackupNameBytes: r.integer(
+        'maxFullBackupNameBytes',
+        d.maxFullBackupNameBytes,
+        min: 64,
+        max: 255,
+      ),
+      maxFullBackupNameParts: r.integer(
+        'maxFullBackupNameParts',
+        d.maxFullBackupNameParts,
+        min: 8,
+        max: 128,
+      ),
     );
   }
 
@@ -51,13 +79,28 @@ class BackupTuning {
   /// The same for a backup's saved chords (`chords.json`).
   final int maxChordsMegabytes;
 
+  /// A backup with the songs in it holds at most this many files, when it is written and read. The
+  /// phone's side gets this and the next three with each backup.
+  final int maxFullBackupFiles;
+
+  /// The same for the size of its zip's list of files.
+  final int maxFullBackupListMegabytes;
+
+  /// The longest name of one file or folder in it. Android's storage allows 255.
+  final int maxFullBackupNameBytes;
+
+  /// How many folders are above each other in it at most, counted with the file itself.
+  final int maxFullBackupNameParts;
+
   int get maxBackupJsonBytes => maxBackupMegabytes * _bytesPerMegabyte;
 
   int get maxAnalysisBytes => maxAnalysisMegabytes * _bytesPerMegabyte;
 
   int get maxChordsBytes => maxChordsMegabytes * _bytesPerMegabyte;
 
-  /// No backup file is bigger: its parts unpack to no more than this, and are zipped.
+  int get maxFullBackupListBytes => maxFullBackupListMegabytes * _bytesPerMegabyte;
+
+  /// No backup file without songs is bigger: its parts unpack to no more than this, and are zipped.
   int get maxFileBytes => maxBackupJsonBytes + maxAnalysisBytes + maxChordsBytes;
 
   static const int _bytesPerMegabyte = 1024 * 1024;
