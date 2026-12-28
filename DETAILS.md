@@ -24,8 +24,9 @@ Contents:
 14. [Hi-res audio](#hi-res-audio)
 15. [Long mixes](#long-mixes)
 16. [The queue and "Playing from"](#the-queue-and-playing-from)
-17. [Trim song](#trim-song)
-18. [Backups and what is stored where](#backups-and-what-is-stored-where)
+17. [Suzu on your desk](#suzu-on-your-desk)
+18. [Trim song](#trim-song)
+19. [Backups and what is stored where](#backups-and-what-is-stored-where)
 
 ## How the app is split
 
@@ -1139,6 +1140,29 @@ library plays as that song: the same MediaStore id, or else the same file name a
 below zero, which no row of the database has. It plays and shows like a song, but it is never saved, never in the
 library, never in the play history and never in the saved queue. The heart, Add, Chords, Lyrics, Song info, More like
 this, Edit tags, Trim song and Delete from phone are left out for it.
+
+## Suzu on your desk
+
+Where in the code: `lib/features/desk/`.
+
+Now playing > ⋮ > "Suzu on your desk" shows the playing song over the whole screen, for a phone on a stand. The screen
+stays on and the phone's own bars are hidden while the page is open. There are six scenes: Record player, Cassette deck,
+Old radio, "Computer, 1990s", Neon night and Calm.
+
+- **Buttons:** Close, Night, Choose a scene, Previous, Play or Pause and Next. They hide after 5 seconds (3 at night),
+  and a tap shows or hides them. With a screen reader they stay.
+- **Scenes:** swipe sideways (or use the arrow keys), or pick one in the sheet "Scenes".
+- **Night:** "Dim at night" (on at first) darkens the scene from 22:00 to 7:00. The Night button overrides it until that
+  changes.
+- **Burn-in:** the picture shifts a few pixels every 8 minutes.
+- **Standing still:** the scene stops moving while the song is paused, while something covers the page, in the
+  background and with "Remove animations" (which also stops the shifting). In the background the app also stops
+  following the clock and the playing position.
+- **Adding a scene:** one file in `lib/features/desk/scenes/`, one entry in `desk_scenes.dart` and one name in the
+  app's texts (`lib/core/l10n/app_en.arb`).
+- **No rebuilds inside the stage:** `DeskStage` uses a `LayoutBuilder`, so a widget that rebuilds below it lays out and
+  paints the whole stage again. Movement therefore only paints (`CustomPainter` with `repaint:`, `DeskTurning`), driven
+  by the timer of `DeskSteps` at a few steps a second, not at every screen refresh.
 
 ## Trim song
 
