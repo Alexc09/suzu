@@ -27,7 +27,8 @@ import '../queries/unusable_tempo_keys.dart';
 /// - 13: `songs.guessed_duration_ms` (Android's own length of a file, where Suzu measured another).
 /// - 14: the `own_progressions` table.
 /// - 15: the `song_lyric_shifts` table.
-const int currentSchemaVersion = 15;
+/// - 16: the `song_notes` table.
+const int currentSchemaVersion = 16;
 
 /// Builds the migration strategy for [db].
 ///
@@ -55,6 +56,7 @@ MigrationStrategy buildMigrationStrategy(AppDatabase db) {
       if (from < 13) await _addGuessedLength(db, migrator);
       if (from < 14) await migrator.createTable(db.ownProgressions);
       if (from < 15) await migrator.createTable(db.songLyricShifts);
+      if (from < 16) await migrator.createTable(db.songNotes);
     },
     beforeOpen: (details) async {
       await db.customStatement('PRAGMA foreign_keys = ON');

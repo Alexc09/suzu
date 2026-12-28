@@ -636,6 +636,33 @@ void main() {
     });
   }
 
+  for (final hasPartOfTheChange in [false, true]) {
+    test('v15 to v16: room for notes on songs, songs and ratings stay (table there: '
+        '$hasPartOfTheChange)', () async {
+      final schema = await verifier.schemaAt(15);
+      schema.rawDatabase.execute(
+        'INSERT INTO songs (id, media_store_id, path, relative_path, file_name, title, artist, '
+        'album, album_artist, album_id, duration_ms, size_bytes, mime_type, date_added_sec, '
+        "date_modified_sec) VALUES (5, 50, '/a.mp3', 'Music/', 'a.mp3', 'Song', 'Artist', 'Album', "
+        "'Artist', 1, 60000, 1, 'audio/mpeg', 1, 1)",
+      );
+      schema.rawDatabase.execute('INSERT INTO ratings (song_id, stars, rated_at) VALUES (5, 4, 1)');
+      if (hasPartOfTheChange) {
+        schema.rawDatabase.execute(
+          'CREATE TABLE song_notes (song_id INTEGER NOT NULL REFERENCES songs (id) '
+          'ON DELETE CASCADE, words TEXT NOT NULL, written_at INTEGER NOT NULL, '
+          'PRIMARY KEY (song_id))',
+        );
+      }
+      final db = AppDatabase(schema.newConnection());
+      await verifier.migrateAndValidate(db, currentSchemaVersion);
+      expect((await db.select(db.songs).get()).single.title, 'Song');
+      expect((await db.select(db.ratings).get()).single.stars, 4);
+      expect(await db.select(db.songNotes).get(), isEmpty);
+      await db.close();
+    });
+  }
+
   for (final from in GeneratedHelper.versions) {
     test('migrates from v$from to v$currentSchemaVersion', () async {
       final connection = await verifier.startAt(from);

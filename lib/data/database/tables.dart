@@ -213,6 +213,21 @@ class Ratings extends Table {
   Set<Column<Object>> get primaryKey => {songId};
 }
 
+/// The user's own words about a song (schema v16), one note per song. Private: only this phone and
+/// the user's backups have them.
+class SongNotes extends Table {
+  IntColumn get songId => integer().references(Songs, #id, onDelete: KeyAction.cascade)();
+
+  /// At most `maxNoteLength` characters (`song_notes_repository.dart`).
+  TextColumn get words => text()();
+
+  /// When the note was first written; a change keeps it.
+  DateTimeColumn get writtenAt => dateTime()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {songId};
+}
+
 /// Labels pinned to the Styles tab, in the user's order.
 class PinnedLabels extends Table {
   IntColumn get id => integer().autoIncrement()();
