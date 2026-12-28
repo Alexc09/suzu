@@ -10,6 +10,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/list_skeleton.dart';
 import '../../core/widgets/pill_button.dart';
+import '../../core/widgets/pressable.dart';
 import '../../core/widgets/section_header.dart';
 import '../../core/widgets/tab_page_scaffold.dart';
 import '../../shared/progressions/detected_progressions.dart';
@@ -107,6 +108,8 @@ class _ListeningSections extends ConsumerWidget {
           ),
         const SizedBox(height: AppSpacing.sm),
         _SmallSection(
+          onOpen: () => ref.read(homeLibraryLinksProvider).openFavourites(context),
+          isBodyPartOfButton: state.favourites.isEmpty,
           header: SmallSectionHeader(
             icon: AppIcons.favorite,
             isIconFilled: true,
@@ -151,18 +154,33 @@ class _ListeningSections extends ConsumerWidget {
   }
 }
 
-/// Favourites or Most played: 4 dp above and below, like the design's `.mini-sec`.
+/// Favourites or Most played: 4 dp above and below, like the design's `.mini-sec`. A tap on the
+/// heading calls [onOpen], and with [isBodyPartOfButton] (an empty section's note) one on the body too.
 class _SmallSection extends StatelessWidget {
-  const _SmallSection({required this.header, required this.body});
+  const _SmallSection({
+    required this.header,
+    required this.body,
+    this.onOpen,
+    this.isBodyPartOfButton = false,
+  });
 
   final Widget header;
   final Widget body;
+  final VoidCallback? onOpen;
+  final bool isBodyPartOfButton;
 
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
-    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [header, body]),
+    child: isBodyPartOfButton ? _button(_column([header, body])) : _column([_button(header), body]),
   );
+
+  Widget _column(List<Widget> children) =>
+      Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children);
+
+  Widget _button(Widget child) => onOpen == null
+      ? child
+      : Pressable(isButton: true, onTap: onOpen, pressedScale: 1, child: child);
 }
 
 /// A strip of song cards with the design's 12 dp below it (`.strip` bottom padding).

@@ -658,6 +658,33 @@ void main() {
       expect(links.openFoldersCount, 1);
     });
 
+    testWidgets('an empty Favourites section opens Favourites from its heading and its note', (
+      tester,
+    ) async {
+      await show(tester, _noHistory);
+      final note = find.text('Tap the heart on any song to keep it here.');
+      await scrollTo(tester, note);
+      await tester.tap(note);
+      await tester.tap(find.byIcon(AppIcons.favorite).first);
+      expect(links.openFavouritesCount, 2);
+      final semantics = tester.ensureSemantics();
+      expect(tester.getSemantics(note), isSemantics(isButton: true, hasTapAction: true));
+      semantics.dispose();
+    });
+
+    testWidgets('the heading of a Favourites section with songs opens Favourites, a song plays', (
+      tester,
+    ) async {
+      await show(tester, withFolders);
+      await scrollTo(tester, find.text('Copper Sky'));
+      await tester.tap(find.byIcon(AppIcons.favorite).first);
+      expect(links.openFavouritesCount, 1);
+      await tester.tap(find.text('Copper Sky'));
+      await tester.pumpAndSettle();
+      expect(links.openFavouritesCount, 1);
+      expect(host.playCalls.single.listName, 'Favourites');
+    });
+
     testWidgets(
       'Chord progressions says how many songs have, and opens the page that says the same',
       (tester) async {
