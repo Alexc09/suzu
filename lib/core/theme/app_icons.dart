@@ -102,6 +102,7 @@ abstract final class AppIcons {
   static const IconData editOff = IconData(0xe950, fontFamily: fontFamily); // edit_off
   static const IconData errorIcon = IconData(0xf8b6, fontFamily: fontFamily); // error
   static const IconData expandLess = IconData(0xe5ce, fontFamily: fontFamily); // expand_less
+  static const IconData eventUpcoming = IconData(0xf238, fontFamily: fontFamily); // event_upcoming
   static const IconData eventRepeat = IconData(0xeb7b, fontFamily: fontFamily); // event_repeat
   static const IconData expandMore = IconData(0xe5cf, fontFamily: fontFamily); // expand_more
   static const IconData fastForward = IconData(0xe01f, fontFamily: fontFamily); // fast_forward
@@ -175,6 +176,7 @@ abstract final class AppIcons {
   static const IconData pause = IconData(0xe034, fontFamily: fontFamily); // pause
   static const IconData pauseCircle = IconData(0xe1a2, fontFamily: fontFamily); // pause_circle
   static const IconData person = IconData(0xf0d3, fontFamily: fontFamily); // person
+  static const IconData photoAlbum = IconData(0xe411, fontFamily: fontFamily); // photo_album
   static const IconData photoCamera = IconData(0xe412, fontFamily: fontFamily); // photo_camera
   static const IconData piano = IconData(0xe521, fontFamily: fontFamily); // piano
   static const IconData playArrow = IconData(0xe037, fontFamily: fontFamily); // play_arrow

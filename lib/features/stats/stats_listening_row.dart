@@ -6,6 +6,7 @@ import '../../core/l10n/app_localizations.dart';
 import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_motion.dart';
 import '../../core/theme/app_theme.dart';
+import 'card_snap_physics.dart';
 import 'stats_listening_cards.dart';
 import 'stats_view_model.dart';
 
@@ -77,6 +78,9 @@ class _ListeningCardRowState extends State<ListeningCardRow> {
 
   static const Duration _moveDuration = Duration(milliseconds: 360);
 
+  static double _stepIn(double viewWidth) =>
+      math.min(viewWidth - AppSpacing.listSide - _gap - _peek, _widestCard) + _gap;
+
   final ScrollController _scroll = ScrollController();
   int _current = 0;
   final Set<int> _seen = {0};
@@ -132,8 +136,8 @@ class _ListeningCardRowState extends State<ListeningCardRow> {
     return LayoutBuilder(
       builder: (context, constraints) {
         final viewWidth = constraints.maxWidth;
-        final cardWidth = math.min(viewWidth - AppSpacing.listSide - _gap - _peek, _widestCard);
-        final step = cardWidth + _gap;
+        final step = _stepIn(viewWidth);
+        final cardWidth = step - _gap;
         // On a wide screen several cards are on screen at once; each of them starts moving.
         _seen.addAll([
           for (var i = 1; AppSpacing.listSide + i * step + _seenShare * cardWidth <= viewWidth; i++)
@@ -150,7 +154,7 @@ class _ListeningCardRowState extends State<ListeningCardRow> {
               child: SingleChildScrollView(
                 controller: _scroll,
                 scrollDirection: Axis.horizontal,
-                physics: _CardSnapPhysics(step: step),
+                physics: const CardSnapPhysics(stepIn: _stepIn),
                 padding: const EdgeInsets.symmetric(horizontal: AppSpacing.listSide),
                 child: Row(
                   spacing: _gap,
@@ -171,38 +175,6 @@ class _ListeningCardRowState extends State<ListeningCardRow> {
       },
     );
   }
-}
-
-/// Stops on a card, and passes one card at most per swipe.
-class _CardSnapPhysics extends ScrollPhysics {
-  const _CardSnapPhysics({required this.step, super.parent});
-
-  final double step;
-
-  @override
-  _CardSnapPhysics applyTo(ScrollPhysics? ancestor) =>
-      _CardSnapPhysics(step: step, parent: buildParent(ancestor));
-
-  @override
-  Simulation? createBallisticSimulation(ScrollMetrics position, double velocity) {
-    final isPastEnd =
-        (velocity <= 0 && position.pixels <= position.minScrollExtent) ||
-        (velocity >= 0 && position.pixels >= position.maxScrollExtent);
-    if (isPastEnd) return super.createBallisticSimulation(position, velocity);
-    final tolerance = toleranceFor(position);
-    var card = position.pixels / step;
-    if (velocity < -tolerance.velocity) card -= 0.5;
-    if (velocity > tolerance.velocity) card += 0.5;
-    final target = (card.roundToDouble() * step).clamp(
-      position.minScrollExtent,
-      position.maxScrollExtent,
-    );
-    if ((target - position.pixels).abs() < tolerance.distance) return null;
-    return ScrollSpringSimulation(spring, position.pixels, target, velocity, tolerance: tolerance);
-  }
-
-  @override
-  bool get allowImplicitScrolling => false;
 }
 
 class _Dots extends StatelessWidget {

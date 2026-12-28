@@ -45,10 +45,11 @@ class MemoriesOverview {
   };
 }
 
-/// What one page of Memories tells. Null: no song was played, or none twice on one day.
+/// What one page of Memories tells. [mostPlayed]: every song played then, the most played first.
+/// [mostRepeated] is null when no song was played twice on one day.
 typedef MemoryFacts = ({
   int listeningMs,
-  SongPlayCount? mostPlayed,
+  List<SongPlayCount> mostPlayed,
   RepeatedSong? mostRepeated,
   List<int> firstHeardSongIds,
 });
@@ -101,7 +102,7 @@ class MemoriesRepository {
     ];
     return (
       listeningMs: listeningMsIn(period, rows),
-      mostPlayed: _countOf(mostPlayedOf(inPeriod)),
+      mostPlayed: _countsOf(rankedByPlays(inPeriod)),
       mostRepeated: mostRepeatedOf(inPeriod),
       firstHeardSongIds: await _plays.songIdsFirstPlayedBetween(
         _rule,
@@ -112,9 +113,9 @@ class MemoriesRepository {
     );
   }
 
-  /// The song played most on [day], or null when no song that is still here was played.
-  Future<SongPlayCount?> mostPlayedOn(DateTime day) async =>
-      _countOf(mostPlayedOf(await _plays.playsBetween(_rule, day, endOfToday(day))));
+  /// The songs played on [day] that are still here, the most played first.
+  Future<List<SongPlayCount>> mostPlayedOn(DateTime day) async =>
+      _countsOf(rankedByPlays(await _plays.playsBetween(_rule, day, endOfToday(day))));
 
   /// Changes when a play that began before [end] comes or goes: only then can the facts of a period
   /// that ends there change. Later plays don't matter to it.
@@ -129,6 +130,7 @@ class MemoriesRepository {
     return period.end.isAfter(end) ? end : period.end;
   }
 
-  SongPlayCount? _countOf(({int songId, int playCount})? top) =>
-      top == null ? null : SongPlayCount(top.songId, top.playCount);
+  List<SongPlayCount> _countsOf(List<PlayedSong> songs) => [
+    for (final song in songs) SongPlayCount(song.songId, song.playCount),
+  ];
 }

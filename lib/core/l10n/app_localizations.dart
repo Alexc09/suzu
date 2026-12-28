@@ -16133,6 +16133,150 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Nothing to add. No song on this phone needs these results.'**
   String get backupResultsNothingToAddSnack;
+
+  /// Your stats: heading of the part that looks back at the plays, above Your library.
+  ///
+  /// In en, this message translates to:
+  /// **'Memories'**
+  String get memoriesTitle;
+
+  /// Screen reader: the row of pages in Memories, one per month.
+  ///
+  /// In en, this message translates to:
+  /// **'Months, newest first. Swipe for older ones'**
+  String get memoriesMonths;
+
+  /// Screen reader: the row of pages in Memories, one per week.
+  ///
+  /// In en, this message translates to:
+  /// **'Weeks, newest first. Swipe for older ones'**
+  String get memoriesWeeks;
+
+  /// Memories: title of the page of the current week.
+  ///
+  /// In en, this message translates to:
+  /// **'This week'**
+  String get memoriesThisWeek;
+
+  /// Memories: title of the page of the week before this one.
+  ///
+  /// In en, this message translates to:
+  /// **'Last week'**
+  String get memoriesLastWeek;
+
+  /// Memories: the first and the last day of a week, already written as dates.
+  ///
+  /// In en, this message translates to:
+  /// **'{first} – {last}'**
+  String memoriesDates(String first, String last);
+
+  /// Memories: the listening time of a month or week, from one hour.
+  ///
+  /// In en, this message translates to:
+  /// **'{hours, plural, =1{1 hour} other{{hours} hours}}'**
+  String memoriesHours(int hours);
+
+  /// Memories: the listening time of a month or week under one hour.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes, plural, =1{1 minute} other{{minutes} minutes}}'**
+  String memoriesMinutes(int minutes);
+
+  /// Memories: beside the current month, which is not over yet. {time} is memoriesHours or memoriesMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'So far · {time}'**
+  String memoriesSoFar(String time);
+
+  /// Memories: beside This week or Last week. {dates} is memoriesDates, {time} is memoriesHours or memoriesMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{dates} · {time}'**
+  String memoriesDatesAndTime(String dates, String time);
+
+  /// Memories: under the title of the song played most in a month or week.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Played most · once} =2{Played most · twice} other{Played most · {count} times}}'**
+  String memoriesPlayedMost(int count);
+
+  /// Memories: the song played most often on one day. The title is shown in bold.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{On {day} you played {title} once.} =2{On {day} you played {title} twice.} other{On {day} you played {title} {count} times.}}'**
+  String memoriesPlayedOnDay(int count, String day, String title);
+
+  /// Memories: beside small covers.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 song heard for the first time} other{{count} songs heard for the first time}}'**
+  String memoriesFirstHeard(int count);
+
+  /// Memories: in place of memoriesFirstHeard on the page of the first week with plays.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Your first week with Suzu: 1 song heard for the first time} other{Your first week with Suzu: {count} songs heard for the first time}}'**
+  String memoriesFirstWeek(int count);
+
+  /// Memories: in place of memoriesFirstHeard on the page of the first month with plays.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Your first month with Suzu: 1 song heard for the first time} other{Your first month with Suzu: {count} songs heard for the first time}}'**
+  String memoriesFirstMonth(int count);
+
+  /// Memories: after three small covers, how many more songs there are.
+  ///
+  /// In en, this message translates to:
+  /// **'+{count}'**
+  String memoriesMoreCovers(int count);
+
+  /// Memories: the user’s own note on a song, in quotation marks.
+  ///
+  /// In en, this message translates to:
+  /// **'“{words}”'**
+  String memoriesNoteQuote(String words);
+
+  /// Memories: under a note, its song and the day it was written.
+  ///
+  /// In en, this message translates to:
+  /// **'{title} · {date}'**
+  String memoriesNoteSong(String title, String date);
+
+  /// NEW wording, not in the design. Memories: on the page of a month or week whose songs were all deleted.
+  ///
+  /// In en, this message translates to:
+  /// **'The songs you played then are no longer on this phone.'**
+  String get memoriesSongsGone;
+
+  /// Memories: title of the card about the same day last year.
+  ///
+  /// In en, this message translates to:
+  /// **'A year ago today'**
+  String get memoriesYearAgo;
+
+  /// Memories: under the song of memoriesYearAgo.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{You played it once that day.} =2{You played it twice that day.} other{You played it {count} times that day.}}'**
+  String memoriesYearAgoPlays(int count);
+
+  /// Memories: before the first play.
+  ///
+  /// In en, this message translates to:
+  /// **'Your memories start here'**
+  String get memoriesEmptyTitle;
+
+  /// Memories: under memoriesEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'As you listen, Suzu keeps each month for you: the song you played most, the one you played again and again, and songs you heard for the first time.'**
+  String get memoriesEmptyText;
+
+  /// Memories: under the pages while they are weeks.
+  ///
+  /// In en, this message translates to:
+  /// **'Each month gets its own page once it ends.'**
+  String get memoriesWeeksNote;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

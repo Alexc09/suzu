@@ -3,6 +3,25 @@ import 'package:flutter/material.dart';
 import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_theme.dart';
 
+/// `.st-section`: 16 above, 10 below, text side padding.
+class StatsSectionHeading extends StatelessWidget {
+  const StatsSectionHeading(this.title, {super.key});
+
+  final String title;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(AppSpacing.textSide, 16, AppSpacing.textSide, 10),
+    child: Semantics(
+      header: true,
+      child: Text(
+        title,
+        style: context.appText.statsSection.copyWith(color: context.colors.onSurface),
+      ),
+    ),
+  );
+}
+
 /// `.st-card`: a rounded `surfaceContainer` card, 16 from the sides, 12 apart.
 class StatsCard extends StatelessWidget {
   const StatsCard({
@@ -20,12 +39,7 @@ class StatsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(
-      AppSpacing.listSide,
-      0,
-      AppSpacing.listSide,
-      AppSpacing.md,
-    ),
+    padding: const EdgeInsets.fromLTRB(AppSpacing.listSide, 0, AppSpacing.listSide, AppSpacing.md),
     child: DecoratedBox(
       decoration: BoxDecoration(
         color: color ?? context.colors.surfaceContainer,
@@ -58,9 +72,7 @@ class StatsCardTitle extends StatelessWidget {
               header: true,
               child: Text(
                 title,
-                style: context.appText.statsCardTitle.copyWith(
-                  color: colors.onSurface,
-                ),
+                style: context.appText.statsCardTitle.copyWith(color: colors.onSurface),
               ),
             ),
           ),
@@ -92,19 +104,13 @@ class StatsShareBar extends StatelessWidget {
     final radius = BorderRadius.circular(height);
     return Container(
       height: height,
-      decoration: BoxDecoration(
-        color: context.colors.surfaceContainerHigh,
-        borderRadius: radius,
-      ),
+      decoration: BoxDecoration(color: context.colors.surfaceContainerHigh, borderRadius: radius),
       alignment: AlignmentDirectional.centerStart,
       child: FractionallySizedBox(
         widthFactor: fraction,
         heightFactor: 1,
         child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: context.colors.primary,
-            borderRadius: radius,
-          ),
+          decoration: BoxDecoration(color: context.colors.primary, borderRadius: radius),
         ),
       ),
     );

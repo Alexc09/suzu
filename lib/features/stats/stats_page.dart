@@ -10,15 +10,16 @@ import '../../core/theme/app_theme.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/pill_button.dart';
 import '../../core/widgets/tab_page_scaffold.dart';
+import 'memories_section.dart';
 import 'stats_card.dart';
 import 'stats_library.dart';
 import 'stats_library_cards.dart';
 import 'stats_listening_row.dart';
 import 'stats_view_model.dart';
 
-/// Your stats (real numbers only): Listening, one chart per card (design "Cards", tonal-stats),
-/// then Your library (song total; vocals, styles, moods and languages from the AI tags, hidden when
-/// AI is off).
+/// Your stats (real numbers only): Listening, one chart per card (design "Cards", tonal-stats), then
+/// Memories, a page per month, then Your library (song total; vocals, styles, moods and languages
+/// from the AI tags, hidden when AI is off).
 class StatsPage extends ConsumerWidget {
   const StatsPage({super.key});
 
@@ -33,7 +34,7 @@ class StatsPage extends ConsumerWidget {
       hasAppButtons: false,
       slivers: [
         SliverToBoxAdapter(child: LargePageTitle(l10n.pageStats)),
-        SliverToBoxAdapter(child: _SectionHeading(l10n.statsListening)),
+        SliverToBoxAdapter(child: StatsSectionHeading(l10n.statsListening)),
         // `value` stays while a new play reloads the numbers, so the page does not flash.
         ...switch ((listening.value, listening.hasError)) {
           (final value?, _) when !value.hasPlays => [
@@ -58,8 +59,9 @@ class StatsPage extends ConsumerWidget {
           ],
           _ => const <Widget>[],
         },
+        const SliverToBoxAdapter(child: MemoriesSection()),
         if (library != null) ...[
-          SliverToBoxAdapter(child: _SectionHeading(l10n.statsYourLibrary)),
+          SliverToBoxAdapter(child: StatsSectionHeading(l10n.statsYourLibrary)),
           SliverToBoxAdapter(child: LibraryTotalCard(songCount: library.songCount)),
           if (isAiOn) ...[
             SliverToBoxAdapter(child: VocalsSplitCard(library: library)),
@@ -96,25 +98,6 @@ class StatsPage extends ConsumerWidget {
       ],
     );
   }
-}
-
-/// `.st-section`: 16 above, 10 below, text side padding.
-class _SectionHeading extends StatelessWidget {
-  const _SectionHeading(this.title);
-
-  final String title;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(AppSpacing.textSide, 16, AppSpacing.textSide, 10),
-    child: Semantics(
-      header: true,
-      child: Text(
-        title,
-        style: context.appText.statsSection.copyWith(color: context.colors.onSurface),
-      ),
-    ),
-  );
 }
 
 class _ListeningEmptyCard extends StatelessWidget {

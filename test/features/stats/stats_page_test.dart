@@ -12,6 +12,7 @@ import 'package:music_player/data/providers.dart';
 import 'package:music_player/data/repositories/play_history_repository.dart';
 import 'package:music_player/data/database/enums.dart';
 import 'package:music_player/data/logic/labels.dart';
+import 'package:music_player/features/stats/memories_view_model.dart';
 import 'package:music_player/features/stats/stats_column_chart.dart';
 import 'package:music_player/features/stats/stats_format.dart';
 import 'package:music_player/features/stats/stats_library.dart';
@@ -26,6 +27,7 @@ import 'package:music_player/platform/providers.dart';
 
 import '../../core/ui_test_kit.dart';
 import '../../data/test_kit.dart';
+import 'memories_test_kit.dart';
 
 typedef _PlayCall = ({List<int> songIds, String listName, int startIndex, ListSource source});
 
@@ -112,6 +114,10 @@ void main() {
       statsLibraryProvider.overrideWith(
         (ref) => library == null ? Completer<StatsLibrary>().future : Future.value(library),
       ),
+      memoriesOverviewProvider.overrideWith(
+        (ref) async => madeUpOverview(age: MemoryAge.noPlays, periods: const []),
+      ),
+      yearAgoProvider.overrideWithValue(const AsyncData(null)),
       aiEnabledProvider.overrideWithValue(isAiOn),
       statsPlaySongsProvider.overrideWithValue(
         (songIds, {required listName, startIndex = 0, source = ListSource.other}) => plays?.add((
@@ -214,6 +220,21 @@ void main() {
     expect(tester.getTopRight(cards.at(4)).dx, 360 - 16);
   });
 
+  testWidgets('after the screen turns a swipe still stops on a card', (tester) async {
+    usePhoneWindow(tester, size: const Size(360, 800));
+    await tester.pumpWidget(page(_month));
+    await tester.pumpAndSettle();
+    tester.view.physicalSize = const Size(1600, 720);
+    await tester.pumpAndSettle();
+    await tester.flingFrom(
+      tester.getTopLeft(cards.first) + const Offset(300, 30),
+      const Offset(-250, 0),
+      3000,
+    );
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(cards.at(1)).dx, 16);
+  });
+
   testWidgets('a tap on a column reads it, and TalkBack reads them one by one', (tester) async {
     usePhoneWindow(tester, size: const Size(360, 800));
     await tester.pumpWidget(page(_month));
@@ -313,9 +334,19 @@ void main() {
     // 3 min + 3 s this week, 3 min last week.
     expect(find.text('6 min'), findsOneWidget);
     await tester.pumpAndSettle();
-    expect(find.text('Tin Garden'), findsOneWidget);
+    expect(find.descendant(of: cards, matching: find.text('Tin Garden')), findsOneWidget);
     expect(find.text('You played it 2 times in 4 weeks.'), findsOneWidget);
     expect(find.text('Song 2'), findsNothing);
+  });
+
+  testWidgets('Memories lies between Listening and Your library', (tester) async {
+    usePhoneWindow(tester, size: const Size(412, 2400));
+    await tester.pumpWidget(page(_month, library: _library));
+    await tester.pumpAndSettle();
+    double topOf(String heading) => tester.getTopLeft(find.text(heading)).dy;
+    expect(find.text('Your memories start here'), findsOneWidget);
+    expect(topOf('Listening'), lessThan(topOf('Memories')));
+    expect(topOf('Memories'), lessThan(topOf('Your library')));
   });
 
   group('Your library', () {
@@ -401,6 +432,7 @@ void main() {
       usePhoneWindow(tester);
       await tester.pumpWidget(page(_month, library: _library, isAiOn: false));
       await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(find.text('646'), 200, scrollable: pageScroll.first);
       expect(find.text('646'), findsOneWidget);
       expect(find.text('Vocals and instrumental'), findsNothing);
       expect(find.text('Top styles'), findsNothing);
