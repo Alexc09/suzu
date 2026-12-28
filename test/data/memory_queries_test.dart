@@ -137,6 +137,14 @@ void main() {
     expect(has.last, isFalse);
   });
 
+  test('the mark of the plays before a moment', () async {
+    final mark = await measured(
+      'mark of all plays',
+      () => db.playEventQueries.watchPlaysMark(earliest, endOfToday(now)).first,
+    );
+    expect(mark, (count: playCount, lastId: playCount));
+  });
+
   test('a month: same songs as counted by hand', () async {
     final month = MemoryPeriod.monthOf(DateTime(2026, 11, 20));
     final rows = await measured(

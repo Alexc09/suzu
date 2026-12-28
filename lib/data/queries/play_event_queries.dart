@@ -43,6 +43,10 @@ class ArtistPlayCount {
   String toString() => 'ArtistPlayCount($artist, $playCount)';
 }
 
+/// Stands for the play events of a span of time: how many there are and the id of the one saved last.
+/// Ids are never used twice, so the mark changes with every event that comes or goes.
+typedef PlaysMark = ({int count, int? lastId});
+
 /// Play events. Every read that talks about "played" songs applies the play rule
 /// ([PlayTuning]): a song skipped after a few seconds was not played.
 @DriftAccessor(tables: [PlayEvents, Songs])
@@ -288,6 +292,19 @@ class PlayEventQueries extends DatabaseAccessor<AppDatabase> with _$PlayEventQue
       ..groupBy([_perSong])
       ..orderBy([OrderingTerm.asc(firstStarted), OrderingTerm.asc(playEvents.songId)]);
     return _songIds(await query.get());
+  }
+
+  /// The mark of all events that began between [from] and [before], now and after each change of it.
+  Stream<PlaysMark> watchPlaysMark(DateTime from, DateTime before) {
+    final count = playEvents.id.count();
+    final lastId = playEvents.id.max();
+    final query = selectOnly(playEvents)
+      ..addColumns([count, lastId])
+      ..where(_isStartedIn(playEvents.startedAt, from, before));
+    return query
+        .watchSingle()
+        .map((row) => (count: row.read(count)!, lastId: row.read(lastId)))
+        .distinct();
   }
 
   Expression<bool> _isStartedIn(Expression<DateTime> startedAt, DateTime from, DateTime before) =>

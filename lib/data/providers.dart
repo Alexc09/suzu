@@ -10,6 +10,7 @@ import 'database/connection.dart';
 import 'repositories/favourites_repository.dart';
 import 'repositories/labels_repository.dart';
 import 'repositories/library_repository.dart';
+import 'repositories/memories_repository.dart';
 import 'repositories/play_history_repository.dart';
 import 'repositories/playlist_repository.dart';
 import 'repositories/smart_playlist_repository.dart';
@@ -62,6 +63,11 @@ final playlistRepositoryProvider = Provider<PlaylistRepository>((ref) =>
 
 final playHistoryRepositoryProvider = Provider<PlayHistoryRepository>((ref) =>
     PlayHistoryRepository(ref.watch(databaseProvider), ref.watch(clockProvider),
+        ref.watch(tuningProvider).plays));
+
+/// What Memories (Your stats) reads from the plays.
+final memoriesRepositoryProvider = Provider<MemoriesRepository>((ref) =>
+    MemoriesRepository(ref.watch(databaseProvider), ref.watch(clockProvider),
         ref.watch(tuningProvider).plays));
 
 final favouritesRepositoryProvider = Provider<FavouritesRepository>((ref) =>
