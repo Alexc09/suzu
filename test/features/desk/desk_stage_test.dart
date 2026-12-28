@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/core/l10n/app_localizations.dart';
-import 'package:music_player/features/desk/desk_parts.dart';
+import 'package:music_player/features/desk/desk_movement.dart';
 import 'package:music_player/features/desk/desk_scene.dart';
 import 'package:music_player/features/desk/desk_stage.dart';
 

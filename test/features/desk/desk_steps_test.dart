@@ -1,6 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:music_player/features/desk/desk_parts.dart';
+import 'package:music_player/features/desk/desk_movement.dart';
 
 void main() {
   testWidgets('takes no step while the app is in the background, and goes on after', (

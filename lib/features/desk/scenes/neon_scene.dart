@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/oklch.dart';
+import '../desk_movement.dart';
 import '../desk_parts.dart';
 import '../desk_play_sign.dart';
 import '../desk_progress_bar.dart';

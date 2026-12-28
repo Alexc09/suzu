@@ -9,6 +9,7 @@ import '../../../core/theme/app_motion.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/theme/oklch.dart';
 import '../desk_metal_key.dart';
+import '../desk_movement.dart';
 import '../desk_parts.dart';
 import '../desk_scene.dart';
 import '../desk_touch.dart';

@@ -3,7 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:music_player/features/desk/desk_parts.dart';
+import 'package:music_player/features/desk/desk_movement.dart';
 import 'package:music_player/features/desk/desk_scene.dart';
 import 'package:music_player/features/desk/desk_touch.dart';
 import 'package:music_player/features/desk/scenes/record_player_scene.dart';

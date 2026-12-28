@@ -167,6 +167,7 @@ class _DeskKeyState extends State<DeskKey> {
           onKey: _onKey,
           child: Semantics(
             button: true,
+            enabled: true,
             toggled: widget.isOn,
             label: label,
             onTap: _run,
