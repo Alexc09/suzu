@@ -12,6 +12,7 @@ import 'chord_service.dart';
 import 'contrast_service.dart';
 import 'effects_service.dart';
 import 'file_picker_service.dart';
+import 'full_backup_service.dart';
 import 'library_chords_service.dart';
 import 'library_service.dart';
 import 'pigeon_analysis_job_service.dart';
@@ -22,6 +23,7 @@ import 'pigeon_car_service.dart';
 import 'pigeon_chord_service.dart';
 import 'pigeon_contrast_service.dart';
 import 'pigeon_effects_service.dart';
+import 'pigeon_full_backup_service.dart';
 import 'pigeon_library_chords_service.dart';
 import 'pigeon_library_service.dart';
 import 'pigeon_player_service.dart';
@@ -71,6 +73,15 @@ final filePickerServiceProvider = Provider<FilePickerService>((ref) => AndroidFi
 final backupFolderServiceProvider = Provider<BackupFolderService>(
   (ref) => PigeonBackupFolderService(),
 );
+
+/// Backups with all songs in them. Only Android makes them for now. Tests override it with a
+/// `FakeFullBackupService`.
+final fullBackupServiceProvider = Provider<FullBackupService>((ref) {
+  if (defaultTargetPlatform != TargetPlatform.android) return const NoFullBackupService();
+  final service = PigeonFullBackupService();
+  ref.onDispose(service.dispose);
+  return service;
+});
 
 /// The background backup job. Tests override it with a `FakeAutomaticBackupService`.
 final automaticBackupServiceProvider = Provider<AutomaticBackupService>(
