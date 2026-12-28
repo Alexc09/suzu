@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../providers.dart';
 import 'backup_settings_store.dart';
 import 'default_pins.dart';
+import 'desk_settings_store.dart';
 import 'export_folder_store.dart';
 import 'home_rows_store.dart';
 import 'key_value_settings.dart';
@@ -74,3 +75,6 @@ final unfinishedTrimsStoreProvider = Provider<UnfinishedTrimsStore>(
 
 final soundViewStoreProvider = Provider<SoundViewStore>(
     (ref) => SoundViewStore(ref.watch(keyValueSettingsProvider)));
+
+final deskSettingsStoreProvider = Provider<DeskSettingsStore>(
+    (ref) => DeskSettingsStore(ref.watch(keyValueSettingsProvider)));

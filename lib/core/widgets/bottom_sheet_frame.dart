@@ -8,6 +8,7 @@ import '../theme/app_dimensions.dart';
 import '../theme/app_icons.dart';
 import '../theme/app_motion.dart';
 import '../theme/app_theme.dart';
+import '../theme/dark_theme_of.dart';
 import 'app_sheet_route.dart';
 import 'balanced_text.dart';
 import 'even_button_row.dart';
@@ -243,11 +244,13 @@ enum SheetSize {
 /// The sheet opens on the app's top navigator, so it covers the mini player and the bottom
 /// navigation instead of sliding under them (review R1-D01). The height limit follows the screen,
 /// so it stays right after a rotation. It has the app's own colours: from [context] Flutter would take
-/// a copy of the page's or the sheet's below, which stays light when the phone turns dark.
+/// a copy of the page's or the sheet's below, which stays light when the phone turns dark. With
+/// [isAlwaysDark] it is dark also while the app is light, for a page that always is.
 Future<T?> showAppBottomSheet<T>({
   required BuildContext context,
   required WidgetBuilder builder,
   SheetSize size = SheetSize.normal,
+  bool isAlwaysDark = false,
 }) {
   ScaffoldMessenger.maybeOf(context)?.hideCurrentSnackBar();
   SheetMessageScope.maybeOf(context)?.hide();
@@ -265,9 +268,12 @@ Future<T?> showAppBottomSheet<T>({
         curve: AppMotion.standard.curve,
         reverseCurve: AppMotion.standard.curve.flipped,
       ),
-      builder: (_) => SheetLockArea(
-        child: _SheetPlace(size: size, builder: builder),
-      ),
+      builder: (context) {
+        final sheet = SheetLockArea(
+          child: _SheetPlace(size: size, builder: builder),
+        );
+        return isAlwaysDark ? Theme(data: darkThemeOf(context), child: sheet) : sheet;
+      },
     ),
   );
 }

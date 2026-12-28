@@ -82,6 +82,7 @@ abstract final class AppIcons {
   ); // create_new_folder
   static const IconData delete = IconData(0xe92e, fontFamily: fontFamily); // delete
   static const IconData description = IconData(0xe873, fontFamily: fontFamily); // description
+  static const IconData desk = IconData(0xf8f4, fontFamily: fontFamily); // desk
   static const IconData directionsCar = IconData(0xeff7, fontFamily: fontFamily); // directions_car
   static const IconData directionsWalk = IconData(
     0xe536,
@@ -171,6 +172,7 @@ abstract final class AppIcons {
   static const IconData nightlife = IconData(0xea62, fontFamily: fontFamily); // nightlife
   static const IconData nightlight = IconData(0xf03d, fontFamily: fontFamily); // nightlight
   static const IconData nightsStay = IconData(0xf174, fontFamily: fontFamily); // nights_stay
+  static const IconData notifications = IconData(0xe7f5, fontFamily: fontFamily); // notifications
   static const IconData openInNew = IconData(0xe89e, fontFamily: fontFamily); // open_in_new
   static const IconData palette = IconData(0xe40a, fontFamily: fontFamily); // palette
   static const IconData pause = IconData(0xe034, fontFamily: fontFamily); // pause

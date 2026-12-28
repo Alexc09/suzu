@@ -146,6 +146,10 @@ Code: `lib/data/backup/` (format: `backup_codec.dart`; zip: written in
   music map the user was told of, by name, also those that have none now. The map tells only of the
   others ("New in your town"). A restore replaces them. A backup without the key clears them: the
   next opening then takes the whole town as known and tells nothing.
+- `settings["desk.scene"]`, `settings["desk.dimAtNight"]`, `settings["desk.hintSeen"]`: Suzu on your desk.
+  `desk.scene` is the scene shown last: `record`, `cassette`, `radio`, `computer`, `neon` or `calm`. A missing
+  or unknown one shows `record`. `desk.dimAtNight` (`true` or `false`, missing means `true`) is the switch "Dim
+  at night". `desk.hintSeen` (`true` or `false`, missing means `false`) says that the swipe hint was shown.
 - `soundSettings` (optional, added after the first release of the format) is the sound engine's
   own file, `sound_settings.json`, as the playback service keeps it: each output's equalizer,
   AutoEq model, preamp, loudness levelling and "Soften loud parts" (`isSofteningOn`; missing means

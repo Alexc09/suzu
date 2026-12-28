@@ -33,6 +33,7 @@ import 'pigeon_tag_editor_service.dart';
 import 'pigeon_time_to_act_service.dart';
 import 'pigeon_trim_service.dart';
 import 'player_service.dart';
+import 'screen_awake_holds.dart';
 import 'screen_awake_service.dart';
 import 'song_file_service.dart';
 import 'song_lyrics_service.dart';
@@ -40,6 +41,7 @@ import 'sound_service.dart';
 import 'song_rescue_service.dart';
 import 'song_trash_service.dart';
 import 'song_zip_service.dart';
+import 'system_bars_service.dart';
 import 'system_service.dart';
 import 'tag_editor_service.dart';
 import 'time_to_act_service.dart';
@@ -156,6 +158,16 @@ final isSongFileServiceReadyProvider = Provider<bool>((ref) => true);
 
 final screenAwakeServiceProvider = Provider<ScreenAwakeService>(
   (ref) => const WakelockScreenAwakeService(),
+);
+
+/// Whoever needs the screen on holds it here, never through [screenAwakeServiceProvider] itself.
+final screenAwakeHoldsProvider = Provider<ScreenAwakeHolds>(
+  (ref) => ScreenAwakeHolds(ref.watch(screenAwakeServiceProvider)),
+);
+
+/// Tests override it with a `FakeSystemBarsService`.
+final systemBarsServiceProvider = Provider<SystemBarsService>(
+  (ref) => const FlutterSystemBarsService(),
 );
 
 /// Works out a song's chords in the background. Tests override it with a `FakeChordService`.

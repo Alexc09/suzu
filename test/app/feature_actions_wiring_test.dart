@@ -4,11 +4,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/app/shell/main_tab.dart';
+import 'package:music_player/app/theme_settings.dart';
 import 'package:music_player/app/wiring/app_navigation.dart';
 import 'package:music_player/app/wiring/feature_actions.dart';
 import 'package:music_player/core/l10n/app_localizations.dart';
 import 'package:music_player/core/settings/ai_enabled.dart';
 import 'package:music_player/data/smart_playlist_providers.dart';
+import 'package:music_player/features/desk/desk_view_model.dart';
 import 'package:music_player/features/home/home_library_links.dart';
 import 'package:music_player/features/library/library_page.dart';
 import 'package:music_player/features/mixes/mixes_view_model.dart';
@@ -54,12 +56,20 @@ void main() {
     final menu = container.read(nowPlayingMenuSeamsProvider);
     expect(menu.openTagEditor, isNotNull);
     expect(menu.openAddToPlaylist, isNotNull);
+    expect(menu.openDesk, isNotNull);
     final search = container.read(searchActionsProvider);
     expect(search.loadSoundMixes, isNotNull);
     expect(search.onOpenSoundMix, isNotNull);
     expect(search.loadSmartPlaylists, isNotNull);
     expect(search.onOpenSmartPlaylist, isNotNull);
     expect(container.read(playlistsActionsProvider).onExportSmartPlaylist, isNotNull);
+  });
+
+  test('the desk page gets the hue of the playing song’s cover', () {
+    final container = containerOf();
+    expect(container.read(deskCoverHueProvider), isNull);
+    container.read(themeSettingsProvider.notifier).setCoverHue(120);
+    expect(container.read(deskCoverHueProvider), 120);
   });
 
   test('Search lists the smart playlists with their song counts', () async {

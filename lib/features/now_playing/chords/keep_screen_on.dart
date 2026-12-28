@@ -2,7 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../platform/providers.dart';
-import '../../../platform/screen_awake_service.dart';
+import '../../../platform/screen_awake_holds.dart';
 import '../now_playing_view_model.dart';
 
 /// Keeps the screen on while [child] shows and the song plays: both hands are on the instrument.
@@ -16,17 +16,10 @@ class KeepScreenOn extends ConsumerStatefulWidget {
 }
 
 class _KeepScreenOnState extends ConsumerState<KeepScreenOn> {
-  late final ScreenAwakeService _service = ref.read(screenAwakeServiceProvider);
-  bool _keepsOn = false;
+  // Read early: `ref` can't be used in dispose.
+  late final ScreenAwakeHolds _holds = ref.read(screenAwakeHoldsProvider);
 
-  void _set(bool keepsOn) {
-    if (keepsOn == _keepsOn) return;
-    _keepsOn = keepsOn;
-    // Not worth a message: without it the screen only goes dark as usual.
-    _service
-        .setKeepsOn(keepsOn)
-        .catchError((Object error) => debugPrint('Keeping the screen on: $error'));
-  }
+  void _set(bool keepsOn) => _holds.set(this, keepsOn: keepsOn);
 
   @override
   void dispose() {

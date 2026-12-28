@@ -16427,6 +16427,114 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Your note: {words}. Written {date}. Change it'**
   String songNotePlaying(String words, String date);
+
+  /// Full-screen view for a phone on a stand: menu entry and page name.
+  ///
+  /// In en, this message translates to:
+  /// **'Suzu on your desk'**
+  String get deskTitle;
+
+  /// Screen reader name of the close button on the desk page.
+  ///
+  /// In en, this message translates to:
+  /// **'Close Suzu on your desk'**
+  String get deskClose;
+
+  /// Screen reader name of the button that makes the desk page dark and dim.
+  ///
+  /// In en, this message translates to:
+  /// **'Night: dark and dim'**
+  String get deskNight;
+
+  /// Screen reader name of the button that opens the list of scenes.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a scene'**
+  String get deskChooseScene;
+
+  /// Read by the screen reader after the name of the scene.
+  ///
+  /// In en, this message translates to:
+  /// **'Scene {n} of {count}'**
+  String deskSceneOf(int n, int count);
+
+  /// Shown once, the first time the desk page opens.
+  ///
+  /// In en, this message translates to:
+  /// **'Swipe sideways for another scene'**
+  String get deskSwipeHint;
+
+  /// Title of the sheet with the scenes (looks) of the desk page.
+  ///
+  /// In en, this message translates to:
+  /// **'Scenes'**
+  String get deskScenes;
+
+  /// Switch in the sheet Scenes.
+  ///
+  /// In en, this message translates to:
+  /// **'Dim at night'**
+  String get deskDimAtNight;
+
+  /// Under the switch Dim at night; from and to are clock times.
+  ///
+  /// In en, this message translates to:
+  /// **'From {from} to {to} the scene turns dark and dim.'**
+  String deskDimAtNightHint(String from, String to);
+
+  /// Last line of the sheet Scenes.
+  ///
+  /// In en, this message translates to:
+  /// **'The screen stays on while this is open, so a charger is best.'**
+  String get deskStaysOnNote;
+
+  /// Name of a scene of the desk page.
+  ///
+  /// In en, this message translates to:
+  /// **'Record player'**
+  String get deskSceneRecord;
+
+  /// Name of a scene of the desk page.
+  ///
+  /// In en, this message translates to:
+  /// **'Cassette deck'**
+  String get deskSceneCassette;
+
+  /// Name of a scene of the desk page.
+  ///
+  /// In en, this message translates to:
+  /// **'Old radio'**
+  String get deskSceneRadio;
+
+  /// Name of a scene of the desk page: a computer of the 1990s.
+  ///
+  /// In en, this message translates to:
+  /// **'Computer, 1990s'**
+  String get deskSceneComputer;
+
+  /// Name of a scene of the desk page.
+  ///
+  /// In en, this message translates to:
+  /// **'Neon night'**
+  String get deskSceneNeon;
+
+  /// Name of a scene of the desk page.
+  ///
+  /// In en, this message translates to:
+  /// **'Calm'**
+  String get deskSceneCalm;
+
+  /// On the little screen of the scene Computer, 1990s while the song plays. Short.
+  ///
+  /// In en, this message translates to:
+  /// **'Playing'**
+  String get deskPlaying;
+
+  /// On the little screen of the scene Computer, 1990s while the song is paused. Short.
+  ///
+  /// In en, this message translates to:
+  /// **'Paused'**
+  String get deskPaused;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

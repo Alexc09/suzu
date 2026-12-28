@@ -9,7 +9,9 @@ import 'package:music_player/data/providers.dart';
 import 'package:music_player/data/settings/settings_providers.dart';
 import 'package:music_player/data/settings/settings_store.dart';
 import 'package:music_player/features/now_playing/now_playing_menu_seams.dart';
+import 'package:music_player/features/now_playing/now_playing_head.dart';
 import 'package:music_player/features/now_playing/now_playing_host.dart';
+import 'package:music_player/features/now_playing/now_playing_mode.dart';
 import 'package:music_player/features/now_playing/now_playing_page.dart';
 import 'package:music_player/features/now_playing/sleep_timer/sleep_timer.dart';
 import 'package:music_player/platform/fake_library_service.dart';
@@ -31,6 +33,7 @@ void main() {
   final clock = FixedClock(DateTime(2026, 3, 1, 15));
   final tagEditorCalls = <int>[];
   final trimCalls = <int>[];
+  var deskCalls = 0;
   final songFileCalls = <int>[];
   final addSheetCalls = <int>[];
   late DeleteRecorder deletes;
@@ -45,6 +48,7 @@ void main() {
     settings = InMemorySettingsStore(saved);
     tagEditorCalls.clear();
     trimCalls.clear();
+    deskCalls = 0;
     songFileCalls.clear();
     addSheetCalls.clear();
     deletes = DeleteRecorder();
@@ -57,6 +61,8 @@ void main() {
     Brightness brightness = Brightness.light,
     double textScale = 1,
     bool hasSongFiles = false,
+    bool hasDesk = true,
+    Widget page = const NowPlayingPage(),
   }) => ProviderScope(
     overrides: [
       if (hasSongFiles)
@@ -73,16 +79,12 @@ void main() {
         NowPlayingMenuSeams(
           openTagEditor: (context, songId) => tagEditorCalls.add(songId),
           openTrimSong: (context, songId) => trimCalls.add(songId),
+          openDesk: hasDesk ? (context) => deskCalls++ : null,
           openAddToPlaylist: (context, songId) async => addSheetCalls.add(songId),
         ),
       ),
     ],
-    child: themedApp(
-      const NowPlayingPage(),
-      brightness: brightness,
-      textScale: textScale,
-      disableAnimations: true,
-    ),
+    child: themedApp(page, brightness: brightness, textScale: textScale, disableAnimations: true),
   );
 
   /// Until a closing sheet is gone (about 300 ms): before that, no tap reaches the page.
@@ -108,8 +110,8 @@ void main() {
   }
 
   testWidgets(
-    'the ⋮ menu has Show lyrics, Speed and pitch, Sleep timer, Song info, Edit tags, Trim song, '
-    'Delete from phone',
+    'the ⋮ menu has Show lyrics, Speed and pitch, Sleep timer, Suzu on your desk, Song info, '
+    'Edit tags, Trim song, Delete from phone',
     (tester) async {
       usePhoneWindow(tester);
       await start(tester);
@@ -121,6 +123,7 @@ void main() {
         'Show lyrics',
         'Speed and pitch',
         'Sleep timer',
+        'Suzu on your desk',
         'Song info',
         'Edit tags',
         'Trim song',
@@ -140,6 +143,37 @@ void main() {
       await finish(tester);
     },
   );
+
+  testWidgets('Suzu on your desk opens the page, also for a file opened from another app', (
+    tester,
+  ) async {
+    usePhoneWindow(tester);
+    await start(tester);
+    await tester.pumpWidget(app());
+    await settle(tester);
+    await openMenuItem(tester, 'Suzu on your desk');
+    expect(deskCalls, 1);
+
+    final openedFile = Center(
+      child: NowPlayingMenuButton(songId: -3, mode: NowPlayingMode.cover, onToggle: (_) {}),
+    );
+    await tester.pumpWidget(app(page: openedFile));
+    await settle(tester);
+    await openMenuItem(tester, 'Suzu on your desk');
+    expect(deskCalls, 2);
+    await finish(tester);
+  });
+
+  testWidgets('without the desk page the menu leaves it out', (tester) async {
+    usePhoneWindow(tester);
+    await start(tester);
+    await tester.pumpWidget(app(hasDesk: false));
+    await settle(tester);
+    await tester.tap(find.byTooltip('More options'));
+    await settle(tester);
+    expect(openMenuLabels(), isNot(contains('Suzu on your desk')));
+    await finish(tester);
+  });
 
   testWidgets('Save as a song file… comes after Trim song, for the song playing', (tester) async {
     usePhoneWindow(tester);
