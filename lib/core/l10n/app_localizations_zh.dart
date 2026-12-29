@@ -9096,6 +9096,22 @@ class AppLocalizationsZh extends AppLocalizations {
       'minorBlues': '小调布鲁斯',
       'eightBarBlues': '8 小节布鲁斯',
       'sixteenBarBlues': '16 小节布鲁斯',
+      'cityPopDescent': 'City Pop 下行进行',
+      'stepwiseDescent': '级进下行进行',
+      'plagalSigh': '变格叹息进行',
+      'creep': 'Creep 进行',
+      'lydianCadence': '利底亚终止',
+      'chromaticDescent': '半音下行进行',
+      'risingSun': '日升之屋',
+      'hotelCalifornia': '加州旅馆',
+      'folia': '福利亚',
+      'romanesca': '罗曼内斯卡',
+      'passamezzoAntico': '古帕萨梅佐',
+      'neapolitanCadence': '那不勒斯终止',
+      'tritoneTwoFiveOne': '三全音替代',
+      'tritoneTurnaround': '三全音 Turnaround',
+      'aTrain': '搭乘 A 号列车',
+      'ipanema': '伊帕内玛女孩',
       'other': '',
     });
     return '$_temp0';
@@ -9750,9 +9766,11 @@ class AppLocalizationsZh extends AppLocalizations {
     String _temp0 = intl.Intl.selectLogic(group, {
       'pop': '流行',
       'japanesePop': '日本流行',
+      'cityPop': 'City Pop',
       'jazz': '爵士',
       'gospelSoul': '福音和灵魂乐',
       'bluesRock': '布鲁斯和摇滚',
+      'classical': '古典与巴洛克',
       'other': '',
     });
     return '$_temp0';
@@ -11489,28 +11507,26 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String chordProgressionKeyUnsure(String key) {
-    return 'The same chords repeat, but not all of them fit the song’s key, $key. The key may be wrong, so the numbers may be off.';
+    return '相同的和弦反复出现，但并非都符合歌曲的调（$key）。调可能判断有误，因此数字也可能不准。';
   }
 
   @override
   String progressionsPageAlso(String numbers) {
-    return 'Also $numbers';
+    return '也可为 $numbers';
   }
 
   @override
-  String get playbackKeepQueue => 'Keep the queue';
+  String get playbackKeepQueue => '保留播放队列';
 
   @override
-  String get playbackKeepQueueSubtitle =>
-      'When you close Suzu or restart your phone, your song and queue are there again next time, paused.';
+  String get playbackKeepQueueSubtitle => '关闭 Suzu 或重启手机后，下次打开时歌曲和播放队列仍在，处于暂停状态。';
 
   @override
-  String get speedPitchPitchDown => 'Pitch down';
+  String get speedPitchPitchDown => '降低音高';
 
   @override
-  String get speedPitchPitchUp => 'Pitch up';
+  String get speedPitchPitchUp => '升高音高';
 
   @override
-  String get chordProgressionOnlyThisSongs =>
-      'This song’s own loop. It isn’t in the list of chord progressions.';
+  String get chordProgressionOnlyThisSongs => '这首歌独有的循环，不在和弦进行列表中。';
 }

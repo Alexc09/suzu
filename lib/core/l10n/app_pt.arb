@@ -2280,7 +2280,7 @@
   "chordsModelChip": "Acordes: {model}. Alterar para esta música",
   "chordsOfThisSong": "Acordes desta música",
   "chordProgression": "Progressão de acordes",
-  "chordProgressionName": "{id, select, axis{Progressão Axis} fifties{Progressão dos anos 50} komuro{Progressão Komuro} turnaround{Turnaround} circleOfFifths{Círculo das quintas} twoFiveOne{Dois-cinco-um} threeChords{Truque dos três acordes} royalRoad{Royal road} justTheTwoOfUs{Just the Two of Us} andalusian{Cadência andaluza} canon{Cânone de Pachelbel} mixolydian{Vamp mixolídio} twelveBarBlues{Blues de 12 compassos} hopscotch{Progressão Hopscotch} marioCadence{Cadência Mario} junjo{Progressão Junjo} ragtime{Progressão ragtime} backdoor{Progressão backdoor} dameronTurnaround{Turnaround de Tadd Dameron} coltraneChanges{Coltrane changes} minorTwoFiveOne{Dois-cinco-um menor} aeolianShuttle{Vaivém eólio} lament{Lamento} extendedPlagal{Progressão plagal estendida} minorBlues{Blues menor} eightBarBlues{Blues de 8 compassos} sixteenBarBlues{Blues de 16 compassos} other{}}",
+  "chordProgressionName": "{id, select, axis{Progressão Axis} fifties{Progressão dos anos 50} komuro{Progressão Komuro} turnaround{Turnaround} circleOfFifths{Círculo das quintas} twoFiveOne{Dois-cinco-um} threeChords{Truque dos três acordes} royalRoad{Royal road} justTheTwoOfUs{Just the Two of Us} andalusian{Cadência andaluza} canon{Cânone de Pachelbel} mixolydian{Vamp mixolídio} twelveBarBlues{Blues de 12 compassos} hopscotch{Progressão Hopscotch} marioCadence{Cadência Mario} junjo{Progressão Junjo} ragtime{Progressão ragtime} backdoor{Progressão backdoor} dameronTurnaround{Turnaround de Tadd Dameron} coltraneChanges{Coltrane changes} minorTwoFiveOne{Dois-cinco-um menor} aeolianShuttle{Vaivém eólio} lament{Lamento} extendedPlagal{Progressão plagal estendida} minorBlues{Blues menor} eightBarBlues{Blues de 8 compassos} sixteenBarBlues{Blues de 16 compassos} cityPopDescent{Descida city pop} stepwiseDescent{Descida por graus} plagalSigh{Suspiro plagal} creep{Progressão Creep} lydianCadence{Cadência lídia} chromaticDescent{Descida cromática} risingSun{House of the Rising Sun} hotelCalifornia{Hotel California} folia{La Folia} romanesca{Romanesca} passamezzoAntico{Passamezzo antico} neapolitanCadence{Cadência napolitana} tritoneTwoFiveOne{Substituição de trítono} tritoneTurnaround{Turnaround de trítono} aTrain{Take the A Train} ipanema{Garota de Ipanema} other{}}",
   "chordProgressionLine": "{numbers} · {name}",
   "chordProgressionSpoken": "Progressão de acordes: {numbers}",
   "chordProgressionTwo": "Dois loops se repetem nesta música.",
@@ -2413,7 +2413,7 @@
   "progressionsPageYours": "Suas",
   "progressionsPageAdd": "Adicionar sua progressão",
   "progressionsPageEdit": "Editar {name}",
-  "progressionsPageGroup": "{group, select, pop{Pop} japanesePop{Pop japonês} jazz{Jazz} gospelSoul{Gospel e soul} bluesRock{Blues e rock} other{}}",
+  "progressionsPageGroup": "{group, select, pop{Pop} japanesePop{Pop japonês} cityPop{City pop} jazz{Jazz} gospelSoul{Gospel e soul} bluesRock{Blues e rock} classical{Clássica e barroca} other{}}",
   "progressionsPageLoops": "Loops pop comuns",
   "progressionsPageLoopsNote": "Sem nome usual, então só os números aparecem.",
   "progressionsPageSongs": "{count, plural, =0{Nenhuma das suas músicas ainda} =1{{count} música} other{{count} músicas}}",
@@ -2835,5 +2835,12 @@
   "songRestoreMovedBody": "{count, plural, one{O Android não deixa apps gravarem na pasta antiga desta música.} other{O Android não deixa apps gravarem na pasta antiga destas músicas.}}",
   "songRestoreHiddenNote": "{count, plural, one{{count} música está no seu celular, mas não na sua biblioteca: o Android não considera a pasta dela como música (por exemplo, Ringtones).} other{{count} músicas estão no seu celular, mas não na sua biblioteca: o Android não considera a pasta delas como música (por exemplo, Ringtones).}}",
   "songRestoreFolderOffNote": "{count, plural, one{{count} música está em uma pasta que você desativou, então não está na sua biblioteca. Você pode mudar isso em Configurações › Pastas de música.} other{{count} músicas estão em pastas que você desativou, então não estão na sua biblioteca. Você pode mudar isso em Configurações › Pastas de música.}}",
-  "songRestoreUndoneSnack": "Tudo voltou a como estava. As músicas adicionadas continuam no seu celular."
+  "songRestoreUndoneSnack": "Tudo voltou a como estava. As músicas adicionadas continuam no seu celular.",
+  "chordProgressionKeyUnsure": "Os mesmos acordes se repetem, mas nem todos cabem no tom da música, {key}. O tom pode estar errado, então os números podem não estar certos.",
+  "progressionsPageAlso": "Também {numbers}",
+  "playbackKeepQueue": "Manter a fila",
+  "playbackKeepQueueSubtitle": "Ao fechar o Suzu ou reiniciar o celular, sua música e a fila continuam lá na próxima vez, pausadas.",
+  "speedPitchPitchDown": "Baixar a afinação",
+  "speedPitchPitchUp": "Subir a afinação",
+  "chordProgressionOnlyThisSongs": "O loop próprio desta música. Não está na lista de progressões de acordes."
 }

@@ -10396,6 +10396,22 @@ class AppLocalizationsRu extends AppLocalizations {
       'minorBlues': 'Минорный блюз',
       'eightBarBlues': '8-тактовый блюз',
       'sixteenBarBlues': '16-тактовый блюз',
+      'cityPopDescent': 'Сити-поп: ход вниз',
+      'stepwiseDescent': 'Поступенный ход вниз',
+      'plagalSigh': 'Плагальный вздох',
+      'creep': 'Прогрессия Creep',
+      'lydianCadence': 'Лидийская каденция',
+      'chromaticDescent': 'Хроматический ход вниз',
+      'risingSun': 'Дом восходящего солнца',
+      'hotelCalifornia': 'Hotel California',
+      'folia': 'Фолия',
+      'romanesca': 'Романеска',
+      'passamezzoAntico': 'Пассамеццо антико',
+      'neapolitanCadence': 'Неаполитанская каденция',
+      'tritoneTwoFiveOne': 'Тритоновая замена',
+      'tritoneTurnaround': 'Тритоновый тёрнэраунд',
+      'aTrain': 'Take the A Train',
+      'ipanema': 'Девушка из Ипанемы',
       'other': '',
     });
     return '$_temp0';
@@ -11191,9 +11207,11 @@ class AppLocalizationsRu extends AppLocalizations {
     String _temp0 = intl.Intl.selectLogic(group, {
       'pop': 'Поп',
       'japanesePop': 'Японский поп',
+      'cityPop': 'Сити-поп',
       'jazz': 'Джаз',
       'gospelSoul': 'Госпел и соул',
       'bluesRock': 'Блюз и рок',
+      'classical': 'Классика и барокко',
       'other': '',
     });
     return '$_temp0';
@@ -13177,28 +13195,28 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String chordProgressionKeyUnsure(String key) {
-    return 'The same chords repeat, but not all of them fit the song’s key, $key. The key may be wrong, so the numbers may be off.';
+    return 'Одни и те же аккорды повторяются, но не все они подходят к тональности песни, $key. Возможно, тональность неверна, и числа тоже.';
   }
 
   @override
   String progressionsPageAlso(String numbers) {
-    return 'Also $numbers';
+    return 'Ещё $numbers';
   }
 
   @override
-  String get playbackKeepQueue => 'Keep the queue';
+  String get playbackKeepQueue => 'Сохранять очередь';
 
   @override
   String get playbackKeepQueueSubtitle =>
-      'When you close Suzu or restart your phone, your song and queue are there again next time, paused.';
+      'Если закрыть Suzu или перезапустить телефон, песня и очередь будут на месте в следующий раз, на паузе.';
 
   @override
-  String get speedPitchPitchDown => 'Pitch down';
+  String get speedPitchPitchDown => 'Понизить тон';
 
   @override
-  String get speedPitchPitchUp => 'Pitch up';
+  String get speedPitchPitchUp => 'Повысить тон';
 
   @override
   String get chordProgressionOnlyThisSongs =>
-      'This song’s own loop. It isn’t in the list of chord progressions.';
+      'Собственный цикл этой песни. Его нет в списке последовательностей аккордов.';
 }

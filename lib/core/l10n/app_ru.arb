@@ -2280,7 +2280,7 @@
   "chordsModelChip": "Аккорды «{model}». Изменить для этой песни",
   "chordsOfThisSong": "Аккорды этой песни",
   "chordProgression": "Последовательность аккордов",
-  "chordProgressionName": "{id, select, axis{Прогрессия Axis} fifties{Прогрессия 50-х} komuro{Прогрессия Комуро} turnaround{Тёрнэраунд} circleOfFifths{Квинтовый круг} twoFiveOne{Два-пять-один} threeChords{Три аккорда} royalRoad{Royal road} justTheTwoOfUs{Just the Two of Us} andalusian{Андалузская каденция} canon{Канон Пахельбеля} mixolydian{Миксолидийский вамп} twelveBarBlues{12-тактовый блюз} hopscotch{Прогрессия Hopscotch} marioCadence{Каденция Марио} junjo{Прогрессия Junjo} ragtime{Рэгтайм-прогрессия} backdoor{Бэкдор-прогрессия} dameronTurnaround{Тёрнэраунд Тэдда Дамерона} coltraneChanges{Колтрейновские замены} minorTwoFiveOne{Минорный два-пять-один} aeolianShuttle{Эолийское чередование} lament{Ламенто} extendedPlagal{Расширенная плагальная прогрессия} minorBlues{Минорный блюз} eightBarBlues{8-тактовый блюз} sixteenBarBlues{16-тактовый блюз} other{}}",
+  "chordProgressionName": "{id, select, axis{Прогрессия Axis} fifties{Прогрессия 50-х} komuro{Прогрессия Комуро} turnaround{Тёрнэраунд} circleOfFifths{Квинтовый круг} twoFiveOne{Два-пять-один} threeChords{Три аккорда} royalRoad{Royal road} justTheTwoOfUs{Just the Two of Us} andalusian{Андалузская каденция} canon{Канон Пахельбеля} mixolydian{Миксолидийский вамп} twelveBarBlues{12-тактовый блюз} hopscotch{Прогрессия Hopscotch} marioCadence{Каденция Марио} junjo{Прогрессия Junjo} ragtime{Рэгтайм-прогрессия} backdoor{Бэкдор-прогрессия} dameronTurnaround{Тёрнэраунд Тэдда Дамерона} coltraneChanges{Колтрейновские замены} minorTwoFiveOne{Минорный два-пять-один} aeolianShuttle{Эолийское чередование} lament{Ламенто} extendedPlagal{Расширенная плагальная прогрессия} minorBlues{Минорный блюз} eightBarBlues{8-тактовый блюз} sixteenBarBlues{16-тактовый блюз} cityPopDescent{Сити-поп: ход вниз} stepwiseDescent{Поступенный ход вниз} plagalSigh{Плагальный вздох} creep{Прогрессия Creep} lydianCadence{Лидийская каденция} chromaticDescent{Хроматический ход вниз} risingSun{Дом восходящего солнца} hotelCalifornia{Hotel California} folia{Фолия} romanesca{Романеска} passamezzoAntico{Пассамеццо антико} neapolitanCadence{Неаполитанская каденция} tritoneTwoFiveOne{Тритоновая замена} tritoneTurnaround{Тритоновый тёрнэраунд} aTrain{Take the A Train} ipanema{Девушка из Ипанемы} other{}}",
   "chordProgressionLine": "{numbers} · {name}",
   "chordProgressionSpoken": "Последовательность аккордов: {numbers}",
   "chordProgressionTwo": "В этой песне повторяются два цикла.",
@@ -2413,7 +2413,7 @@
   "progressionsPageYours": "Ваши",
   "progressionsPageAdd": "Добавить свою последовательность",
   "progressionsPageEdit": "Изменить «{name}»",
-  "progressionsPageGroup": "{group, select, pop{Поп} japanesePop{Японский поп} jazz{Джаз} gospelSoul{Госпел и соул} bluesRock{Блюз и рок} other{}}",
+  "progressionsPageGroup": "{group, select, pop{Поп} japanesePop{Японский поп} cityPop{Сити-поп} jazz{Джаз} gospelSoul{Госпел и соул} bluesRock{Блюз и рок} classical{Классика и барокко} other{}}",
   "progressionsPageLoops": "Частые поп-циклы",
   "progressionsPageLoopsNote": "Без привычного названия, поэтому показаны только числа.",
   "progressionsPageSongs": "{count, plural, =0{Пока ни в одной вашей песне} one{{count} песня} few{{count} песни} many{{count} песен} other{{count} песни}}",
@@ -2835,5 +2835,12 @@
   "songRestoreMovedBody": "{count, plural, one{Android не даёт приложениям записывать в прежнюю папку {count} песни.} few{Android не даёт приложениям записывать в прежнюю папку этих песен.} many{Android не даёт приложениям записывать в прежнюю папку этих песен.} other{Android не даёт приложениям записывать в прежнюю папку этих песен.}}",
   "songRestoreHiddenNote": "{count, plural, one{{count} песня есть на телефоне, но не в медиатеке: Android не считает её папку музыкальной (например, Ringtones).} few{{count} песни есть на телефоне, но не в медиатеке: Android не считает их папку музыкальной (например, Ringtones).} many{{count} песен есть на телефоне, но не в медиатеке: Android не считает их папку музыкальной (например, Ringtones).} other{{count} песни есть на телефоне, но не в медиатеке: Android не считает их папку музыкальной (например, Ringtones).}}",
   "songRestoreFolderOffNote": "{count, plural, one{{count} песня лежит в папке, которую вы выключили, поэтому её нет в медиатеке. Это можно изменить здесь: Настройки › Папки с музыкой.} few{{count} песни лежат в папках, которые вы выключили, поэтому их нет в медиатеке. Это можно изменить здесь: Настройки › Папки с музыкой.} many{{count} песен лежат в папках, которые вы выключили, поэтому их нет в медиатеке. Это можно изменить здесь: Настройки › Папки с музыкой.} other{{count} песни лежат в папках, которые вы выключили, поэтому их нет в медиатеке. Это можно изменить здесь: Настройки › Папки с музыкой.}}",
-  "songRestoreUndoneSnack": "Всё как раньше. Добавленные песни остаются на телефоне."
+  "songRestoreUndoneSnack": "Всё как раньше. Добавленные песни остаются на телефоне.",
+  "chordProgressionKeyUnsure": "Одни и те же аккорды повторяются, но не все они подходят к тональности песни, {key}. Возможно, тональность неверна, и числа тоже.",
+  "progressionsPageAlso": "Ещё {numbers}",
+  "playbackKeepQueue": "Сохранять очередь",
+  "playbackKeepQueueSubtitle": "Если закрыть Suzu или перезапустить телефон, песня и очередь будут на месте в следующий раз, на паузе.",
+  "speedPitchPitchDown": "Понизить тон",
+  "speedPitchPitchUp": "Повысить тон",
+  "chordProgressionOnlyThisSongs": "Собственный цикл этой песни. Его нет в списке последовательностей аккордов."
 }

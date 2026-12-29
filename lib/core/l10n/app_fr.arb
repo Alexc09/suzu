@@ -2280,7 +2280,7 @@
   "chordsModelChip": "Modèle d’accords : {model}. Changer pour ce morceau",
   "chordsOfThisSong": "Accords de ce morceau",
   "chordProgression": "Suite d’accords",
-  "chordProgressionName": "{id, select, axis{Suite Axis} fifties{Suite années 50} komuro{Suite Komuro} turnaround{Turnaround} circleOfFifths{Cycle des quintes} twoFiveOne{II-V-I} threeChords{Les trois accords} royalRoad{Royal road} justTheTwoOfUs{Just the Two of Us} andalusian{Cadence andalouse} canon{Canon de Pachelbel} mixolydian{Vamp mixolydien} twelveBarBlues{Blues en 12 mesures} hopscotch{Suite Hopscotch} marioCadence{Cadence Mario} junjo{Suite Junjo} ragtime{Suite ragtime} backdoor{Suite backdoor} dameronTurnaround{Turnaround de Tadd Dameron} coltraneChanges{Coltrane changes} minorTwoFiveOne{II-V-I mineur} aeolianShuttle{Va-et-vient éolien} lament{Lamento} extendedPlagal{Suite plagale étendue} minorBlues{Blues mineur} eightBarBlues{Blues en 8 mesures} sixteenBarBlues{Blues en 16 mesures} other{}}",
+  "chordProgressionName": "{id, select, axis{Suite Axis} fifties{Suite années 50} komuro{Suite Komuro} turnaround{Turnaround} circleOfFifths{Cycle des quintes} twoFiveOne{II-V-I} threeChords{Les trois accords} royalRoad{Royal road} justTheTwoOfUs{Just the Two of Us} andalusian{Cadence andalouse} canon{Canon de Pachelbel} mixolydian{Vamp mixolydien} twelveBarBlues{Blues en 12 mesures} hopscotch{Suite Hopscotch} marioCadence{Cadence Mario} junjo{Suite Junjo} ragtime{Suite ragtime} backdoor{Suite backdoor} dameronTurnaround{Turnaround de Tadd Dameron} coltraneChanges{Coltrane changes} minorTwoFiveOne{II-V-I mineur} aeolianShuttle{Va-et-vient éolien} lament{Lamento} extendedPlagal{Suite plagale étendue} minorBlues{Blues mineur} eightBarBlues{Blues en 8 mesures} sixteenBarBlues{Blues en 16 mesures} cityPopDescent{Descente city pop} stepwiseDescent{Descente par degrés} plagalSigh{Soupir plagal} creep{Suite Creep} lydianCadence{Cadence lydienne} chromaticDescent{Descente chromatique} risingSun{House of the Rising Sun} hotelCalifornia{Hotel California} folia{La Folia} romanesca{Romanesca} passamezzoAntico{Passamezzo antico} neapolitanCadence{Cadence napolitaine} tritoneTwoFiveOne{Substitution tritonique} tritoneTurnaround{Turnaround tritonique} aTrain{Take the A Train} ipanema{The Girl from Ipanema} other{}}",
   "chordProgressionLine": "{numbers} · {name}",
   "chordProgressionSpoken": "Suite d’accords : {numbers}",
   "chordProgressionTwo": "Deux boucles se répètent dans ce morceau.",
@@ -2413,7 +2413,7 @@
   "progressionsPageYours": "À vous",
   "progressionsPageAdd": "Ajouter votre suite",
   "progressionsPageEdit": "Modifier {name}",
-  "progressionsPageGroup": "{group, select, pop{Pop} japanesePop{Pop japonaise} jazz{Jazz} gospelSoul{Gospel et soul} bluesRock{Blues et rock} other{}}",
+  "progressionsPageGroup": "{group, select, pop{Pop} japanesePop{Pop japonaise} cityPop{City pop} jazz{Jazz} gospelSoul{Gospel et soul} bluesRock{Blues et rock} classical{Classique et baroque} other{}}",
   "progressionsPageLoops": "Boucles pop courantes",
   "progressionsPageLoopsNote": "Pas de nom usuel, seuls les chiffres s’affichent.",
   "progressionsPageSongs": "{count, plural, =0{Aucun de vos morceaux pour l’instant} one{{count} morceau} other{{count} morceaux}}",
@@ -2835,5 +2835,12 @@
   "songRestoreMovedBody": "{count, plural, one{Android ne laisse pas les applis écrire dans l’ancien dossier de ce morceau.} other{Android ne laisse pas les applis écrire dans l’ancien dossier de ces morceaux.}}",
   "songRestoreHiddenNote": "{count, plural, one{{count} morceau est sur votre téléphone, mais pas dans votre bibliothèque : Android ne compte pas son dossier comme de la musique (par exemple Ringtones).} other{{count} morceaux sont sur votre téléphone, mais pas dans votre bibliothèque : Android ne compte pas leur dossier comme de la musique (par exemple Ringtones).}}",
   "songRestoreFolderOffNote": "{count, plural, one{{count} morceau est dans un dossier que vous avez désactivé, il n’est donc pas dans votre bibliothèque. Vous pouvez changer cela dans Paramètres › Dossiers de musique.} other{{count} morceaux sont dans des dossiers que vous avez désactivés, ils ne sont donc pas dans votre bibliothèque. Vous pouvez changer cela dans Paramètres › Dossiers de musique.}}",
-  "songRestoreUndoneSnack": "État précédent rétabli. Les morceaux ajoutés restent sur votre téléphone."
+  "songRestoreUndoneSnack": "État précédent rétabli. Les morceaux ajoutés restent sur votre téléphone.",
+  "chordProgressionKeyUnsure": "Les mêmes accords se répètent, mais tous n’entrent pas dans la tonalité du morceau, {key}. La tonalité est peut-être fausse, et les chiffres aussi.",
+  "progressionsPageAlso": "Aussi {numbers}",
+  "playbackKeepQueue": "Garder la file d’attente",
+  "playbackKeepQueueSubtitle": "Si vous fermez Suzu ou redémarrez le téléphone, votre morceau et la file d’attente seront là la prochaine fois, en pause.",
+  "speedPitchPitchDown": "Baisser la hauteur",
+  "speedPitchPitchUp": "Monter la hauteur",
+  "chordProgressionOnlyThisSongs": "La boucle propre à ce morceau. Elle ne figure pas dans la liste des suites d’accords."
 }

@@ -9067,6 +9067,22 @@ class AppLocalizationsJa extends AppLocalizations {
       'minorBlues': 'マイナーブルース',
       'eightBarBlues': '8小節ブルース',
       'sixteenBarBlues': '16小節ブルース',
+      'cityPopDescent': 'シティポップ下降進行',
+      'stepwiseDescent': '順次下行進行',
+      'plagalSigh': 'サブドミナントマイナー終止',
+      'creep': 'Creep進行',
+      'lydianCadence': 'リディアン終止',
+      'chromaticDescent': '半音下行進行',
+      'risingSun': '朝日のあたる家',
+      'hotelCalifornia': 'ホテル・カリフォルニア',
+      'folia': 'ラ・フォリア',
+      'romanesca': 'ロマネスカ',
+      'passamezzoAntico': 'パッサメッツォ・アンティーコ',
+      'neapolitanCadence': 'ナポリの終止',
+      'tritoneTwoFiveOne': '裏コード進行',
+      'tritoneTurnaround': '裏コードの循環進行',
+      'aTrain': 'A列車で行こう',
+      'ipanema': 'イパネマの娘',
       'other': '',
     });
     return '$_temp0';
@@ -9702,9 +9718,11 @@ class AppLocalizationsJa extends AppLocalizations {
     String _temp0 = intl.Intl.selectLogic(group, {
       'pop': 'ポップ',
       'japanesePop': 'J-pop',
+      'cityPop': 'シティポップ',
       'jazz': 'ジャズ',
       'gospelSoul': 'ゴスペルとソウル',
       'bluesRock': 'ブルースとロック',
+      'classical': 'クラシックとバロック',
       'other': '',
     });
     return '$_temp0';
@@ -11443,28 +11461,26 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String chordProgressionKeyUnsure(String key) {
-    return 'The same chords repeat, but not all of them fit the song’s key, $key. The key may be wrong, so the numbers may be off.';
+    return '同じコードがくり返されますが、一部は曲のキー（$key）に合いません。キーが違う可能性があり、数字もずれているかもしれません。';
   }
 
   @override
   String progressionsPageAlso(String numbers) {
-    return 'Also $numbers';
+    return '$numbersも';
   }
 
   @override
-  String get playbackKeepQueue => 'Keep the queue';
+  String get playbackKeepQueue => 'キューを保持';
 
   @override
-  String get playbackKeepQueueSubtitle =>
-      'When you close Suzu or restart your phone, your song and queue are there again next time, paused.';
+  String get playbackKeepQueueSubtitle => 'Suzuを閉じたりスマートフォンを再起動したりしても、次に開くと曲とキューが一時停止のまま残っています。';
 
   @override
-  String get speedPitchPitchDown => 'Pitch down';
+  String get speedPitchPitchDown => 'ピッチを下げる';
 
   @override
-  String get speedPitchPitchUp => 'Pitch up';
+  String get speedPitchPitchUp => 'ピッチを上げる';
 
   @override
-  String get chordProgressionOnlyThisSongs =>
-      'This song’s own loop. It isn’t in the list of chord progressions.';
+  String get chordProgressionOnlyThisSongs => 'この曲独自のループです。コード進行の一覧にはありません。';
 }
