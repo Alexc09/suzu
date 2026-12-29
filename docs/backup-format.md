@@ -1,6 +1,7 @@
 # Backup format
 
-Settings › Backup saves the user's own data (not the music files) in a folder they pick. This
+Settings › Backup saves the user's own data in a folder they pick, and the music files too when the
+user asks for that ([Full backups](#full-backups); all other backups have no music in them). This
 file describes the backup file so other tools, and later versions of the app, can read it.
 Code: `lib/data/backup/` (format: `backup_codec.dart`; zip: written in
 `backup_file_writer.dart`, read in `backup_zip.dart`).
@@ -228,6 +229,78 @@ Added 2026-12-09: the chords worked out by either model. Code: `backup_chords_co
   time below 0 or over a day, no chord before the end of the song. The same for another
   `modelVersion`. A file that is no JSON, of a newer `version` or too large
   (`backup.maxChordsMegabytes`, 64) is left out whole. The rest of the backup always restores.
+
+## Full backups
+A full backup is a usual backup with the user's songs in it. Only "Back up now" makes one, when the
+user has switched the songs on. Automatic backups and the copy before a restore never have songs.
+
+### The file
+- Name: `full-backup-YYYY-MM-DD-HHMM.zip` in the phone's local time, then `-2`, `-3` … when the name is
+  taken. The app never deletes a finished one, and it does not count for `backup.keepCount`.
+- In the zip, in this order:
+  1. `backup.json` and, when there are any, `analysis.json`, `embeddings.bin` and `chords.json`: the same
+     files as in a usual backup, described in the other sections. `version` in `backup.json` stays 1.
+  2. The songs, below `music/`.
+  3. `music.json`, the list of the songs. A zip without it is not a full backup.
+- Songs are not made smaller: they are written with the deflate method at level 0. Sizes and checksums
+  come after the data (a data descriptor, general purpose flag bit 3), so read them from the
+  list at the end of the zip. A large file has Zip64 fields.
+
+### Names in `music/`
+- `music/` + the song's folders on the phone or card + its file name:
+  `/storage/emulated/0/Music/Pop/one.mp3` is `music/Music/Pop/one.mp3`. A song in no folder is
+  `music/one.mp3`.
+- Songs that would get the same name, compared without letter case, go below `music (2)/`, `music (3)/`
+  and so on: one on the phone and one on an SD card, for example. A song in the phone's own storage goes first.
+- Control characters, `\` and halves of a surrogate pair become `_`. So does each dot of a folder named
+  `.` or `..`. A name over 255 bytes of UTF-8 is cut before its ending. With more than 30 folders only the
+  first 30 are kept. `path` in `music.json` always has the unchanged path.
+
+### `music.json`
+```json
+{
+  "version": 1,
+  "songs": [
+    {"entry": "music/Music/Pop/one.mp3", "path": "/storage/emulated/0/Music/Pop/one.mp3",
+     "relativePath": "Music/Pop/", "fileName": "one.mp3", "sizeBytes": 5242880, "crc32": 305419896}
+  ],
+  "leftOut": [
+    {"path": "/storage/emulated/0/Music/Pop/two.mp3", "title": "Two", "reason": "unreadable"}
+  ]
+}
+```
+- `version`: 1. The app refuses a higher one as made by a newer version. `version` and `songs` are
+  required.
+- `songs`: the songs that are whole in the zip. Every field is required.
+  - `entry`: the name in the zip.
+  - `path`: the full path on the phone that made the backup. It is the same text as `path` in `songs` of
+    `backup.json`, so it says which song of the playlists this file is. Never write to this path.
+  - `relativePath`: the folders, with `/` at the end; empty for a song in no folder.
+  - `fileName`: the file's name. `entry` is always the top folder + `/` + `relativePath` + `fileName`.
+  - `sizeBytes` and `crc32`: the size and the CRC-32 of the song, as whole numbers (the checksum is not
+    hexadecimal).
+  - `kind`: not written by version 1. An entry that has it is something other than a song: skip it.
+- `leftOut`: songs that are not in the backup, with `path`, `title` and `reason`. `unreadable` is the only
+  reason so far: the file could not be read, or it changed while it was read.
+- Skip keys you don't know.
+
+### Reading one
+- Take only the songs that `songs` lists. When the reading of a song breaks off, a cut file stays in the zip:
+  it is not in `songs`, but its path is in `leftOut`.
+- Compare the size and the checksum of what you unpack with `music.json`.
+- Treat the names as a stranger's. The app does not restore an entry whose name has an empty part, `.`, `..`,
+  `\`, a control character, a part over 255 bytes or more than 32 parts, whose top folder is not `music`
+  or `music (2)` and so on, that doesn't fit its `relativePath` and `fileName`, or that is there twice
+  without letter case. It doesn't restore files that are not songs either.
+- Limits of the app (`backup.maxFullBackup…` in tuning.json): 200,000 files in the zip, 64 MB for the
+  zip's list of files, 64 MB for `music.json`, and 200,000 entries of `songs` and `leftOut` together. The limits of
+  the other files are the same as in a usual backup. The size of the whole zip has no limit.
+
+### In versions that don't know full backups
+Up to version 1.6.0 the app doesn't look at `music/` and `music.json`. It refuses a backup file over 256 MB as
+"not a backup from this app"; from a smaller full backup it restores everything but the songs. To use
+a larger one there, make a zip of only `backup.json`, `analysis.json`, `embeddings.bin` and `chords.json`, and
+unzip the songs into the phone's Music folder first.
 
 ## Growing the format
 - New data goes in new optional keys; `version` stays 1. A key that is missing means "this backup
