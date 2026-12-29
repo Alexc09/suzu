@@ -242,4 +242,12 @@ class ZipDirectoryTest {
         }
         writer.join()
     }
+
+    @Test
+    fun aPackedFileThatCantBeThatLargeIsDamaged() {
+        val packed = HandMadeFile("music/a.mp3", method = 8, size = Long.MAX_VALUE - 1, isZip64 = true)
+        assertEquals(ZipProblem.DAMAGED, assertThrows(UnreadableZipException::class.java) { directoryOf(handMadeZip(packed)) }.problem)
+        // The best that deflate can do with zeros.
+        directoryOf(javaZip(mapOf("a" to ByteArray(50_000_000))))
+    }
 }

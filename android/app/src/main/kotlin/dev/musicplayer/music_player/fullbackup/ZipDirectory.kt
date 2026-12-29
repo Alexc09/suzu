@@ -162,6 +162,8 @@ private class ZipListReader(private val zip: SeekableByteChannel, private val en
             else -> null
         }
         if (problem == null && method == STORED && sizeBytes != packedBytes) throw damagedZip("A stored file has two sizes")
+        // Without this, sums of such sizes would overflow.
+        if (problem == null && sizeBytes / MOST_PER_PACKED_BYTE > packedBytes) throw damagedZip("A packed file can't be that large")
         val entry = ZipDirectoryEntry(
             name = text.text,
             isDeflated = method == DEFLATED,
@@ -207,6 +209,9 @@ private class ZipListReader(private val zip: SeekableByteChannel, private val en
         const val RECORD_BYTES = 46
         const val STORED = 0
         const val DEFLATED = 8
+
+        /** Deflate packs at most 258 bytes into 2 bits. */
+        const val MOST_PER_PACKED_BYTE = 1032
 
         /** Encrypted, strongly encrypted, and a list that is encrypted itself. */
         const val ENCRYPTED_FLAGS = 0x0001 or 0x0040 or 0x2000
