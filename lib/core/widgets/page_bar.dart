@@ -8,6 +8,7 @@ import '../theme/app_theme.dart';
 import 'app_top_bar.dart';
 import 'glass_top_buttons.dart';
 import 'keeps_its_room.dart';
+import 'list_scrollbar.dart';
 import 'whole_words.dart';
 
 /// The layout of a pushed page that is not a list of the shell (Playback, Sound, a mix, the Queue):
@@ -181,7 +182,19 @@ class PageBar extends StatelessWidget {
   }
 }
 
-/// The list of a [PageScaffold], from under the bar to [endGap] above whatever is at the bottom.
+/// The scrollbar of the scroll view that fills a [PageScaffold]: it stops at the bars.
+class PageScrollbar extends StatelessWidget {
+  const PageScrollbar({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) =>
+      ListScrollbar(padding: MediaQuery.paddingOf(context), child: child);
+}
+
+/// The list of a [PageScaffold], from under the bar to [endGap] above whatever is at the bottom, with
+/// a scrollbar.
 class PageListView extends StatelessWidget {
   const PageListView({
     super.key,
@@ -197,9 +210,11 @@ class PageListView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final padding = MediaQuery.paddingOf(context);
-    return ListView(
-      padding: EdgeInsets.only(top: padding.top + topGap, bottom: padding.bottom + endGap),
-      children: children,
+    return PageScrollbar(
+      child: ListView(
+        padding: EdgeInsets.only(top: padding.top + topGap, bottom: padding.bottom + endGap),
+        children: children,
+      ),
     );
   }
 }
