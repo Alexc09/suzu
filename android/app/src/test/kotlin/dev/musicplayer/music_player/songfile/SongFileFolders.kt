@@ -74,7 +74,7 @@ class FakeMusicStore : ContentProvider(), TestFolder {
         rows = SQLiteDatabase.create(null)
         rows.execSQL(
             "CREATE TABLE files (_id INTEGER PRIMARY KEY AUTOINCREMENT, _display_name TEXT, relative_path TEXT, " +
-                "is_pending INTEGER, owner_package_name TEXT, name_on_storage TEXT)",
+                "is_pending INTEGER, owner_package_name TEXT, name_on_storage TEXT, _size INTEGER, _data TEXT COLLATE NOCASE)",
         )
         return true
     }
@@ -87,6 +87,9 @@ class FakeMusicStore : ContentProvider(), TestFolder {
         addFileWithoutRow(name, bytes)
         addRow(name, if (isPending) 1 else 0, owner, name)
     }
+
+    /** Android's new list gives the file another id. */
+    fun giveNewId(name: String, id: Long) = rows.execSQL("UPDATE files SET _id = $id WHERE name_on_storage = ?", arrayOf(name))
 
     /** A file of another app that Android does not show to this one. */
     fun addFileWithoutRow(name: String, bytes: ByteArray) = folder.resolve(name).writeBytes(bytes)
@@ -101,6 +104,7 @@ class FakeMusicStore : ContentProvider(), TestFolder {
                 put("is_pending", isPending)
                 put("owner_package_name", owner)
                 put("name_on_storage", nameOnStorage)
+                put("_data", "/storage/emulated/0/Music/Suzu/$name")
             },
         )
 

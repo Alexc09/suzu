@@ -14,14 +14,18 @@ import dev.musicplayer.music_player.songwrite.SongWriteNote
 import dev.musicplayer.music_player.songwrite.SongWriteNotes
 import dev.musicplayer.music_player.songwrite.SongsBeingWritten
 import dev.musicplayer.music_player.tageditor.MediaStoreSongFileStore
+import dev.musicplayer.music_player.tageditor.SongFileInfo
+import dev.musicplayer.music_player.tageditor.SongFileStore
 import java.io.File
 import java.io.FileNotFoundException
 import java.io.IOException
 import java.io.InputStream
+import java.text.Normalizer
 
 /** Opens the phone's songs for a full backup, for reading only. */
 class BackupSongFiles(
     private val resolver: ContentResolver,
+    private val store: SongFileStore,
     /** Whether the phone or card that a path is on can be read now. */
     private val isStorageHere: (path: String) -> Boolean,
     private val writeNotes: SongWriteNotes,
@@ -29,6 +33,7 @@ class BackupSongFiles(
 ) {
     constructor(context: Context) : this(
         context.contentResolver,
+        MediaStoreSongFileStore(context.contentResolver, context.getSystemService(StorageManager::class.java)),
         storageCheckOf(context.getSystemService(StorageManager::class.java)),
         SongWriteNotes.of(context),
     )
@@ -40,20 +45,30 @@ class BackupSongFiles(
     fun isDeleted(song: BackupSong): Boolean = isStorageHere(song.path) && !File(song.path).exists()
 
     /**
-     * Waits first while the app itself writes the song. [isStopped] ends that wait with a
+     * Android may have given the song's id to another file since the last scan, so the song is looked for by its path
+     * then. Waits while the app itself writes the song. [isStopped] ends that wait with a
      * [java.util.concurrent.CancellationException]. Of a song that an earlier write left cut off, the whole copy that
      * the app keeps is opened (SafeSongWrite), and without one the song can't be opened.
      */
     fun open(song: BackupSong, isStopped: () -> Boolean): OpenBackupSong {
-        beingWritten.waitFor(song.mediaStoreId, isStopped)
+        beingWritten.waitFor(idOf(song) ?: song.mediaStoreId, isStopped)
         val note = writeNotes.all().firstOrNull { isSameFileName(it.dataPath, song.path) }
         if (note != null && !isWhole(song, note)) return OpenFile(copyFrom(note))
         return OpenFile(openFile(song))
     }
 
     private fun openFile(song: BackupSong): ParcelFileDescriptor =
-        resolver.openFileDescriptor(MediaStoreSongFileStore.uriOf(song.mediaStoreId), "r")
+        idOf(song)?.let { resolver.openFileDescriptor(MediaStoreSongFileStore.uriOf(it), "r") }
             ?: throw FileNotFoundException("Can't open the song")
+
+    /** The id that Android has for the song's file now. */
+    private fun idOf(song: BackupSong): Long? {
+        fun ofSong(found: SongFileInfo?) = found?.takeIf { isSameFileName(it.dataPath, song.path) }?.mediaStoreId
+        return ofSong(store.find(song.mediaStoreId))
+            // Android compares paths without letter case, but not é as one character with é as e and an accent.
+            ?: UNICODE_FORMS.asSequence().map { Normalizer.normalize(song.path, it) }.plus(song.path).distinct()
+                .firstNotNullOfOrNull { ofSong(store.findByPath(it)) }
+    }
 
     /** Whether the song holds all of its old or its new bytes. */
     private fun isWhole(song: BackupSong, note: SongWriteNote): Boolean =
@@ -92,6 +107,7 @@ class BackupSongFiles(
     }
 
     private companion object {
+        val UNICODE_FORMS = listOf(Normalizer.Form.NFC, Normalizer.Form.NFD)
         val READABLE = setOf(Environment.MEDIA_MOUNTED, Environment.MEDIA_MOUNTED_READ_ONLY)
 
         fun storageCheckOf(storage: StorageManager) = { path: String -> storage.getStorageVolume(File(path))?.state in READABLE }

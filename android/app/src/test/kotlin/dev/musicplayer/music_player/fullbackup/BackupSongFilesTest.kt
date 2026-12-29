@@ -1,12 +1,14 @@
 package dev.musicplayer.music_player.fullbackup
 
 import android.app.Application
+import android.os.storage.StorageManager
 import android.provider.MediaStore
 import dev.musicplayer.music_player.songfile.FakeMusicStore
 import dev.musicplayer.music_player.songwrite.FileSum
 import dev.musicplayer.music_player.songwrite.SongWriteNote
 import dev.musicplayer.music_player.songwrite.SongWriteNotes
 import dev.musicplayer.music_player.songwrite.SongsBeingWritten
+import dev.musicplayer.music_player.tageditor.MediaStoreSongFileStore
 import java.io.File
 import java.io.FileNotFoundException
 import java.io.IOException
@@ -37,7 +39,7 @@ class BackupSongFilesTest {
     private lateinit var store: FakeMusicStore
     private var isCardIn = true
     private val notes = SongWriteNotes(File(app.noBackupFilesDir, "song-writes"))
-    private val files by lazy { BackupSongFiles(app.contentResolver, { isCardIn }, notes, beingWritten) }
+    private val files by lazy { BackupSongFiles(app.contentResolver, MediaStoreSongFileStore(app.contentResolver, app.getSystemService(StorageManager::class.java)), { isCardIn }, notes, beingWritten) }
 
     @Before
     fun setUp() {
@@ -49,7 +51,7 @@ class BackupSongFilesTest {
     fun `reads the song's own file and leaves it as it is`() {
         files.open(song) { false }.use { assertArrayEquals(content, it.input.readBytes()) }
         assertArrayEquals(content, store.filesOnStorage()["a.mp3"])
-        assertThrows(FileNotFoundException::class.java) { files.open(song.copy(mediaStoreId = 9)) { false } }
+        assertThrows(FileNotFoundException::class.java) { files.open(BackupSong(9, "/storage/emulated/0/Music/Suzu/none.mp3", "none")) { false } }
     }
 
     @Test
@@ -83,6 +85,24 @@ class BackupSongFilesTest {
         assertArrayEquals("under a new id", content, read(song.copy(mediaStoreId = 9)))
         leaveUnfinishedWrite(kept = content.copyOf(2_000))
         assertThrows(IOException::class.java) { read(song) }
+    }
+
+    @Test
+    fun `a song whose id went to another file is found by its path, or not opened`() {
+        val other = madeUpBytes(8, 3_000)
+        store.giveNewId("a.mp3", 7)
+        store.addFile("other.mp3", other)
+        store.giveNewId("other.mp3", 1)
+        assertArrayEquals(content, read(song))
+        assertThrows(FileNotFoundException::class.java) { read(song.copy(path = "/storage/emulated/0/Music/Suzu/gone.mp3")) }
+        // The same file in other letter cases, and with an accent in the other Unicode form.
+        assertArrayEquals(content, read(song.copy(path = "/storage/emulated/0/music/suzu/A.MP3")))
+        val composed = "caf\u00e9.mp3"
+        val inParts = "cafe\u0301.mp3"
+        store.addFile(inParts, other)
+        assertArrayEquals(other, read(BackupSong(1, "/storage/emulated/0/Music/Suzu/$composed", "café")))
+        store.giveNewId(inParts, 20)
+        assertArrayEquals(other, read(BackupSong(20, "/storage/emulated/0/Music/Suzu/$composed", "café")))
     }
 
     @Test
