@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_dimensions.dart';
 import 'fading_scroll_edges.dart';
+import 'list_scrollbar.dart';
 
 /// Where the parts of a sheet go. [head] and [pinned] stay above the scrolling [child], and
 /// [footer] (the buttons) stays below it.
@@ -92,17 +93,20 @@ class _SheetLayoutState extends State<SheetLayout> {
             children: [
               if (!scrollsWhole) ...[widget.head, ?pinned],
               Flexible(
-                child: FadingScrollEdges(
-                  hasTop: widget.hasFadingTop && !scrollsWhole,
-                  hasBottom: footer != null && !isLow,
-                  child: SingleChildScrollView(
-                    reverse: isLow && widget.keepsEndInView,
-                    child: scrollsWhole
-                        ? Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [widget.head, ?pinned, child],
-                          )
-                        : child,
+                // Around the fade, or the thumb would fade at the edges too.
+                child: ListScrollbar(
+                  child: FadingScrollEdges(
+                    hasTop: widget.hasFadingTop && !scrollsWhole,
+                    hasBottom: footer != null && !isLow,
+                    child: SingleChildScrollView(
+                      reverse: isLow && widget.keepsEndInView,
+                      child: scrollsWhole
+                          ? Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [widget.head, ?pinned, child],
+                            )
+                          : child,
+                    ),
                   ),
                 ),
               ),
