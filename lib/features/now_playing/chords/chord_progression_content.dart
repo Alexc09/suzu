@@ -8,15 +8,15 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/widgets/balanced_lines.dart';
 import '../../../core/widgets/pill_button.dart';
-import '../../../core/widgets/whole_words.dart';
 import '../../../data/chords/chord_names.dart';
 import '../../../data/chords/chords_settings.dart';
 import '../../../data/chords/own_progressions_repository.dart' show allProgressionsProvider;
 import '../../../data/chords/progression_finder.dart';
+import '../../../data/chords/progression_numbers.dart';
 import '../../../data/playback/speed_pitch_controller.dart';
 import '../../../shared/progressions/yours_badge.dart';
-import '../../../shared/song_lists/progression_pages.dart';
 import '../now_playing_view_model.dart';
+import 'all_progressions_link.dart';
 import 'chord_name_text.dart';
 import 'chords_view_model.dart';
 import 'progression_marks_line.dart';
@@ -104,18 +104,32 @@ class ChordProgressionContent extends ConsumerWidget {
     if (progressions.isEmpty) return _noneOrOutsideKey(context, ref, chords);
     final stepNumbers = ref.watch(songStepNumbersProvider(songId));
     if (stepNumbers == null) return const [];
-    final hasTwo = progressions.length > 1;
+    return [
+      if (progressions.length > 1) _text(context, l10n.chordProgressionTwo),
+      ..._cards(context, ref, chords, stepNumbers, progressions),
+      if (place == ProgressionPlace.sheet) const AllProgressionsLink(),
+    ];
+  }
+
+  /// A card for each, and what their numbers mean.
+  List<Widget> _cards(
+    BuildContext context,
+    WidgetRef ref,
+    ShownChords chords,
+    SongStepNumbers stepNumbers,
+    List<FoundProgression> progressions,
+  ) {
+    final l10n = AppLocalizations.of(context);
     // All of a song's progressions count from the same key.
     final key = chords.held(stepNumbers.keyOf(progressions.first));
     final otherKey = stepNumbers.countsFromOtherKey(progressions.first) ? key : null;
     final all = ref.watch(allProgressionsProvider);
     return [
-      if (hasTwo) _text(context, l10n.chordProgressionTwo),
       for (final progression in progressions)
         _LoopCard(
           songId: songId,
           progression: progression,
-          isOnlyLoop: !hasTwo,
+          isOnlyLoop: progressions.length == 1,
           place: place,
           numbers: _Numbers(
             stepNumbers.numbersOf(progression),
@@ -138,27 +152,27 @@ class ChordProgressionContent extends ConsumerWidget {
           isQuiet: true,
           isAfterLoop: true,
         ),
-      if (place == ProgressionPlace.sheet) const _AllProgressionsLink(),
     ];
   }
 
-  /// This names the key found with the chords, which decides what fits. A key the user corrected in
-  /// Song info only changes how the steps are numbered.
+  /// The key may be wrong then, and so may the numbers. Not when they count from a key that the user
+  /// corrected and that all the chords fit.
   List<Widget> _noneOrOutsideKey(BuildContext context, WidgetRef ref, ShownChords chords) {
     final l10n = AppLocalizations.of(context);
     final outsideKey = ref.watch(progressionsOutsideKeyProvider(songId));
     if (outsideKey == null) return const [];
     if (outsideKey.isEmpty) return [_text(context, l10n.chordProgressionNone)];
+    final stepNumbers = ref.watch(songStepNumbersProvider(songId));
+    if (stepNumbers == null) return const [];
+    final fitsKey = outsideKey.expand((loop) => loop.steps).every(stepNumbers.isInKey);
     return [
-      _keyText(context, chords.key, (key, _) => l10n.chordProgressionOutsideKey(key)),
-      for (final loop in _inOrderHeard(outsideKey))
-        _LoopCard(
-          songId: songId,
-          progression: loop,
-          isOnlyLoop: outsideKey.length == 1,
-          place: place,
-          chords: chords.namesOfProgression(loop.steps, key: chords.key),
+      if (!fitsKey)
+        _keyText(
+          context,
+          chords.held(stepNumbers.key),
+          (key, _) => l10n.chordProgressionKeyUnsure(key),
         ),
+      ..._cards(context, ref, chords, stepNumbers, _inOrderHeard(outsideKey)),
     ];
   }
 
@@ -212,7 +226,7 @@ class ChordProgressionContent extends ConsumerWidget {
   );
 }
 
-/// One loop: its numbers and name, when it has them, its chords, and the line with its places in the
+/// One loop: its numbers and name, its chords, and the line with its places in the
 /// song. The one that plays has a ring and "Playing now", unless it is the only loop:
 /// "Playing from 0:00" under the line says it all. The screen reader reads all above the line as one.
 class _LoopCard extends ConsumerWidget {
@@ -222,16 +236,16 @@ class _LoopCard extends ConsumerWidget {
     required this.isOnlyLoop,
     required this.place,
     required this.chords,
-    this.numbers,
-    this.name,
+    required this.numbers,
+    required this.name,
   });
 
   final int songId;
   final FoundProgression progression;
   final bool isOnlyLoop;
   final ProgressionPlace place;
-  final Widget? numbers;
-  final Widget? name;
+  final Widget numbers;
+  final Widget name;
   final List<ChordName> chords;
 
   static const EdgeInsets _padding = EdgeInsets.fromLTRB(16, 12, 16, 14);
@@ -254,7 +268,6 @@ class _LoopCard extends ConsumerWidget {
     final isPlayingSong = ref.watch(nowPlayingSongIdProvider.select((id) => id == songId));
     final canSayPlaying = isPlayingSong && !isOnlyLoop;
     final saysPlaying = canSayPlaying && playingIndex != null;
-    final chordBoxes = _ChordBoxes(chords);
     return Padding(
       padding: EdgeInsets.fromLTRB(place.loopSide, 0, place.loopSide, AppSpacing.sm),
       child: DecoratedBox(
@@ -283,7 +296,7 @@ class _LoopCard extends ConsumerWidget {
                       spacing: _playingGap,
                       runSpacing: AppSpacing.xs,
                       children: [
-                        numbers ?? chordBoxes,
+                        numbers,
                         if (canSayPlaying)
                           Visibility(
                             visible: saysPlaying,
@@ -294,12 +307,11 @@ class _LoopCard extends ConsumerWidget {
                           ),
                       ],
                     ),
-                    ?name,
-                    if (numbers != null)
-                      Padding(
-                        padding: const EdgeInsets.only(top: AppSpacing.xs),
-                        child: chordBoxes,
-                      ),
+                    name,
+                    Padding(
+                      padding: const EdgeInsets.only(top: AppSpacing.xs),
+                      child: _ChordBoxes(chords),
+                    ),
                   ],
                 ),
               ),
@@ -407,41 +419,6 @@ class _LoopName extends StatelessWidget {
           start: isKeyQuiet ? (words, _scaled(context, style, style.color!)) : null,
         ),
       };
-}
-
-/// "All chord progressions" (`.pg-all`).
-class _AllProgressionsLink extends ConsumerWidget {
-  const _AllProgressionsLink();
-
-  /// The text starts where the sentences above do: 24.
-  static const double _inset = AppSpacing.xs;
-  static const EdgeInsetsDirectional _margin = EdgeInsetsDirectional.only(start: 20, end: 16);
-  static const double _arrowSize = 20;
-  static const double _arrowGap = 2;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) => Padding(
-    padding: _margin,
-    child: Align(
-      alignment: AlignmentDirectional.centerStart,
-      child: TextButton(
-        style: TextButton.styleFrom(
-          minimumSize: const Size(0, AppSizes.minTouchTarget),
-          padding: const EdgeInsets.symmetric(horizontal: _inset),
-          textStyle: AppChordsText.progressionChords.copyWith(fontWeight: FontWeight.w600),
-        ),
-        onPressed: () => ref.read(progressionPagesProvider).openAll(context),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          spacing: _arrowGap,
-          children: [
-            Flexible(child: WholeWords(child: Text(AppLocalizations.of(context).progressionAll))),
-            const Icon(AppIcons.chevronRight, size: _arrowSize),
-          ],
-        ),
-      ),
-    ),
-  );
 }
 
 /// `.pg-now`.

@@ -9,15 +9,16 @@ import '../song_lists/progression_words.dart' show spokenProgression;
 import 'loop_numbers.dart';
 
 /// One progression of the page "Chord progressions" (prototype `.pi-entry`): the name, how many songs
-/// have it, the numbers, and how they are in a minor key. The screen reader reads it as one.
+/// have it, the numbers in each order that songs can show, also in a minor key. The screen reader reads it as one.
 class ProgressionEntry extends StatelessWidget {
   const ProgressionEntry({
     super.key,
     required this.name,
     required this.numbers,
     required this.songCount,
+    this.otherNumbers = const [],
     this.difference,
-    this.minorNumbers,
+    this.minorNumbers = const [],
     this.onTap,
     this.onEdit,
   });
@@ -26,14 +27,17 @@ class ProgressionEntry extends StatelessWidget {
   final String? name;
   final List<String> numbers;
 
+  /// The same progression in the other orders that songs show.
+  final List<List<String>> otherNumbers;
+
   /// Null: nobody knows yet.
   final int? songCount;
 
   /// What tells it from another one with the same numbers.
   final String? difference;
 
-  /// Null: it has none.
-  final List<String>? minorNumbers;
+  /// How songs in a minor key write it.
+  final List<List<String>> minorNumbers;
 
   /// Opens its songs. Null: it has none, or nobody knows yet.
   final VoidCallback? onTap;
@@ -63,7 +67,6 @@ class ProgressionEntry extends StatelessWidget {
     final colors = context.colors;
     final name = this.name;
     final difference = this.difference;
-    final minorNumbers = this.minorNumbers;
     final songCount = this.songCount;
     final small = ProgressionText.small.copyWith(color: colors.onSurfaceVariant);
     final numbersColor = songCount == 0
@@ -110,11 +113,16 @@ class ProgressionEntry extends StatelessWidget {
           if (name != null)
             LoopNumbers(numbers, style: ProgressionText.numbers, color: numbersColor),
           if (difference != null) Text(difference, style: small),
-          if (minorNumbers != null) _MinorLine(minorNumbers),
+          if (otherNumbers.isNotEmpty)
+            _FormsLine(otherNumbers, sentence: l10n.progressionsPageAlso),
+          if (minorNumbers.isNotEmpty)
+            _FormsLine(minorNumbers, sentence: l10n.progressionsPageInMinor),
         ],
       ),
     );
     final onEdit = this.onEdit;
+    String spokenForms(List<List<String>> forms) =>
+        forms.map((numbers) => spokenProgression(l10n, numbers, null)).join('; ');
     return Stack(
       children: [
         Semantics(
@@ -126,8 +134,8 @@ class ProgressionEntry extends StatelessWidget {
             spokenProgression(l10n, numbers, name),
             if (songCount != null) l10n.progressionsPageSongs(songCount),
             ?difference,
-            if (minorNumbers != null)
-              l10n.progressionsPageInMinor(spokenProgression(l10n, minorNumbers, null)),
+            if (otherNumbers.isNotEmpty) l10n.progressionsPageAlso(spokenForms(otherNumbers)),
+            if (minorNumbers.isNotEmpty) l10n.progressionsPageInMinor(spokenForms(minorNumbers)),
           ]),
           child: InkWell(
             onTap: onTap,
@@ -179,11 +187,12 @@ class ProgressionEntry extends StatelessWidget {
   }
 }
 
-/// "In a minor key 1-6-3-7", the numbers bolder.
-class _MinorLine extends StatelessWidget {
-  const _MinorLine(this.numbers);
+/// "Also 6-4-1-5, 4-1-5-6" or "In a minor key 1-6-3-7", the numbers bolder.
+class _FormsLine extends StatelessWidget {
+  const _FormsLine(this.forms, {required this.sentence});
 
-  final List<String> numbers;
+  final List<List<String>> forms;
+  final String Function(String numbers) sentence;
 
   /// Stands for the numbers, to see where the translation has them.
   static const String _place = '\uFFFC';
@@ -196,7 +205,7 @@ class _MinorLine extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final style = scaledForSigns(context, ProgressionText.small);
-    final parts = AppLocalizations.of(context).progressionsPageInMinor(_place).split(_place);
+    final parts = sentence(_place).split(_place);
     return Text.rich(
       TextSpan(
         children: [
@@ -208,12 +217,15 @@ class _MinorLine extends StatelessWidget {
                   // `.pi-mnums { margin-left: 2px }`.
                   const WidgetSpan(child: SizedBox(width: 2)),
                   _isolateStart,
-                  ...loopNumberSpans(
-                    numbers,
-                    size: style.fontSize!,
-                    color: colors.onSurface,
-                    dashColor: colors.onSurfaceVariant,
-                  ),
+                  for (final (form, numbers) in forms.indexed) ...[
+                    if (form > 0) const TextSpan(text: ', '),
+                    ...loopNumberSpans(
+                      numbers,
+                      size: style.fontSize!,
+                      color: colors.onSurface,
+                      dashColor: colors.onSurfaceVariant,
+                    ),
+                  ],
                   _isolateEnd,
                 ],
               ),

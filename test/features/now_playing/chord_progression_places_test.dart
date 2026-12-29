@@ -107,17 +107,28 @@ void main() {
         await kit.open(chords: _outsideKey(), opensChords: false);
         await _open(tester, kit, place);
         Finder says(String key) => find.bySemanticsLabel(
-          'The same chords repeat, but not all of them fit the key Suzu detected ($key), '
-          'so they get no numbers.',
+          'The same chords repeat, but not all of them fit the song’s key, $key. '
+          'The key may be wrong, so the numbers may be off.',
         );
         expect(says('D major'), findsOneWidget);
-        expect(find.bySemanticsLabel('A minor, G major, D major'), findsOneWidget);
-        expect(find.textContaining('Each number'), findsNothing);
+        expect(
+          find.bySemanticsLabel('Chord progression: 5, 4, 1\nNo name\nA minor, G major, D major'),
+          findsOneWidget,
+        );
+        expect(
+          find.bySemanticsLabel('Each number is a step of the D major scale, so 1 is D.'),
+          findsOneWidget,
+        );
         // The key's name moves with the chords' names.
         await kit.container.read(speedPitchProvider.notifier).setPitch(1);
         await kit.settle();
         expect(says('E flat major'), findsOneWidget);
-        expect(find.bySemanticsLabel('B flat minor, A flat major, E flat major'), findsOneWidget);
+        expect(
+          find.bySemanticsLabel(
+            'Chord progression: 5, 4, 1\nNo name\nB flat minor, A flat major, E flat major',
+          ),
+          findsOneWidget,
+        );
         await kit.close();
       });
 

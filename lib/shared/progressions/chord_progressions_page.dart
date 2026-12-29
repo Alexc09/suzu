@@ -16,6 +16,7 @@ import '../../data/chords/library_progressions.dart';
 import '../../data/chords/library_progressions_repository.dart';
 import '../../data/chords/own_progression.dart';
 import '../../data/chords/own_progressions_repository.dart';
+import '../../data/chords/progression_numbers.dart';
 import '../../data/library_chords/library_chords_controller.dart';
 import '../../data/providers.dart' show knownProgressionsProvider;
 import '../song_lists/progression_words.dart' show progressionsWaitMessage;
@@ -37,6 +38,7 @@ class ChordProgressionsPage extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final known = ref.watch(knownProgressionsProvider);
     final lists = progressionListsOf(known);
+    final all = ref.watch(allProgressionsProvider);
     final own = ref.watch(ownProgressionsProvider).value ?? const <OwnProgression>[];
     final library = ref.watch(libraryProgressionsProvider).value;
     final songCounts = library?.songCountsByName ?? const <String, int>{};
@@ -49,16 +51,18 @@ class ChordProgressionsPage extends ConsumerWidget {
     VoidCallback? onTapOf(String id) =>
         openSongs != null && (songCountOf(id) ?? 0) > 0 ? () => openSongs(context, id) : null;
 
-    ProgressionEntry entryOf(KnownProgression progression) => ProgressionEntry(
-      name: progression.hasUsualName ? l10n.chordProgressionName(progression.name) : null,
-      numbers: progression.numbers.split('-'),
-      songCount: songCountOf(progression.name),
-      difference: progressionDifference(l10n, progression),
-      minorNumbers: minorNumbersOf([
-        for (final step in progression.steps) step.semitones,
-      ], id: progression.name),
-      onTap: onTapOf(progression.name),
-    );
+    ProgressionEntry entryOf(KnownProgression progression) {
+      final forms = progressionFormsOf(progression.name, all);
+      return ProgressionEntry(
+        name: progression.hasUsualName ? l10n.chordProgressionName(progression.name) : null,
+        numbers: forms.major.first,
+        otherNumbers: forms.major.skip(1).toList(),
+        songCount: songCountOf(progression.name),
+        difference: progressionDifference(l10n, progression),
+        minorNumbers: forms.minor,
+        onTap: onTapOf(progression.name),
+      );
+    }
 
     return PageScaffold(
       title: l10n.progressionsPageTitle,
@@ -89,9 +93,7 @@ class ChordProgressionsPage extends ConsumerWidget {
                     name: progression.name,
                     numbers: [for (final step in progression.steps) step.text],
                     songCount: songCountOf(progression.id),
-                    minorNumbers: minorNumbersOf([
-                      for (final step in progression.steps) step.step.semitones,
-                    ]),
+                    minorNumbers: progressionFormsOf(progression.id, all).minor,
                     onTap: onTapOf(progression.id),
                     onEdit: () => openOwnProgressionEditor(context, edited: progression),
                   ),

@@ -2299,7 +2299,6 @@
   "chordProgressionInKey": "{progression} (di {key})",
   "chordProgressionOtherKey": "Chord-nya lebih cocok dengan nada dasar ini daripada nada dasar lagu ({key}).",
   "chordProgressionNone": "Tidak ada chord berulang yang terdeteksi di lagu ini.",
-  "chordProgressionOutsideKey": "Chord yang sama berulang, tetapi tidak semuanya cocok dengan nada dasar yang dideteksi Suzu ({key}), jadi tidak diberi angka.",
   "chordProgressionNotAnalysed": "Chord lagu ini belum dianalisis. Progresi chord-nya tampil setelah dianalisis.",
   "chordProgressionOpenChords": "Buka Chord",
   "progressionSongsWithChords": "{count, plural, other{Hanya {count} lagumu yang punya chord yang bisa cocok.}}",

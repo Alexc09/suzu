@@ -62,27 +62,6 @@ void main() {
     ]);
   });
 
-  test('numbers in a minor key', () {
-    final lists = progressionListsOf(realKnownProgressions);
-    String? minorOf(String id) {
-      final progression = [
-        ...lists.named.values.expand((group) => group),
-        ...lists.loops,
-      ].singleWhere((progression) => progression.name == id);
-      return minorNumbersOf([
-        for (final step in progression.steps) step.semitones,
-      ], id: id)?.join('-');
-    }
-
-    expect(minorOf('axis'), '1-6-3-7');
-    expect(minorOf('minorTwoFiveOne'), '2-5-1');
-    expect(minorOf('aeolianShuttle'), '1-7-6-7');
-    expect(minorOf('lament'), '1-7-6-5');
-    expect(minorOf('minorBlues'), '1-4-1-6-5');
-    expect(minorOf('threeChords'), isNull);
-    expect(minorOf('marioCadence'), isNull);
-  });
-
   for (final variant in themeVariants) {
     for (final width in [360.0, 412.0]) {
       testWidgets('shows everything (${variant.name}, $width wide)', (tester) async {
@@ -142,6 +121,26 @@ void main() {
     }
     expect(textIn(loop('1-3-6-4').first, 'The 3 is a major chord.'), findsOneWidget);
     expect(textIn(loop('1-3-6-4').last, 'The 3 is a minor chord.'), findsOneWidget);
+  });
+
+  testWidgets('the other orders of a progression and those in a minor key are under it', (
+    tester,
+  ) async {
+    usePhoneWindow(tester, size: _wholePage);
+    await tester.pumpWidget(
+      progressionsApp(const ChordProgressionsPage(), own: FakeOwnProgressions([_evening])),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.bySemanticsLabel(
+        RegExp(
+          r'^1, 6, 4, 5, 50s progression\..* Also 4, 5, 1, 6\. In a minor key 3, 1, 6, 7; 6, 7, 3, 1$',
+        ),
+      ),
+      findsOneWidget,
+    );
+    expect(find.bySemanticsLabel(RegExp('In a minor key 1, 4, 7, 6, 7, 5\$')), findsOneWidget);
+    await savePicture(tester, 'page-forms');
   });
 
   testWidgets('while songs wait, "none" is not said', (tester) async {
@@ -235,7 +234,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.semantics.byLabel('1, flat 7, 4, Mixolydian vamp. 2 songs'), findsOne);
     expect(
-      find.semantics.byLabel('1, 5, 6, 4, Axis progression. 17 songs. In a minor key 1, 6, 3, 7'),
+      find.semantics.byLabel(
+        '1, 5, 6, 4, Axis progression. 17 songs. Also 6, 4, 1, 5; 4, 1, 5, 6; 5, 6, 4, 1. '
+        'In a minor key 1, 6, 3, 7; 3, 7, 1, 6; 6, 3, 7, 1; 7, 1, 6, 3',
+      ),
       findsOne,
     );
     expect(find.byTooltip('Edit Slow evening'), findsOneWidget);

@@ -9159,11 +9159,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get chordProgressionNone => '이 곡에서 반복되는 코드가 감지되지 않았어요.';
 
   @override
-  String chordProgressionOutsideKey(String key) {
-    return '같은 코드가 반복되지만 Suzu가 감지한 키($key)에 모두 맞지는 않아 숫자를 붙이지 않았어요.';
-  }
-
-  @override
   String get chordProgressionNotAnalysed => '이 곡의 코드를 아직 분석하지 않았어요. 분석하면 코드 진행이 표시돼요.';
 
   @override
@@ -11471,4 +11466,14 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get songRestoreUndoneSnack => '이전 상태로 되돌렸어요. 추가된 곡은 휴대전화에 남아 있어요.';
+
+  @override
+  String chordProgressionKeyUnsure(String key) {
+    return 'The same chords repeat, but not all of them fit the song’s key, $key. The key may be wrong, so the numbers may be off.';
+  }
+
+  @override
+  String progressionsPageAlso(String numbers) {
+    return 'Also $numbers';
+  }
 }

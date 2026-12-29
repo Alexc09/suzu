@@ -94,8 +94,8 @@ void main() {
   setUpAll(loadAppFonts);
 
   group('the room of "Playing now"', () {
-    /// From the top of the first card to its line, on a narrow phone where the words do not fit beside
-    /// the chords.
+    /// From the top of the first card to its line, on a narrow phone with large text, where the words do not fit beside
+    /// the numbers.
     Future<double> heightAboveLine(
       WidgetTester tester,
       SongChords chords, {
@@ -104,10 +104,10 @@ void main() {
     }) async {
       usePhoneWindow(tester, size: const Size(360, 800));
       final kit = ChordsKit(tester);
-      await kit.open(chords: chords, positionMs: positionMs, opensChords: false);
+      await kit.open(chords: chords, positionMs: positionMs, opensChords: false, textScale: 2);
       if (!isPlayingSong) await kit.player.skipToNext();
       await _open(tester, kit, _Place.sheet);
-      expect(find.textContaining('get no numbers'), findsOneWidget);
+      expect(find.textContaining('the numbers may be off'), findsOneWidget);
       final card = find.ancestor(of: _line(), matching: find.byType(DecoratedBox)).first;
       final height = tester.getRect(_line()).top - tester.getRect(card).top;
       await kit.close();

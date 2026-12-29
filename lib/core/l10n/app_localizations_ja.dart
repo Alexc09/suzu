@@ -9158,11 +9158,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get chordProgressionNone => 'この曲にくり返しのコードは検出されませんでした。';
 
   @override
-  String chordProgressionOutsideKey(String key) {
-    return '同じコードがくり返されますが、Suzuが検出したキー（$key）に合わないものがあるため、度数は表示しません。';
-  }
-
-  @override
   String get chordProgressionNotAnalysed => 'この曲のコードはまだ解析されていません。解析後にコード進行が表示されます。';
 
   @override
@@ -11445,4 +11440,14 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get songRestoreUndoneSnack => '元の状態に戻しました。追加された曲はスマホに残ります。';
+
+  @override
+  String chordProgressionKeyUnsure(String key) {
+    return 'The same chords repeat, but not all of them fit the song’s key, $key. The key may be wrong, so the numbers may be off.';
+  }
+
+  @override
+  String progressionsPageAlso(String numbers) {
+    return 'Also $numbers';
+  }
 }

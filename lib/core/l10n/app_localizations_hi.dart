@@ -10066,11 +10066,6 @@ class AppLocalizationsHi extends AppLocalizations {
   String get chordProgressionNone => 'इस गाने में कोई दोहराने वाले कॉर्ड नहीं पहचाने गए।';
 
   @override
-  String chordProgressionOutsideKey(String key) {
-    return 'वही कॉर्ड दोहराते हैं, पर वे सभी Suzu के पहचाने स्केल ($key) में नहीं बैठते, इसलिए उन्हें संख्याएँ नहीं दी गईं।';
-  }
-
-  @override
   String get chordProgressionNotAnalysed =>
       'इस गाने के कॉर्ड का विश्लेषण अभी नहीं हुआ है। विश्लेषण होने पर इसका कॉर्ड प्रोग्रेशन दिखेगा।';
 
@@ -12591,4 +12586,14 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get songRestoreUndoneSnack => 'सब पहले जैसा हो गया। जोड़े गए गाने आपके फ़ोन में रहेंगे।';
+
+  @override
+  String chordProgressionKeyUnsure(String key) {
+    return 'The same chords repeat, but not all of them fit the song’s key, $key. The key may be wrong, so the numbers may be off.';
+  }
+
+  @override
+  String progressionsPageAlso(String numbers) {
+    return 'Also $numbers';
+  }
 }

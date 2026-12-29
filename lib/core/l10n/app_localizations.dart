@@ -13914,12 +13914,6 @@ abstract class AppLocalizations {
   /// **'No repeating chords detected in this song.'**
   String get chordProgressionNone;
 
-  /// The same place, above the chords, when they repeat but are not named because the key does not fit them. {key} follows Pitch and the capo, as the chords do.
-  ///
-  /// In en, this message translates to:
-  /// **'The same chords repeat, but not all of them fit the key Suzu detected ({key}), so they get no numbers.'**
-  String chordProgressionOutsideKey(String key);
-
   /// Song info, card 'Chord progression', for a song without chords. The button chordProgressionOpenChords is under it.
   ///
   /// In en, this message translates to:
@@ -17135,6 +17129,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Back to how things were. The songs that were added stay on your phone.'**
   String get songRestoreUndoneSnack;
+
+  /// Sheet 'Chord progression' and its card in Song info, above the progressions, when they repeat but do not fit the key. {key}: the key that the numbers count from; it follows Pitch and the capo, as the chords do.
+  ///
+  /// In en, this message translates to:
+  /// **'The same chords repeat, but not all of them fit the song’s key, {key}. The key may be wrong, so the numbers may be off.'**
+  String chordProgressionKeyUnsure(String key);
+
+  /// Page Chord progressions, under the numbers of a progression: the other orders in which songs show the same one.
+  ///
+  /// In en, this message translates to:
+  /// **'Also {numbers}'**
+  String progressionsPageAlso(String numbers);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

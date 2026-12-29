@@ -2299,7 +2299,6 @@
   "chordProgressionInKey": "{progression} ({key} में)",
   "chordProgressionOtherKey": "ये कॉर्ड गाने के अपने स्केल ({key}) से बेहतर इस स्केल में बैठते हैं।",
   "chordProgressionNone": "इस गाने में कोई दोहराने वाले कॉर्ड नहीं पहचाने गए।",
-  "chordProgressionOutsideKey": "वही कॉर्ड दोहराते हैं, पर वे सभी Suzu के पहचाने स्केल ({key}) में नहीं बैठते, इसलिए उन्हें संख्याएँ नहीं दी गईं।",
   "chordProgressionNotAnalysed": "इस गाने के कॉर्ड का विश्लेषण अभी नहीं हुआ है। विश्लेषण होने पर इसका कॉर्ड प्रोग्रेशन दिखेगा।",
   "chordProgressionOpenChords": "कॉर्ड खोलें",
   "progressionSongsWithChords": "{count, plural, =1{सिर्फ़ कॉर्ड वाला आपका {count} गाना मेल खा सकता है।} other{सिर्फ़ कॉर्ड वाले आपके {count} गाने मेल खा सकते हैं।}}",

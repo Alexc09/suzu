@@ -26,7 +26,7 @@ int betterKeyMove(ChordKey key, Iterable<({int root, bool? isMinor, Duration len
   if (first == null || all == Duration.zero) return 0;
   double fitOf(int move) {
     final fitting = chords
-        .where((chord) => _fits(pitchClass(chord.root - first - move), chord.isMinor))
+        .where((chord) => fitsKey(pitchClass(chord.root - first - move), chord.isMinor))
         .fold(Duration.zero, (sum, chord) => sum + chord.length);
     return fitting.inMicroseconds / all.inMicroseconds;
   }
@@ -37,6 +37,6 @@ int betterKeyMove(ChordKey key, Iterable<({int root, bool? isMinor, Duration len
 
 /// 3 is major too: it leads to 6, the first note of the minor key. A chord without a third fits by its
 /// root alone.
-bool _fits(int semitones, bool? isMinor) =>
+bool fitsKey(int semitones, bool? isMinor) =>
     majorScale.contains(semitones) &&
     (isMinor == null || isMinor == isMinorInScale(semitones) || semitones == 4);
