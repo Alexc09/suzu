@@ -34,6 +34,11 @@
     <string name="song_file_notification_title">Enregistrement de «\u202F%1$s\u202F» · %2$d\u202F%%</string>
     <string name="song_file_notification_title_no_percent">Enregistrement de «\u202F%1$s\u202F»</string>
     <string name="song_file_notification_cancel">Annuler</string>
+    <string name="full_backup_notification_title">Sauvegarde de vos morceaux · %1$d\u202F%%</string>
+    <string name="full_backup_notification_title_no_percent">Sauvegarde de vos morceaux</string>
+    <string name="full_backup_notification_stop">Arrêter</string>
+    <string name="song_restore_notification_title">Récupération de vos morceaux · %1$d\u202F%%</string>
+    <string name="song_restore_notification_title_no_percent">Récupération de vos morceaux</string>
     <string name="car_recently_played">Écoutés récemment</string>
     <string name="car_playlists">Playlists</string>
     <string name="car_sound_mixes">Mix sonores</string>

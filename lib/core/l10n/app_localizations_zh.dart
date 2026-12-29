@@ -11075,4 +11075,420 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get deskStartStop => '启动 · 停止';
+
+  @override
+  String backupSizeGb(String gigabytes) {
+    return '$gigabytes GB';
+  }
+
+  @override
+  String get fullBackupSwitch => '包含你的歌曲';
+
+  @override
+  String fullBackupSwitchSubtitle(String size) {
+    return '“立即备份”还会按文件夹保存音乐库中的所有歌曲。约 $size。自动备份从不包含歌曲。';
+  }
+
+  @override
+  String get fullBackupMusicCopied => '你的歌曲会复制到备份中。手机上的文件保持原样。';
+
+  @override
+  String get fullBackupRunningTitle => '正在备份你的歌曲';
+
+  @override
+  String fullBackupRunningBody(int done, int total, int percent) {
+    return '已完成 $done/$total 首 · $percent%。你可以关闭应用。';
+  }
+
+  @override
+  String fullBackupSavedSnack(int count, String folder, String fileName) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count 首歌曲');
+    return '已备份到 $folder/$fileName，包含 $_temp0';
+  }
+
+  @override
+  String fullBackupLeftOutTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count 首歌曲');
+    return '备份已保存，但缺少 $_temp0';
+  }
+
+  @override
+  String fullBackupLeftOutBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Suzu 无法读取这些歌曲。请不要从手机中删除它们。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get fullBackupNoRoomTitle => '空间不足';
+
+  @override
+  String fullBackupNoRoomBody(String needed, String folder, String free) {
+    return '备份需要 $needed。$folder 的可用空间为 $free。未保存任何内容。';
+  }
+
+  @override
+  String fullBackupNoRoomUnknownBody(String needed, String folder) {
+    return '备份需要 $needed。$folder 的可用空间不足这么多。未保存任何内容。';
+  }
+
+  @override
+  String get fullBackupCardLimitTitle => '这张 SD 卡存不下这么大的文件';
+
+  @override
+  String fullBackupCardLimitBody(String needed) {
+    return '它的格式只支持最大 4 GB 的文件；此备份需要 $needed。请选择手机上的文件夹。';
+  }
+
+  @override
+  String get fullBackupFailedTitle => '包含歌曲的备份失败';
+
+  @override
+  String get fullBackupFailedBody => '你之前的备份和歌曲完好无损。';
+
+  @override
+  String fullBackupFolderGoneBody(String folder) {
+    return 'Suzu 无法保存到 $folder。文件夹可能已删除，或 SD 卡已取出。你的歌曲完好无损。';
+  }
+
+  @override
+  String get fullBackupNoSongReadableBody => 'Suzu 无法读取你的任何歌曲，因此未保存任何内容。如果歌曲在 SD 卡上，请检查卡是否在手机中。';
+
+  @override
+  String get fullBackupCutOffTitle => '包含歌曲的备份被中断';
+
+  @override
+  String get fullBackupCutOffBody => '请重新备份。';
+
+  @override
+  String get fullBackupCutOffSnack => '包含歌曲的备份被中断。请重新备份。';
+
+  @override
+  String get fullBackupStoppedSnack => '备份已停止。未保存任何内容。';
+
+  @override
+  String get fullBackupNoSongsSnack => '还没有可备份的歌曲。你的音乐库是空的。';
+
+  @override
+  String get fullBackupShow => '查看';
+
+  @override
+  String fullBackupRowTitle(String when) {
+    return '$when · 含歌曲';
+  }
+
+  @override
+  String songRestoreConfirmSongs(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count 首歌曲');
+    return '$_temp0';
+  }
+
+  @override
+  String songRestoreConfirmAdded(int count, String size) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 首会添加到手机（$size）。',
+      zero: '不会向手机添加任何歌曲。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String songRestoreConfirmHere(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count 首已在手机上。');
+    return '$_temp0';
+  }
+
+  @override
+  String songRestoreConfirmInTheWay(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 首的位置上有其他文件。原有文件保留，歌曲不恢复。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String songRestoreConfirmToMusic(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 首会放入“Music”文件夹，因为 Android 不允许应用写入它们原来的文件夹。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String songRestoreConfirmNotRestorable(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 首无法恢复：已损坏，或不是歌曲。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String songRestoreConfirmNeverInBackup(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '另有 $count 首歌曲不在备份中：制作备份时 Suzu 无法读取它们。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get songRestoreConfirmDamagedParts => '此备份有一部分已损坏，因此其中的歌曲分析或和弦可能无法恢复。';
+
+  @override
+  String get songRestoreWarningRest => '你的任何音乐文件都不会被更改或删除。应用会先备份当前状态，方便你退回。';
+
+  @override
+  String get songRestoreOldAndroidBody => '此 Android 版本不允许 Suzu 添加歌曲。请先将文件解压到“Music”文件夹，再在这里恢复。';
+
+  @override
+  String get songRestoreCloudTitle => '请先将此文件保存到手机';
+
+  @override
+  String get songRestoreCloudBody => 'Suzu 无法直接从云端应用读取包含歌曲的备份。';
+
+  @override
+  String get songRestoreAccessTitle => 'Suzu 需要先获得音乐访问权限';
+
+  @override
+  String get songRestoreAccessBody => '这样它才能查看此备份中哪些歌曲已在你的手机上。';
+
+  @override
+  String get songRestoreNoRoomTitle => '空间不足，放不下歌曲';
+
+  @override
+  String songRestoreNoRoomBody(String needed, String free) {
+    return '歌曲需要 $needed；手机可用空间为 $free。';
+  }
+
+  @override
+  String songRestoreNoRoomUnknownBody(String needed) {
+    return '歌曲需要 $needed；手机可用空间不足这么多。';
+  }
+
+  @override
+  String get songRestoreWithoutSongs => '不带歌曲恢复';
+
+  @override
+  String get songRestoreBusySnack => '备份或恢复仍在进行中。请在完成后重试。';
+
+  @override
+  String get songRestoreRunningTitle => '正在恢复你的歌曲';
+
+  @override
+  String songRestoreRunningBody(int done, int total) {
+    return '$done/$total';
+  }
+
+  @override
+  String get songRestoreCheckingBody => 'Suzu 正在检查哪些歌曲在手机上。';
+
+  @override
+  String get songRestoreRunningNote => '你可以关闭此页面或离开应用。Suzu 会继续进行。';
+
+  @override
+  String get songRestoreFinishingTitle => '正在恢复你的歌单…';
+
+  @override
+  String get songRestoreFinishingNote => '这可能需要一分钟。请让 Suzu 保持打开。';
+
+  @override
+  String get songRestoreStoppedSnack => '恢复已停止。目前已添加的歌曲会保留在手机上。';
+
+  @override
+  String get songRestoreStoppedNothingSnack => '恢复已停止。未做任何更改。';
+
+  @override
+  String get songRestoreFileGoneTitle => 'Suzu 无法再读取此备份';
+
+  @override
+  String get songRestoreFileGoneBody => '它可能已被移动或删除，或 SD 卡已取出。';
+
+  @override
+  String get songRestoreCutOffTitle => '恢复被中断';
+
+  @override
+  String get songRestoreCutOffBody => '所有歌曲恢复完之前，Android 关闭了 Suzu。';
+
+  @override
+  String get songRestoreFailedTitle => 'Suzu 未能恢复全部歌曲';
+
+  @override
+  String get songRestoreFailedBody => '复制歌曲时出错。';
+
+  @override
+  String get songRestoreFilledUpBody => '手机空间已满。请先释放一些空间。';
+
+  @override
+  String songRestoreAddedStay(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '已添加 $count 首歌曲，它们会保留在手机上。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get songRestorePlaylistsSafeTitle => '你的歌单未更改';
+
+  @override
+  String get songRestoreAgainBody => '再次恢复此备份即可继续。已在手机上的歌曲会跳过。';
+
+  @override
+  String get songRestoreWaitTitle => '你的歌曲回来了。也恢复歌单吗？';
+
+  @override
+  String songRestoreWaitFrom(String when) {
+    return '来自 $when 的备份';
+  }
+
+  @override
+  String get songRestoreNotNow => '暂不';
+
+  @override
+  String get songRestoreNotNowNote => '选择“暂不”后，以后仍可再次打开该备份。';
+
+  @override
+  String songRestoreMissingTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Suzu 暂时还找不到已恢复歌曲中的 $count 首',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get songRestoreMissingBody => '你的歌单未更改。';
+
+  @override
+  String get songRestoreMissingNote => 'Android 列出新歌曲可能还需要一点时间。如果你已将它们删除，请点按“仍要恢复”。';
+
+  @override
+  String get songRestoreAnyway => '仍要恢复';
+
+  @override
+  String get songRestoreNotFinishedTitle => '你的歌曲回来了。歌单未更改';
+
+  @override
+  String get songRestoreNoAccessReason => 'Suzu 无权查看你的音乐。请允许访问音乐以继续。';
+
+  @override
+  String get songRestoreScanReason => 'Suzu 无法检查手机上的音乐。';
+
+  @override
+  String get songRestoreUnreadableReason => 'Suzu 无法读取它保留的歌单。如果重试无效，请重新打开备份。已在手机上的歌曲会跳过。';
+
+  @override
+  String get songRestoreNotSavedReason => 'Suzu 无法保存歌单。手机空间可能已满。';
+
+  @override
+  String get songRestoreStillThereNote => '歌单会保留待用。当你打开“从备份恢复”时，Suzu 会再次询问。';
+
+  @override
+  String get songRestoreLater => '以后';
+
+  @override
+  String songRestoreDoneFrom(String when) {
+    return '来自 $when';
+  }
+
+  @override
+  String get songRestoreSongsRow => '歌曲';
+
+  @override
+  String songRestoreSongsAdded(int count, int here) {
+    return '已添加 $count 首，$here 首已在手机上';
+  }
+
+  @override
+  String get songRestoreFilesNotChanged => '你的音乐文件均未更改。';
+
+  @override
+  String get songRestoreLeftOutHeader => '未恢复';
+
+  @override
+  String get songRestoreReasonDamaged => '在备份中已损坏';
+
+  @override
+  String get songRestoreReasonNeverInBackup => '制作备份时 Suzu 无法读取它';
+
+  @override
+  String get songRestoreReasonNoSong => '不是歌曲';
+
+  @override
+  String get songRestoreReasonNotSupported => '此版本的 Suzu 无法恢复它';
+
+  @override
+  String get songRestoreReasonInTheWay => '它的位置上有另一个文件';
+
+  @override
+  String get songRestoreReasonWriteFailed => 'Android 未能保存它';
+
+  @override
+  String get songRestoreReasonNotFound => 'Suzu 在手机上找不到它';
+
+  @override
+  String get songRestoreFoldersHeader => '已开启的文件夹';
+
+  @override
+  String songRestoreFoldersBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '恢复的歌曲在这些文件夹中，因此 Suzu 现在会显示其中的音乐。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get songRestoreFolderWasOff => '你之前关闭了此文件夹。现在它已重新开启。';
+
+  @override
+  String get songRestoreMovedHeader => '现位于“Music”文件夹';
+
+  @override
+  String songRestoreMovedBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Android 不允许应用写入这些歌曲原来的文件夹。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String songRestoreHiddenNote(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 首歌曲在手机上，但不在音乐库中：Android 不将其所在文件夹视为音乐（例如铃声文件夹）。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String songRestoreFolderOffNote(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 首歌曲在你已关闭的文件夹中，因此不在音乐库中。你可以在“设置 › 音乐文件夹”中更改。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get songRestoreUndoneSnack => '已回到之前的状态。已添加的歌曲会保留在手机上。';
 }

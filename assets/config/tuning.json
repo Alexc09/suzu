@@ -234,7 +234,14 @@
     "restoreDurationToleranceSeconds": 2,
     "maxBackupMegabytes": 64,
     "maxAnalysisMegabytes": 128,
-    "maxChordsMegabytes": 64
+    "maxChordsMegabytes": 64,
+    "maxFullBackupFiles": 200000,
+    "maxFullBackupListMegabytes": 64,
+    "maxFullBackupNameBytes": 255,
+    "maxFullBackupNameParts": 32,
+    "maxFullBackupMusicListMegabytes": 64,
+    "restoredSongsScans": 10,
+    "restoredSongsScanGapSeconds": 3
   },
   "car": {
     "snapshotDelayMs": 2000,

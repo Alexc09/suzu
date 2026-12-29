@@ -180,7 +180,8 @@ stays the same.
 - **Favourites and star ratings.** Both work as playlist rules.
 - **Playlists in and out.** Import M3U and M3U8 files. Export a playlist alone, or as one zip with its songs.
 - **Backup.** Playlists, settings, your notes, your own sounds, chords and the song analysis, into a folder you choose, daily or weekly. A new phone doesn't
-  have to listen to everything again.
+  have to listen to everything again. Want your music in it too? Switch on "Include your songs", and one zip file holds everything, with
+  each song in its own folder. Suzu puts it all back on a new phone (songs need Android 10 or newer).
 - **Delete with Undo.** On Android 11 or newer, songs go to the phone's trash first.
 
 ## Others

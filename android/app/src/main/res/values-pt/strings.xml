@@ -34,6 +34,11 @@
     <string name="song_file_notification_title">Salvando “%1$s” · %2$d%%</string>
     <string name="song_file_notification_title_no_percent">Salvando “%1$s”</string>
     <string name="song_file_notification_cancel">Cancelar</string>
+    <string name="full_backup_notification_title">Fazendo backup das suas músicas · %1$d%%</string>
+    <string name="full_backup_notification_title_no_percent">Fazendo backup das suas músicas</string>
+    <string name="full_backup_notification_stop">Parar</string>
+    <string name="song_restore_notification_title">Trazendo suas músicas de volta · %1$d%%</string>
+    <string name="song_restore_notification_title_no_percent">Trazendo suas músicas de volta</string>
     <string name="car_recently_played">Tocadas recentemente</string>
     <string name="car_playlists">Playlists</string>
     <string name="car_sound_mixes">Mixes por som</string>

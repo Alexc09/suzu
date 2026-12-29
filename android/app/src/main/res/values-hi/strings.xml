@@ -34,6 +34,11 @@
     <string name="song_file_notification_title">“%1$s” सेव हो रही है · %2$d%%</string>
     <string name="song_file_notification_title_no_percent">“%1$s” सेव हो रही है</string>
     <string name="song_file_notification_cancel">रद्द करें</string>
+    <string name="full_backup_notification_title">आपके गानों का बैकअप हो रहा है · %1$d%%</string>
+    <string name="full_backup_notification_title_no_percent">आपके गानों का बैकअप हो रहा है</string>
+    <string name="full_backup_notification_stop">रोकें</string>
+    <string name="song_restore_notification_title">आपके गाने वापस लाए जा रहे हैं · %1$d%%</string>
+    <string name="song_restore_notification_title_no_percent">आपके गाने वापस लाए जा रहे हैं</string>
     <string name="car_recently_played">हाल में चलाए गए</string>
     <string name="car_playlists">प्लेलिस्ट</string>
     <string name="car_sound_mixes">साउंड मिक्स</string>

@@ -91,6 +91,9 @@ class BackupSettingsStore {
   static const String lastFailedAtKey = '${keyPrefix}lastFailedAt';
   static const String lastCheckedAtKey = '${keyPrefix}lastCheckedAt';
 
+  /// "Include your songs": "Back up now" makes a backup with all songs.
+  static const String includesSongsKey = '${keyPrefix}includesSongs';
+
   /// The fingerprint (`encodeBackup`) and file name of the last backup the app saved.
   static const String lastSavedFingerprintKey = '${keyPrefix}lastSavedFingerprint';
   static const String lastSavedFileKey = '${keyPrefix}lastSavedFile';
@@ -140,6 +143,11 @@ class BackupSettingsStore {
     lastSavedFingerprintKey: value.fingerprint,
     lastSavedFileKey: value.fileName,
   });
+
+  /// Off until the user switches it on. Apart from [save], as [readLastSaved].
+  Future<bool> readIncludesSongs() async => await _settings.read(includesSongsKey) == true;
+
+  Future<void> saveIncludesSongs(bool value) => _settings.writeAll({includesSongsKey: value});
 
   static DateTime? _timeOf(Object? value) =>
       value is String ? DateTime.tryParse(value)?.toLocal() : null;

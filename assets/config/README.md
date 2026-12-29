@@ -180,6 +180,13 @@ Tunable numbers for the AI features and the Sound page. Read by `lib/data/config
 | `backup.maxBackupMegabytes` | 64 | 1–1024 | A backup whose `backup.json` unpacks to more than this is refused as damaged, so a broken file can't fill the phone's memory. |
 | `backup.maxAnalysisMegabytes` | 128 | 1–1024 | The same for a backup's AI results (`analysis.json` and `embeddings.bin` together, about 7 KB a song). Bigger ones are left out and the rest restores; a new backup stops adding songs' results at this size. |
 | `backup.maxChordsMegabytes` | 64 | 1–1024 | The same for a backup's saved chords (`chords.json`, about 12 KB a song with Fast and Detailed, a quarter of that in the zip). |
+| `backup.maxFullBackupFiles` | 200000 | 1000–1000000 | A backup with all songs in it: the most files its zip may hold. A damaged or hostile file could otherwise fill the phone's memory. |
+| `backup.maxFullBackupListMegabytes` | 64 | 1–256 | The same for the size of the zip's list of files. |
+| `backup.maxFullBackupNameBytes` | 255 | 64–255 | The longest name of one file or folder in such a backup. Android's storage allows 255 bytes. |
+| `backup.maxFullBackupNameParts` | 32 | 8–128 | How many folders may be above each other in such a backup, counted with the file itself. |
+| `backup.maxFullBackupMusicListMegabytes` | 64 | 1–256 | The size of the list of songs (`music.json`) in such a backup. |
+| `backup.restoredSongsScans` | 10 | 1–100 | How often a restore scans for the songs it brought back, before it says which ones are missing. |
+| `backup.restoredSongsScanGapSeconds` | 3 | 1–60 | The wait between two of these scans. |
 
 ## not_music_folders.json
 

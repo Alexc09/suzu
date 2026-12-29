@@ -99,10 +99,8 @@ void main() {
           name: 'Restore from backup',
           maxBytes: tuning.backup.maxFileBytes,
           pickAndRead: () async {
-            final picked = await container
-                .read(backupFilePickerProvider)
-                .pick(maxBytes: tuning.backup.maxFileBytes);
-            final copyPath = picked?.copyPath;
+            final picked = await container.read(backupFilePickerProvider).pick();
+            final copyPath = await picked?.copy(maxBytes: tuning.backup.maxFileBytes);
             if (copyPath == null) return null;
             // The restore deletes the copy: backup_screens_test.dart.
             final copy = File(copyPath);
@@ -181,7 +179,7 @@ void main() {
   test('only the playlist picker greys out other files', () async {
     await container.read(playlistFilePickerProvider).pick();
     expect(android.lastExtensions, ['m3u8', 'm3u']);
-    await container.read(backupFilePickerProvider).pick(maxBytes: 1);
+    await container.read(backupFilePickerProvider).pick();
     expect(android.lastExtensions, isNull);
   });
 }

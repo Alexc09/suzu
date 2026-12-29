@@ -30,6 +30,7 @@ import 'package:music_player/features/settings/backup/restore_sheets.dart';
 import 'package:music_player/platform/fake_backup_folder_service.dart';
 import 'package:music_player/platform/fake_sound_service.dart';
 import 'package:music_player/platform/providers.dart';
+import 'package:music_player/platform/song_restore_service.dart';
 
 import '../../core/ui_test_kit.dart';
 import '../../data/backup/backup_test_kit.dart' show seedPlaylist, temporaryFolderOfTest;
@@ -73,6 +74,7 @@ void main() {
           }),
         ),
         backupFolderServiceProvider.overrideWithValue(folder),
+        songRestoreServiceProvider.overrideWithValue(const NoSongRestoreService()),
         soundServiceProvider.overrideWithValue(FakeSoundService()),
         core.clockProvider.overrideWithValue(_clock),
         backupBackgroundRunnerProvider.overrideWithValue(<R>(work) async => await work()),

@@ -304,6 +304,7 @@ class BackupCard extends StatelessWidget {
     this.actions = const [],
     this.style = BackupCardStyle.status,
     this.isIconFilled = false,
+    this.progress,
   });
 
   final IconData icon;
@@ -321,6 +322,10 @@ class BackupCard extends StatelessWidget {
   final BackupCardStyle style;
   final bool isIconFilled;
 
+  /// 0 to 1: a bar under [body], whose numbers then keep their width.
+  final double? progress;
+
+  static const double _barHeight = 6;
   static const double _gap = 14;
   static const double _iconTop = 1;
 
@@ -365,7 +370,25 @@ class BackupCard extends StatelessWidget {
                 children: [
                   WholeWords(child: Text(title, style: titleStyle)),
                   SizedBox(height: isAlert ? AppSpacing.xs : 6),
-                  WholeWords(child: Text(body, style: bodyStyle)),
+                  WholeWords(
+                    child: Text(
+                      body,
+                      style: progress == null
+                          ? bodyStyle
+                          : bodyStyle?.copyWith(fontFeatures: AppFonts.tabularFigures),
+                    ),
+                  ),
+                  if (progress case final progress?) ...[
+                    const SizedBox(height: AppSpacing.md),
+                    // [body] says how far it is.
+                    ExcludeSemantics(
+                      child: LinearProgressIndicator(
+                        value: progress,
+                        minHeight: _barHeight,
+                        borderRadius: BorderRadius.circular(_barHeight / 2),
+                      ),
+                    ),
+                  ],
                   if (actions.isNotEmpty) ...[
                     SizedBox(height: isAlert ? 14 : AppSpacing.md),
                     // Design `.stg-card .pill-btn { background: var(--bg) }`.

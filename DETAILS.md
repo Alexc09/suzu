@@ -1315,8 +1315,8 @@ Where in the code: `lib/data/backup/`, `lib/data/database/tables.dart`. The file
 A backup is a zip named `backup-YYYY-MM-DD-HHMM.zip` in a folder the user picks, made daily or weekly in the background
 (a periodic WorkManager task, `K/backup/`) or on request. It holds `backup.json` (playlists, favourites, ratings, notes, plays, fixes, smart
 playlists, settings and sound settings), and when songs are analysed also `analysis.json` and `embeddings.bin` (the AI
-results), and `chords.json`. The music files are not in it. A song is named by its path and file details, never by a
-database id, because ids differ per phone.
+results), and `chords.json`. The music files are only in it when the user asks for them (next section). A song is named by
+its path and file details, never by a database id, because ids differ per phone.
 
 - The folder keeps the newest 10 backups (`backup.keepCount`). The app deletes only files named like its own backups.
 - A backup that unpacks to more than 64 MB (`backup.json`), 128 MB (the AI results) or 64 MB (the chords) is refused
@@ -1341,3 +1341,24 @@ database id, because ids differ per phone.
 - A copy is saved just before a restore, and that copy deletes no older backups. It is skipped in the same two cases:
   when the app holds nothing of the user's, or when the last backup is the same and still in the folder (that file is
   the copy).
+
+### A backup with the songs in it
+
+With "Include your songs" on, "Back up now" makes `full-backup-YYYY-MM-DD-HHMM.zip` (`K/fullbackup/`,
+`lib/data/backup/full_backup_service.dart`): the usual backup, then every song of the library below `music/` in its own
+folders, then `music.json`, the list of them. Automatic backups never have songs.
+
+- **Making one** runs as a WorkManager job with a notification, so the app can be left. Songs are copied piece by piece
+  and not made smaller, so memory use does not grow with the library. The room is checked first, and on the phone's own
+  storage 500 MB stay free. The finished zip is read again before it gets its name; a stopped or failed one is deleted. A
+  song that can't be read is left out and named.
+- **Restoring one** first counts what would happen: songs to add, songs that are here already, and songs whose place
+  another file has. No music file is ever changed, replaced or deleted. Songs go back into their old folders; those whose
+  folder Android doesn't let apps write to go to Music, below the same folders. Each one is checked with its size and
+  checksum.
+- **The playlists come after the songs.** Suzu looks for the new songs until Android lists them, then restores the usual
+  backup with the paths that the songs have on this phone (`placed_songs.dart`). When the app is closed in between, the
+  playlists wait, and Suzu asks at the next start. A folder that got new songs is switched on in Music folders.
+- "Undo restore" brings back the playlists and settings from before. The songs that were added stay.
+- Adding songs needs Android 10 or newer. Older versions restore everything else, after the user has unzipped the songs
+  into Music.

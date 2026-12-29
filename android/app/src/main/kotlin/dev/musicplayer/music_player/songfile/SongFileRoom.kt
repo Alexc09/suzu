@@ -35,12 +35,34 @@ class SongFileRoom(
         )
         val card = cardId?.let { Room(expectedBytes + SPARE_BYTES, freeBytesIn(File(STORAGE, it))) }
         val tightest = listOfNotNull(phone, card).filter { it.freeBytes != null }.minByOrNull { it.leftBytes } ?: phone
-        val problem = when {
-            cardId != null && expectedBytes > MAX_FAT_FILE_BYTES && isFat(cardId) -> SongFileProblem.TOO_LARGE
-            tightest.leftBytes < 0 -> SongFileProblem.NO_SPACE
+        return answer(tightest, expectedBytes, cardId)
+    }
+
+    /** For a file that is written straight into the picked folder, so its storage holds it once and no other does. */
+    fun checkWrittenOnce(expectedBytes: Long, treeUri: Uri): SongFileRoomCheck {
+        val cardId = cardIdOf(treeUri)
+        val isOnPhone = cardId == null && (storageRootOf(treeUri) != null || treeUri.authority == DOWNLOADS_AUTHORITY)
+        val freeBytes = when {
+            cardId != null -> freeBytesIn(File(STORAGE, cardId))
+            isOnPhone -> freeBytesIn(privateFolder.parentFile ?: privateFolder)
+            // A cloud folder, or one on another computer: its size is not known.
             else -> null
         }
-        return SongFileRoomCheck(tightest.neededBytes, tightest.freeBytes, problem)
+        val spareBytes = if (isOnPhone) SPARE_BYTES_ON_PHONE else SPARE_BYTES
+        return answer(Room(expectedBytes + spareBytes, freeBytes), expectedBytes, cardId)
+    }
+
+    /** For files that are written straight into the phone's own storage, so it holds them once. */
+    fun checkOnPhone(expectedBytes: Long): SongFileRoomCheck =
+        answer(Room(expectedBytes + SPARE_BYTES, freeBytesIn(privateFolder.parentFile ?: privateFolder)), expectedBytes, cardId = null)
+
+    private fun answer(room: Room, expectedBytes: Long, cardId: String?): SongFileRoomCheck {
+        val problem = when {
+            cardId != null && expectedBytes > MAX_FAT_FILE_BYTES && isFat(cardId) -> SongFileProblem.TOO_LARGE
+            room.leftBytes < 0 -> SongFileProblem.NO_SPACE
+            else -> null
+        }
+        return SongFileRoomCheck(room.neededBytes, room.freeBytes, problem)
     }
 
     /** A storage that does not say how much is free counts as large enough. */
@@ -71,9 +93,18 @@ class SongFileRoom(
         /** Left free, as a phone without any room stops working well, and the size is an estimate. */
         const val SPARE_BYTES = 16L * 1024 * 1024
 
+        /**
+         * Left free on the phone's own storage by [checkWrittenOnce], for a file of many GB: after it the small automatic
+         * backups, the app's own notes and Android itself still need room.
+         */
+        const val SPARE_BYTES_ON_PHONE = 500L * 1024 * 1024
+
         private const val FAT = "vfat"
         private const val MOUNTS = "/proc/self/mounts"
         private const val STORAGE = "/storage"
+
+        /** Shows the phone's Download folder, with ids that hold no path. */
+        private const val DOWNLOADS_AUTHORITY = "com.android.providers.downloads.documents"
 
         /** "home" is how the folder picker names the Documents folder. */
         private val PHONE_STORAGE_ROOTS = setOf(ExportFolderPaths.PRIMARY_STORAGE_ROOT, "home")

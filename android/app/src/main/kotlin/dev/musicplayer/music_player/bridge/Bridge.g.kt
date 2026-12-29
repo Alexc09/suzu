@@ -539,6 +539,109 @@ enum class SongFileProblemData(val raw: Int) {
   }
 }
 
+/** How a full backup ended. Only after [saved] is there a new file in the folder. */
+enum class FullBackupEndData(val raw: Int) {
+  SAVED(0),
+  /** With `neededBytes` and, when the storage says it, `freeBytes`. */
+  NO_ROOM(1),
+  /** The card holds no file as large as `neededBytes` (4 GB or more). */
+  CARD_LIMIT(2),
+  /** The folder is gone, the app may no longer use it, or it can't rename files. */
+  FOLDER_GONE(3),
+  /** Not one song could be read; they are in `leftOut`. */
+  NO_SONG_READABLE(4),
+  /** By the user. */
+  STOPPED(5),
+  /** Android ended the work or the app. */
+  CUT_OFF(6),
+  FAILED(7);
+
+  companion object {
+    private val pigeonValues = values()
+
+    fun ofRaw(raw: Int): FullBackupEndData? {
+      return pigeonValues.getOrNull(raw)
+    }
+  }
+}
+
+enum class OpenedBackupKind(val raw: Int) {
+  /** With songs. All other fields of [OpenedBackupData] belong to it. */
+  FULL(0),
+  /** A backup without songs: read it as always. */
+  SMALL(1),
+  NO_BACKUP(2),
+  DAMAGED(3),
+  /** Made by a newer version of the app. */
+  NEWER_VERSION(4),
+  /**
+   * A cloud app gives the file only from front to back, so its songs can't be reached. It can still
+   * be a [small] one: try that first.
+   */
+  NOT_SEEKABLE(5);
+
+  companion object {
+    private val pigeonValues = values()
+
+    fun ofRaw(raw: Int): OpenedBackupKind? {
+      return pigeonValues.getOrNull(raw)
+    }
+  }
+}
+
+/**
+ * How a restore of songs ended. Songs that are back stay in every case. Only after [songsBack] do
+ * playlists wait ([SongRestoreHostApi.unfinishedRestore]).
+ */
+enum class SongRestoreEndData(val raw: Int) {
+  /** Every song is through: here, or left out with its reason. */
+  SONGS_BACK(0),
+  /** With `neededBytes` and, when the phone says it, `freeBytes`. */
+  NO_ROOM(1),
+  /** The backup can't be read any more: a card taken out, or the app may no longer read the file. */
+  ZIP_GONE(2),
+  /** By the user. */
+  STOPPED(3),
+  /** Android ended the work or the app. */
+  CUT_OFF(4),
+  FAILED(5);
+
+  companion object {
+    private val pigeonValues = values()
+
+    fun ofRaw(raw: Int): SongRestoreEndData? {
+      return pigeonValues.getOrNull(raw)
+    }
+  }
+}
+
+/** Why a song of the backup is not on the phone. */
+enum class SongLeftOutReason(val raw: Int) {
+  /** Its bytes in the backup are not those that were saved. */
+  DAMAGED(0),
+  /** The file is no song. */
+  NO_SONG(1),
+  /** Its place or kind is one that this version of the app doesn't restore. */
+  NOT_SUPPORTED(2),
+  /** Another file has its place: `fileInTheWay`. */
+  IN_THE_WAY(3),
+  /** Android did not take it. */
+  WRITE_FAILED(4),
+  /**
+   * It could not be read when the backup was made. `fileInTheWay` is then the file at its old path,
+   * if there is one.
+   */
+  NEVER_IN_BACKUP(5);
+
+  companion object {
+    private val pigeonValues = values()
+
+    fun ofRaw(raw: Int): SongLeftOutReason? {
+      return pigeonValues.getOrNull(raw)
+    }
+  }
+}
+
 enum class SleepTimerKind(val raw: Int) {
   OFF(0),
   AFTER_MINUTES(1),
@@ -3731,6 +3834,761 @@ data class SongFileStatusData (
 }
 
 /** Generated class from Pigeon that represents data sent in messages. */
+data class FullBackupSongData (
+  val mediaStoreId: Long,
+  val path: String,
+  /** To name the song if it can't be read. */
+  val title: String,
+  /** The last scan did not find it: its file was deleted, or its card was out. */
+  val isMissing: Boolean
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): FullBackupSongData {
+      val mediaStoreId = pigeonVar_list[0] as Long
+      val path = pigeonVar_list[1] as String
+      val title = pigeonVar_list[2] as String
+      val isMissing = pigeonVar_list[3] as Boolean
+      return FullBackupSongData(mediaStoreId, path, title, isMissing)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      mediaStoreId,
+      path,
+      title,
+      isMissing,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as FullBackupSongData
+    return BridgePigeonUtils.deepEquals(this.mediaStoreId, other.mediaStoreId) && BridgePigeonUtils.deepEquals(this.path, other.path) && BridgePigeonUtils.deepEquals(this.title, other.title) && BridgePigeonUtils.deepEquals(this.isMissing, other.isMissing)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + BridgePigeonUtils.deepHash(this.mediaStoreId)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.path)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.title)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.isMissing)
+    return result
+  }
+  override fun toString(): String {
+    return "FullBackupSongData(mediaStoreId=$mediaStoreId, path=$path, title=$title, isMissing=$isMissing)"
+  }
+}
+
+/**
+ * How large a full backup may be in ways other than bytes. The same when one is written and read.
+ *
+ * Generated class from Pigeon that represents data sent in messages.
+ */
+data class FullBackupLimitsData (
+  /** Files in the zip. */
+  val maxEntries: Long,
+  /** The zip's list of files. */
+  val maxListBytes: Long,
+  /** The name of one file or folder. */
+  val maxNamePartBytes: Long,
+  /** Folders above each other, with the file itself. */
+  val maxNameParts: Long
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): FullBackupLimitsData {
+      val maxEntries = pigeonVar_list[0] as Long
+      val maxListBytes = pigeonVar_list[1] as Long
+      val maxNamePartBytes = pigeonVar_list[2] as Long
+      val maxNameParts = pigeonVar_list[3] as Long
+      return FullBackupLimitsData(maxEntries, maxListBytes, maxNamePartBytes, maxNameParts)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      maxEntries,
+      maxListBytes,
+      maxNamePartBytes,
+      maxNameParts,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as FullBackupLimitsData
+    return BridgePigeonUtils.deepEquals(this.maxEntries, other.maxEntries) && BridgePigeonUtils.deepEquals(this.maxListBytes, other.maxListBytes) && BridgePigeonUtils.deepEquals(this.maxNamePartBytes, other.maxNamePartBytes) && BridgePigeonUtils.deepEquals(this.maxNameParts, other.maxNameParts)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + BridgePigeonUtils.deepHash(this.maxEntries)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.maxListBytes)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.maxNamePartBytes)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.maxNameParts)
+    return result
+  }
+  override fun toString(): String {
+    return "FullBackupLimitsData(maxEntries=$maxEntries, maxListBytes=$maxListBytes, maxNamePartBytes=$maxNamePartBytes, maxNameParts=$maxNameParts)"
+  }
+}
+
+/** Generated class from Pigeon that represents data sent in messages. */
+data class FullBackupRequestData (
+  /** The usual backup, in the app's own storage. */
+  val smallZipPath: String,
+  val treeUri: String,
+  val songs: List<FullBackupSongData>,
+  /** All songs that are not missing together, as the library knows it. */
+  val songBytes: Long,
+  val limits: FullBackupLimitsData,
+  /** The list of songs, `music.json`: no restore reads a larger one. */
+  val maxMusicListBytes: Long
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): FullBackupRequestData {
+      val smallZipPath = pigeonVar_list[0] as String
+      val treeUri = pigeonVar_list[1] as String
+      val songs = pigeonVar_list[2] as List<FullBackupSongData>
+      val songBytes = pigeonVar_list[3] as Long
+      val limits = pigeonVar_list[4] as FullBackupLimitsData
+      val maxMusicListBytes = pigeonVar_list[5] as Long
+      return FullBackupRequestData(smallZipPath, treeUri, songs, songBytes, limits, maxMusicListBytes)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      smallZipPath,
+      treeUri,
+      songs,
+      songBytes,
+      limits,
+      maxMusicListBytes,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as FullBackupRequestData
+    return BridgePigeonUtils.deepEquals(this.smallZipPath, other.smallZipPath) && BridgePigeonUtils.deepEquals(this.treeUri, other.treeUri) && BridgePigeonUtils.deepEquals(this.songs, other.songs) && BridgePigeonUtils.deepEquals(this.songBytes, other.songBytes) && BridgePigeonUtils.deepEquals(this.limits, other.limits) && BridgePigeonUtils.deepEquals(this.maxMusicListBytes, other.maxMusicListBytes)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + BridgePigeonUtils.deepHash(this.smallZipPath)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.treeUri)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.songs)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.songBytes)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.limits)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.maxMusicListBytes)
+    return result
+  }
+  override fun toString(): String {
+    return "FullBackupRequestData(smallZipPath=$smallZipPath, treeUri=$treeUri, songs=$songs, songBytes=$songBytes, limits=$limits, maxMusicListBytes=$maxMusicListBytes)"
+  }
+}
+
+/** Generated class from Pigeon that represents data sent in messages. */
+data class FullBackupLeftOutData (
+  val path: String,
+  val title: String,
+  /** Android's own words, in English. */
+  val reason: String
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): FullBackupLeftOutData {
+      val path = pigeonVar_list[0] as String
+      val title = pigeonVar_list[1] as String
+      val reason = pigeonVar_list[2] as String
+      return FullBackupLeftOutData(path, title, reason)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      path,
+      title,
+      reason,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as FullBackupLeftOutData
+    return BridgePigeonUtils.deepEquals(this.path, other.path) && BridgePigeonUtils.deepEquals(this.title, other.title) && BridgePigeonUtils.deepEquals(this.reason, other.reason)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + BridgePigeonUtils.deepHash(this.path)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.title)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.reason)
+    return result
+  }
+  override fun toString(): String {
+    return "FullBackupLeftOutData(path=$path, title=$title, reason=$reason)"
+  }
+}
+
+/**
+ * Running while [end] is null.
+ *
+ * Generated class from Pigeon that represents data sent in messages.
+ */
+data class FullBackupStateData (
+  val end: FullBackupEndData? = null,
+  /** Null only for a [FullBackupEndData.cutOff] of which no more is known. */
+  val folder: ExportFolder? = null,
+  /**
+   * While running all songs that were asked for; after [FullBackupEndData.saved] those in the
+   * backup; else null.
+   */
+  val songCount: Long? = null,
+  /** Null after the end. */
+  val songsDone: Long? = null,
+  /** 0 to 100. Null after the end, and while running until the room is checked and the copying starts. */
+  val percent: Long? = null,
+  /** Of the saved file; of a cut-off one the name it was to get, if it is known. */
+  val fileName: String? = null,
+  val savedBytes: Long? = null,
+  /** Empty but for [FullBackupEndData.saved] and [FullBackupEndData.noSongReadable]. */
+  val leftOut: List<FullBackupLeftOutData>,
+  val neededBytes: Long? = null,
+  val freeBytes: Long? = null
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): FullBackupStateData {
+      val end = pigeonVar_list[0] as FullBackupEndData?
+      val folder = pigeonVar_list[1] as ExportFolder?
+      val songCount = pigeonVar_list[2] as Long?
+      val songsDone = pigeonVar_list[3] as Long?
+      val percent = pigeonVar_list[4] as Long?
+      val fileName = pigeonVar_list[5] as String?
+      val savedBytes = pigeonVar_list[6] as Long?
+      val leftOut = pigeonVar_list[7] as List<FullBackupLeftOutData>
+      val neededBytes = pigeonVar_list[8] as Long?
+      val freeBytes = pigeonVar_list[9] as Long?
+      return FullBackupStateData(end, folder, songCount, songsDone, percent, fileName, savedBytes, leftOut, neededBytes, freeBytes)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      end,
+      folder,
+      songCount,
+      songsDone,
+      percent,
+      fileName,
+      savedBytes,
+      leftOut,
+      neededBytes,
+      freeBytes,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as FullBackupStateData
+    return BridgePigeonUtils.deepEquals(this.end, other.end) && BridgePigeonUtils.deepEquals(this.folder, other.folder) && BridgePigeonUtils.deepEquals(this.songCount, other.songCount) && BridgePigeonUtils.deepEquals(this.songsDone, other.songsDone) && BridgePigeonUtils.deepEquals(this.percent, other.percent) && BridgePigeonUtils.deepEquals(this.fileName, other.fileName) && BridgePigeonUtils.deepEquals(this.savedBytes, other.savedBytes) && BridgePigeonUtils.deepEquals(this.leftOut, other.leftOut) && BridgePigeonUtils.deepEquals(this.neededBytes, other.neededBytes) && BridgePigeonUtils.deepEquals(this.freeBytes, other.freeBytes)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + BridgePigeonUtils.deepHash(this.end)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.folder)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.songCount)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.songsDone)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.percent)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.fileName)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.savedBytes)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.leftOut)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.neededBytes)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.freeBytes)
+    return result
+  }
+  override fun toString(): String {
+    return "FullBackupStateData(end=$end, folder=$folder, songCount=$songCount, songsDone=$songsDone, percent=$percent, fileName=$fileName, savedBytes=$savedBytes, leftOut=$leftOut, neededBytes=$neededBytes, freeBytes=$freeBytes)"
+  }
+}
+
+/**
+ * How large the parts of a picked backup may be, as anybody can have made it.
+ *
+ * Generated class from Pigeon that represents data sent in messages.
+ */
+data class SongRestoreLimitsData (
+  val zip: FullBackupLimitsData,
+  /** `music.json`, the list of songs. */
+  val maxMusicListBytes: Long,
+  /** `backup.json`. */
+  val maxBackupBytes: Long,
+  /** `analysis.json`. */
+  val maxAnalysisBytes: Long,
+  /** `embeddings.bin`. */
+  val maxEmbeddingsBytes: Long,
+  /** `chords.json`. */
+  val maxChordsBytes: Long
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): SongRestoreLimitsData {
+      val zip = pigeonVar_list[0] as FullBackupLimitsData
+      val maxMusicListBytes = pigeonVar_list[1] as Long
+      val maxBackupBytes = pigeonVar_list[2] as Long
+      val maxAnalysisBytes = pigeonVar_list[3] as Long
+      val maxEmbeddingsBytes = pigeonVar_list[4] as Long
+      val maxChordsBytes = pigeonVar_list[5] as Long
+      return SongRestoreLimitsData(zip, maxMusicListBytes, maxBackupBytes, maxAnalysisBytes, maxEmbeddingsBytes, maxChordsBytes)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      zip,
+      maxMusicListBytes,
+      maxBackupBytes,
+      maxAnalysisBytes,
+      maxEmbeddingsBytes,
+      maxChordsBytes,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as SongRestoreLimitsData
+    return BridgePigeonUtils.deepEquals(this.zip, other.zip) && BridgePigeonUtils.deepEquals(this.maxMusicListBytes, other.maxMusicListBytes) && BridgePigeonUtils.deepEquals(this.maxBackupBytes, other.maxBackupBytes) && BridgePigeonUtils.deepEquals(this.maxAnalysisBytes, other.maxAnalysisBytes) && BridgePigeonUtils.deepEquals(this.maxEmbeddingsBytes, other.maxEmbeddingsBytes) && BridgePigeonUtils.deepEquals(this.maxChordsBytes, other.maxChordsBytes)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + BridgePigeonUtils.deepHash(this.zip)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.maxMusicListBytes)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.maxBackupBytes)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.maxAnalysisBytes)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.maxEmbeddingsBytes)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.maxChordsBytes)
+    return result
+  }
+  override fun toString(): String {
+    return "SongRestoreLimitsData(zip=$zip, maxMusicListBytes=$maxMusicListBytes, maxBackupBytes=$maxBackupBytes, maxAnalysisBytes=$maxAnalysisBytes, maxEmbeddingsBytes=$maxEmbeddingsBytes, maxChordsBytes=$maxChordsBytes)"
+  }
+}
+
+/**
+ * What a restore would do now. The first five are all songs in the backup together.
+ *
+ * Generated class from Pigeon that represents data sent in messages.
+ */
+data class SongRestoreCountsData (
+  val toAdd: Long,
+  val hereAlready: Long,
+  /** Another file has the song's place and stays; the song is left out. */
+  val inTheWay: Long,
+  /** Twice in the backup, byte for byte, for one place: written once. */
+  val twins: Long,
+  /** Damaged, no songs, or not for this version. */
+  val notRestorable: Long,
+  /** Of [toAdd]: they go below Music, as Android doesn't let the app write to their old folder. */
+  val toOtherFolder: Long,
+  /** Of the songs to add. */
+  val songBytes: Long,
+  /** With some spare room. */
+  val neededBytes: Long,
+  /** Null when the phone doesn't say it. */
+  val freeBytes: Long? = null,
+  val hasRoom: Boolean
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): SongRestoreCountsData {
+      val toAdd = pigeonVar_list[0] as Long
+      val hereAlready = pigeonVar_list[1] as Long
+      val inTheWay = pigeonVar_list[2] as Long
+      val twins = pigeonVar_list[3] as Long
+      val notRestorable = pigeonVar_list[4] as Long
+      val toOtherFolder = pigeonVar_list[5] as Long
+      val songBytes = pigeonVar_list[6] as Long
+      val neededBytes = pigeonVar_list[7] as Long
+      val freeBytes = pigeonVar_list[8] as Long?
+      val hasRoom = pigeonVar_list[9] as Boolean
+      return SongRestoreCountsData(toAdd, hereAlready, inTheWay, twins, notRestorable, toOtherFolder, songBytes, neededBytes, freeBytes, hasRoom)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      toAdd,
+      hereAlready,
+      inTheWay,
+      twins,
+      notRestorable,
+      toOtherFolder,
+      songBytes,
+      neededBytes,
+      freeBytes,
+      hasRoom,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as SongRestoreCountsData
+    return BridgePigeonUtils.deepEquals(this.toAdd, other.toAdd) && BridgePigeonUtils.deepEquals(this.hereAlready, other.hereAlready) && BridgePigeonUtils.deepEquals(this.inTheWay, other.inTheWay) && BridgePigeonUtils.deepEquals(this.twins, other.twins) && BridgePigeonUtils.deepEquals(this.notRestorable, other.notRestorable) && BridgePigeonUtils.deepEquals(this.toOtherFolder, other.toOtherFolder) && BridgePigeonUtils.deepEquals(this.songBytes, other.songBytes) && BridgePigeonUtils.deepEquals(this.neededBytes, other.neededBytes) && BridgePigeonUtils.deepEquals(this.freeBytes, other.freeBytes) && BridgePigeonUtils.deepEquals(this.hasRoom, other.hasRoom)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + BridgePigeonUtils.deepHash(this.toAdd)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.hereAlready)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.inTheWay)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.twins)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.notRestorable)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.toOtherFolder)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.songBytes)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.neededBytes)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.freeBytes)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.hasRoom)
+    return result
+  }
+  override fun toString(): String {
+    return "SongRestoreCountsData(toAdd=$toAdd, hereAlready=$hereAlready, inTheWay=$inTheWay, twins=$twins, notRestorable=$notRestorable, toOtherFolder=$toOtherFolder, songBytes=$songBytes, neededBytes=$neededBytes, freeBytes=$freeBytes, hasRoom=$hasRoom)"
+  }
+}
+
+/** Generated class from Pigeon that represents data sent in messages. */
+data class OpenedBackupData (
+  val kind: OpenedBackupKind,
+  /**
+   * A usual backup in the cache, to be read as always. The caller deletes it, unless
+   * [SongRestoreHostApi.startRestore] took it.
+   */
+  val smallZipPath: String? = null,
+  val counts: SongRestoreCountsData? = null,
+  /** Names of the app's own files that are damaged and so not in the small backup. */
+  val damagedFiles: List<String>,
+  /** Songs that could not be read when the backup was made. */
+  val neverInBackup: Long
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): OpenedBackupData {
+      val kind = pigeonVar_list[0] as OpenedBackupKind
+      val smallZipPath = pigeonVar_list[1] as String?
+      val counts = pigeonVar_list[2] as SongRestoreCountsData?
+      val damagedFiles = pigeonVar_list[3] as List<String>
+      val neverInBackup = pigeonVar_list[4] as Long
+      return OpenedBackupData(kind, smallZipPath, counts, damagedFiles, neverInBackup)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      kind,
+      smallZipPath,
+      counts,
+      damagedFiles,
+      neverInBackup,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as OpenedBackupData
+    return BridgePigeonUtils.deepEquals(this.kind, other.kind) && BridgePigeonUtils.deepEquals(this.smallZipPath, other.smallZipPath) && BridgePigeonUtils.deepEquals(this.counts, other.counts) && BridgePigeonUtils.deepEquals(this.damagedFiles, other.damagedFiles) && BridgePigeonUtils.deepEquals(this.neverInBackup, other.neverInBackup)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + BridgePigeonUtils.deepHash(this.kind)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.smallZipPath)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.counts)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.damagedFiles)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.neverInBackup)
+    return result
+  }
+  override fun toString(): String {
+    return "OpenedBackupData(kind=$kind, smallZipPath=$smallZipPath, counts=$counts, damagedFiles=$damagedFiles, neverInBackup=$neverInBackup)"
+  }
+}
+
+/** Generated class from Pigeon that represents data sent in messages. */
+data class SongRestoreRequestData (
+  /** The picked backup, as in [SongRestoreHostApi.openBackup]. */
+  val uri: String,
+  /** [OpenedBackupData.smallZipPath]. */
+  val smallZipPath: String,
+  /** [SongRestoreCountsData.toAdd]. */
+  val songCount: Long,
+  val limits: SongRestoreLimitsData
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): SongRestoreRequestData {
+      val uri = pigeonVar_list[0] as String
+      val smallZipPath = pigeonVar_list[1] as String
+      val songCount = pigeonVar_list[2] as Long
+      val limits = pigeonVar_list[3] as SongRestoreLimitsData
+      return SongRestoreRequestData(uri, smallZipPath, songCount, limits)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      uri,
+      smallZipPath,
+      songCount,
+      limits,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as SongRestoreRequestData
+    return BridgePigeonUtils.deepEquals(this.uri, other.uri) && BridgePigeonUtils.deepEquals(this.smallZipPath, other.smallZipPath) && BridgePigeonUtils.deepEquals(this.songCount, other.songCount) && BridgePigeonUtils.deepEquals(this.limits, other.limits)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + BridgePigeonUtils.deepHash(this.uri)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.smallZipPath)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.songCount)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.limits)
+    return result
+  }
+  override fun toString(): String {
+    return "SongRestoreRequestData(uri=$uri, smallZipPath=$smallZipPath, songCount=$songCount, limits=$limits)"
+  }
+}
+
+/**
+ * Running while [end] is null.
+ *
+ * Generated class from Pigeon that represents data sent in messages.
+ */
+data class SongRestoreStateData (
+  val end: SongRestoreEndData? = null,
+  /** Of the songs to add. Null after the end, like [songCount] and [percent] (0 to 100). */
+  val songsDone: Long? = null,
+  val songCount: Long? = null,
+  val percent: Long? = null,
+  /** Songs that this restore put on the phone. Null while it runs, and when nobody could count them. */
+  val addedSongs: Long? = null,
+  val neededBytes: Long? = null,
+  val freeBytes: Long? = null
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): SongRestoreStateData {
+      val end = pigeonVar_list[0] as SongRestoreEndData?
+      val songsDone = pigeonVar_list[1] as Long?
+      val songCount = pigeonVar_list[2] as Long?
+      val percent = pigeonVar_list[3] as Long?
+      val addedSongs = pigeonVar_list[4] as Long?
+      val neededBytes = pigeonVar_list[5] as Long?
+      val freeBytes = pigeonVar_list[6] as Long?
+      return SongRestoreStateData(end, songsDone, songCount, percent, addedSongs, neededBytes, freeBytes)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      end,
+      songsDone,
+      songCount,
+      percent,
+      addedSongs,
+      neededBytes,
+      freeBytes,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as SongRestoreStateData
+    return BridgePigeonUtils.deepEquals(this.end, other.end) && BridgePigeonUtils.deepEquals(this.songsDone, other.songsDone) && BridgePigeonUtils.deepEquals(this.songCount, other.songCount) && BridgePigeonUtils.deepEquals(this.percent, other.percent) && BridgePigeonUtils.deepEquals(this.addedSongs, other.addedSongs) && BridgePigeonUtils.deepEquals(this.neededBytes, other.neededBytes) && BridgePigeonUtils.deepEquals(this.freeBytes, other.freeBytes)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + BridgePigeonUtils.deepHash(this.end)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.songsDone)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.songCount)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.percent)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.addedSongs)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.neededBytes)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.freeBytes)
+    return result
+  }
+  override fun toString(): String {
+    return "SongRestoreStateData(end=$end, songsDone=$songsDone, songCount=$songCount, percent=$percent, addedSongs=$addedSongs, neededBytes=$neededBytes, freeBytes=$freeBytes)"
+  }
+}
+
+/**
+ * The songs of a backup are back, its playlists are not restored yet.
+ *
+ * Generated class from Pigeon that represents data sent in messages.
+ */
+data class UnfinishedRestoreData (
+  val id: String,
+  /**
+   * A usual backup, to be read as always. Not to be deleted: see
+   * [SongRestoreHostApi.forgetUnfinishedRestore].
+   */
+  val smallZipPath: String,
+  /** Of [SongRestoreHostApi.placedSongs]. */
+  val pieceCount: Long,
+  /** With [hereAlready] and [leftOut] all songs in the backup. */
+  val added: Long,
+  val hereAlready: Long,
+  val leftOut: Long
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): UnfinishedRestoreData {
+      val id = pigeonVar_list[0] as String
+      val smallZipPath = pigeonVar_list[1] as String
+      val pieceCount = pigeonVar_list[2] as Long
+      val added = pigeonVar_list[3] as Long
+      val hereAlready = pigeonVar_list[4] as Long
+      val leftOut = pigeonVar_list[5] as Long
+      return UnfinishedRestoreData(id, smallZipPath, pieceCount, added, hereAlready, leftOut)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      id,
+      smallZipPath,
+      pieceCount,
+      added,
+      hereAlready,
+      leftOut,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as UnfinishedRestoreData
+    return BridgePigeonUtils.deepEquals(this.id, other.id) && BridgePigeonUtils.deepEquals(this.smallZipPath, other.smallZipPath) && BridgePigeonUtils.deepEquals(this.pieceCount, other.pieceCount) && BridgePigeonUtils.deepEquals(this.added, other.added) && BridgePigeonUtils.deepEquals(this.hereAlready, other.hereAlready) && BridgePigeonUtils.deepEquals(this.leftOut, other.leftOut)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + BridgePigeonUtils.deepHash(this.id)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.smallZipPath)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.pieceCount)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.added)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.hereAlready)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.leftOut)
+    return result
+  }
+  override fun toString(): String {
+    return "UnfinishedRestoreData(id=$id, smallZipPath=$smallZipPath, pieceCount=$pieceCount, added=$added, hereAlready=$hereAlready, leftOut=$leftOut)"
+  }
+}
+
+/**
+ * A song of the backup: on this phone at [pathHere], or left out because of [reason].
+ *
+ * Generated class from Pigeon that represents data sent in messages.
+ */
+data class PlacedSongData (
+  /** On the phone that made the backup, as in its list of songs. */
+  val path: String,
+  /** Can have another folder or file name than [path]. */
+  val pathHere: String? = null,
+  /** This restore put it there. */
+  val isNew: Boolean,
+  val reason: SongLeftOutReason? = null,
+  val fileInTheWay: String? = null
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): PlacedSongData {
+      val path = pigeonVar_list[0] as String
+      val pathHere = pigeonVar_list[1] as String?
+      val isNew = pigeonVar_list[2] as Boolean
+      val reason = pigeonVar_list[3] as SongLeftOutReason?
+      val fileInTheWay = pigeonVar_list[4] as String?
+      return PlacedSongData(path, pathHere, isNew, reason, fileInTheWay)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      path,
+      pathHere,
+      isNew,
+      reason,
+      fileInTheWay,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as PlacedSongData
+    return BridgePigeonUtils.deepEquals(this.path, other.path) && BridgePigeonUtils.deepEquals(this.pathHere, other.pathHere) && BridgePigeonUtils.deepEquals(this.isNew, other.isNew) && BridgePigeonUtils.deepEquals(this.reason, other.reason) && BridgePigeonUtils.deepEquals(this.fileInTheWay, other.fileInTheWay)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + BridgePigeonUtils.deepHash(this.path)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.pathHere)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.isNew)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.reason)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.fileInTheWay)
+    return result
+  }
+  override fun toString(): String {
+    return "PlacedSongData(path=$path, pathHere=$pathHere, isNew=$isNew, reason=$reason, fileInTheWay=$fileInTheWay)"
+  }
+}
+
+/** Generated class from Pigeon that represents data sent in messages. */
 data class SleepTimerData (
   val kind: SleepTimerKind,
   /** The choice the timer started with; 0 for the other kinds. */
@@ -3866,270 +4724,350 @@ private open class BridgePigeonCodec : StandardMessageCodec() {
       }
       146.toByte() -> {
         (readValue(buffer) as Long?)?.let {
-          SleepTimerKind.ofRaw(it.toInt())
+          FullBackupEndData.ofRaw(it.toInt())
         }
       }
       147.toByte() -> {
-        (readValue(buffer) as? List<Any?>)?.let {
-          MusicFolder.fromList(it)
+        (readValue(buffer) as Long?)?.let {
+          OpenedBackupKind.ofRaw(it.toInt())
         }
       }
       148.toByte() -> {
-        (readValue(buffer) as? List<Any?>)?.let {
-          SongRecord.fromList(it)
+        (readValue(buffer) as Long?)?.let {
+          SongRestoreEndData.ofRaw(it.toInt())
         }
       }
       149.toByte() -> {
-        (readValue(buffer) as? List<Any?>)?.let {
-          QueueItem.fromList(it)
+        (readValue(buffer) as Long?)?.let {
+          SongLeftOutReason.ofRaw(it.toInt())
         }
       }
       150.toByte() -> {
-        (readValue(buffer) as? List<Any?>)?.let {
-          PlayerState.fromList(it)
+        (readValue(buffer) as Long?)?.let {
+          SleepTimerKind.ofRaw(it.toInt())
         }
       }
       151.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          ExportFolder.fromList(it)
+          MusicFolder.fromList(it)
         }
       }
       152.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          TextFile.fromList(it)
+          SongRecord.fromList(it)
         }
       }
       153.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          SaveTextFilesResult.fromList(it)
+          QueueItem.fromList(it)
         }
       }
       154.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          OpenedFile.fromList(it)
+          PlayerState.fromList(it)
         }
       }
       155.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          FinishedPlay.fromList(it)
+          ExportFolder.fromList(it)
         }
       }
       156.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          AnalysedStyle.fromList(it)
+          TextFile.fromList(it)
         }
       }
       157.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          AnalysisTimings.fromList(it)
+          SaveTextFilesResult.fromList(it)
         }
       }
       158.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          SongAnalysisResult.fromList(it)
+          OpenedFile.fromList(it)
         }
       }
       159.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          AnalysisJobStatus.fromList(it)
+          FinishedPlay.fromList(it)
         }
       }
       160.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          PhoneAnalysisResult.fromList(it)
+          AnalysedStyle.fromList(it)
         }
       }
       161.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          SongExtras.fromList(it)
+          AnalysisTimings.fromList(it)
         }
       }
       162.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          AnalysisPartVersions.fromList(it)
+          SongAnalysisResult.fromList(it)
         }
       }
       163.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          BatteryHelperInfo.fromList(it)
+          AnalysisJobStatus.fromList(it)
         }
       }
       164.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          LyricsTimedLine.fromList(it)
+          PhoneAnalysisResult.fromList(it)
         }
       }
       165.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          SongLyricsFound.fromList(it)
+          SongExtras.fromList(it)
         }
       }
       166.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          EqPoint.fromList(it)
+          AnalysisPartVersions.fromList(it)
         }
       }
       167.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          EqFilter.fromList(it)
+          BatteryHelperInfo.fromList(it)
         }
       }
       168.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          OutputSound.fromList(it)
+          LyricsTimedLine.fromList(it)
         }
       }
       169.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          SoundOutput.fromList(it)
+          SongLyricsFound.fromList(it)
         }
       }
       170.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          SoundState.fromList(it)
+          EqPoint.fromList(it)
         }
       }
       171.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          LevelledSong.fromList(it)
+          EqFilter.fromList(it)
         }
       }
       172.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          SoundEffects.fromList(it)
+          OutputSound.fromList(it)
         }
       }
       173.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          FolderFileInfo.fromList(it)
+          SoundOutput.fromList(it)
         }
       }
       174.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          FilePicture.fromList(it)
+          SoundState.fromList(it)
         }
       }
       175.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          SongFileTags.fromList(it)
+          LevelledSong.fromList(it)
         }
       }
       176.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          PictureFile.fromList(it)
+          SoundEffects.fromList(it)
         }
       }
       177.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          SongPictureFiles.fromList(it)
+          FolderFileInfo.fromList(it)
         }
       }
       178.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          SongTagEdit.fromList(it)
+          FilePicture.fromList(it)
         }
       }
       179.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          SongTagWriteResult.fromList(it)
+          SongFileTags.fromList(it)
         }
       }
       180.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          SongTrashResult.fromList(it)
+          PictureFile.fromList(it)
         }
       }
       181.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          PlaybackSettings.fromList(it)
+          SongPictureFiles.fromList(it)
         }
       }
       182.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          ServiceQueueReplacement.fromList(it)
+          SongTagEdit.fromList(it)
         }
       }
       183.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          TrimSongInfo.fromList(it)
+          SongTagWriteResult.fromList(it)
         }
       }
       184.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          TrimWaveformData.fromList(it)
+          SongTrashResult.fromList(it)
         }
       }
       185.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          TrimResult.fromList(it)
+          PlaybackSettings.fromList(it)
         }
       }
       186.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          TrimDecoding.fromList(it)
+          ServiceQueueReplacement.fromList(it)
         }
       }
       187.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          ZipSong.fromList(it)
+          TrimSongInfo.fromList(it)
         }
       }
       188.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          SongZipRequest.fromList(it)
+          TrimWaveformData.fromList(it)
         }
       }
       189.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          BrokenSong.fromList(it)
+          TrimResult.fromList(it)
         }
       }
       190.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          SongPutBackResult.fromList(it)
+          TrimDecoding.fromList(it)
         }
       }
       191.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          ChordData.fromList(it)
+          ZipSong.fromList(it)
         }
       }
       192.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          SongChordsData.fromList(it)
+          SongZipRequest.fromList(it)
         }
       }
       193.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          LibraryChordsSongData.fromList(it)
+          BrokenSong.fromList(it)
         }
       }
       194.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          LibraryChordsStatusData.fromList(it)
+          SongPutBackResult.fromList(it)
         }
       }
       195.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          LibraryChordsResultData.fromList(it)
+          ChordData.fromList(it)
         }
       }
       196.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          SongFilePlanData.fromList(it)
+          SongChordsData.fromList(it)
         }
       }
       197.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          SongFileRequestData.fromList(it)
+          LibraryChordsSongData.fromList(it)
         }
       }
       198.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          SongFileStatusData.fromList(it)
+          LibraryChordsStatusData.fromList(it)
         }
       }
       199.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          LibraryChordsResultData.fromList(it)
+        }
+      }
+      200.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          SongFilePlanData.fromList(it)
+        }
+      }
+      201.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          SongFileRequestData.fromList(it)
+        }
+      }
+      202.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          SongFileStatusData.fromList(it)
+        }
+      }
+      203.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          FullBackupSongData.fromList(it)
+        }
+      }
+      204.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          FullBackupLimitsData.fromList(it)
+        }
+      }
+      205.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          FullBackupRequestData.fromList(it)
+        }
+      }
+      206.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          FullBackupLeftOutData.fromList(it)
+        }
+      }
+      207.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          FullBackupStateData.fromList(it)
+        }
+      }
+      208.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          SongRestoreLimitsData.fromList(it)
+        }
+      }
+      209.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          SongRestoreCountsData.fromList(it)
+        }
+      }
+      210.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          OpenedBackupData.fromList(it)
+        }
+      }
+      211.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          SongRestoreRequestData.fromList(it)
+        }
+      }
+      212.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          SongRestoreStateData.fromList(it)
+        }
+      }
+      213.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          UnfinishedRestoreData.fromList(it)
+        }
+      }
+      214.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          PlacedSongData.fromList(it)
+        }
+      }
+      215.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
           SleepTimerData.fromList(it)
         }
@@ -4207,220 +5145,284 @@ private open class BridgePigeonCodec : StandardMessageCodec() {
         stream.write(145)
         writeValue(stream, value.raw.toLong())
       }
-      is SleepTimerKind -> {
+      is FullBackupEndData -> {
         stream.write(146)
         writeValue(stream, value.raw.toLong())
       }
-      is MusicFolder -> {
+      is OpenedBackupKind -> {
         stream.write(147)
-        writeValue(stream, value.toList())
+        writeValue(stream, value.raw.toLong())
       }
-      is SongRecord -> {
+      is SongRestoreEndData -> {
         stream.write(148)
-        writeValue(stream, value.toList())
+        writeValue(stream, value.raw.toLong())
       }
-      is QueueItem -> {
+      is SongLeftOutReason -> {
         stream.write(149)
-        writeValue(stream, value.toList())
+        writeValue(stream, value.raw.toLong())
       }
-      is PlayerState -> {
+      is SleepTimerKind -> {
         stream.write(150)
-        writeValue(stream, value.toList())
+        writeValue(stream, value.raw.toLong())
       }
-      is ExportFolder -> {
+      is MusicFolder -> {
         stream.write(151)
         writeValue(stream, value.toList())
       }
-      is TextFile -> {
+      is SongRecord -> {
         stream.write(152)
         writeValue(stream, value.toList())
       }
-      is SaveTextFilesResult -> {
+      is QueueItem -> {
         stream.write(153)
         writeValue(stream, value.toList())
       }
-      is OpenedFile -> {
+      is PlayerState -> {
         stream.write(154)
         writeValue(stream, value.toList())
       }
-      is FinishedPlay -> {
+      is ExportFolder -> {
         stream.write(155)
         writeValue(stream, value.toList())
       }
-      is AnalysedStyle -> {
+      is TextFile -> {
         stream.write(156)
         writeValue(stream, value.toList())
       }
-      is AnalysisTimings -> {
+      is SaveTextFilesResult -> {
         stream.write(157)
         writeValue(stream, value.toList())
       }
-      is SongAnalysisResult -> {
+      is OpenedFile -> {
         stream.write(158)
         writeValue(stream, value.toList())
       }
-      is AnalysisJobStatus -> {
+      is FinishedPlay -> {
         stream.write(159)
         writeValue(stream, value.toList())
       }
-      is PhoneAnalysisResult -> {
+      is AnalysedStyle -> {
         stream.write(160)
         writeValue(stream, value.toList())
       }
-      is SongExtras -> {
+      is AnalysisTimings -> {
         stream.write(161)
         writeValue(stream, value.toList())
       }
-      is AnalysisPartVersions -> {
+      is SongAnalysisResult -> {
         stream.write(162)
         writeValue(stream, value.toList())
       }
-      is BatteryHelperInfo -> {
+      is AnalysisJobStatus -> {
         stream.write(163)
         writeValue(stream, value.toList())
       }
-      is LyricsTimedLine -> {
+      is PhoneAnalysisResult -> {
         stream.write(164)
         writeValue(stream, value.toList())
       }
-      is SongLyricsFound -> {
+      is SongExtras -> {
         stream.write(165)
         writeValue(stream, value.toList())
       }
-      is EqPoint -> {
+      is AnalysisPartVersions -> {
         stream.write(166)
         writeValue(stream, value.toList())
       }
-      is EqFilter -> {
+      is BatteryHelperInfo -> {
         stream.write(167)
         writeValue(stream, value.toList())
       }
-      is OutputSound -> {
+      is LyricsTimedLine -> {
         stream.write(168)
         writeValue(stream, value.toList())
       }
-      is SoundOutput -> {
+      is SongLyricsFound -> {
         stream.write(169)
         writeValue(stream, value.toList())
       }
-      is SoundState -> {
+      is EqPoint -> {
         stream.write(170)
         writeValue(stream, value.toList())
       }
-      is LevelledSong -> {
+      is EqFilter -> {
         stream.write(171)
         writeValue(stream, value.toList())
       }
-      is SoundEffects -> {
+      is OutputSound -> {
         stream.write(172)
         writeValue(stream, value.toList())
       }
-      is FolderFileInfo -> {
+      is SoundOutput -> {
         stream.write(173)
         writeValue(stream, value.toList())
       }
-      is FilePicture -> {
+      is SoundState -> {
         stream.write(174)
         writeValue(stream, value.toList())
       }
-      is SongFileTags -> {
+      is LevelledSong -> {
         stream.write(175)
         writeValue(stream, value.toList())
       }
-      is PictureFile -> {
+      is SoundEffects -> {
         stream.write(176)
         writeValue(stream, value.toList())
       }
-      is SongPictureFiles -> {
+      is FolderFileInfo -> {
         stream.write(177)
         writeValue(stream, value.toList())
       }
-      is SongTagEdit -> {
+      is FilePicture -> {
         stream.write(178)
         writeValue(stream, value.toList())
       }
-      is SongTagWriteResult -> {
+      is SongFileTags -> {
         stream.write(179)
         writeValue(stream, value.toList())
       }
-      is SongTrashResult -> {
+      is PictureFile -> {
         stream.write(180)
         writeValue(stream, value.toList())
       }
-      is PlaybackSettings -> {
+      is SongPictureFiles -> {
         stream.write(181)
         writeValue(stream, value.toList())
       }
-      is ServiceQueueReplacement -> {
+      is SongTagEdit -> {
         stream.write(182)
         writeValue(stream, value.toList())
       }
-      is TrimSongInfo -> {
+      is SongTagWriteResult -> {
         stream.write(183)
         writeValue(stream, value.toList())
       }
-      is TrimWaveformData -> {
+      is SongTrashResult -> {
         stream.write(184)
         writeValue(stream, value.toList())
       }
-      is TrimResult -> {
+      is PlaybackSettings -> {
         stream.write(185)
         writeValue(stream, value.toList())
       }
-      is TrimDecoding -> {
+      is ServiceQueueReplacement -> {
         stream.write(186)
         writeValue(stream, value.toList())
       }
-      is ZipSong -> {
+      is TrimSongInfo -> {
         stream.write(187)
         writeValue(stream, value.toList())
       }
-      is SongZipRequest -> {
+      is TrimWaveformData -> {
         stream.write(188)
         writeValue(stream, value.toList())
       }
-      is BrokenSong -> {
+      is TrimResult -> {
         stream.write(189)
         writeValue(stream, value.toList())
       }
-      is SongPutBackResult -> {
+      is TrimDecoding -> {
         stream.write(190)
         writeValue(stream, value.toList())
       }
-      is ChordData -> {
+      is ZipSong -> {
         stream.write(191)
         writeValue(stream, value.toList())
       }
-      is SongChordsData -> {
+      is SongZipRequest -> {
         stream.write(192)
         writeValue(stream, value.toList())
       }
-      is LibraryChordsSongData -> {
+      is BrokenSong -> {
         stream.write(193)
         writeValue(stream, value.toList())
       }
-      is LibraryChordsStatusData -> {
+      is SongPutBackResult -> {
         stream.write(194)
         writeValue(stream, value.toList())
       }
-      is LibraryChordsResultData -> {
+      is ChordData -> {
         stream.write(195)
         writeValue(stream, value.toList())
       }
-      is SongFilePlanData -> {
+      is SongChordsData -> {
         stream.write(196)
         writeValue(stream, value.toList())
       }
-      is SongFileRequestData -> {
+      is LibraryChordsSongData -> {
         stream.write(197)
         writeValue(stream, value.toList())
       }
-      is SongFileStatusData -> {
+      is LibraryChordsStatusData -> {
         stream.write(198)
         writeValue(stream, value.toList())
       }
-      is SleepTimerData -> {
+      is LibraryChordsResultData -> {
         stream.write(199)
+        writeValue(stream, value.toList())
+      }
+      is SongFilePlanData -> {
+        stream.write(200)
+        writeValue(stream, value.toList())
+      }
+      is SongFileRequestData -> {
+        stream.write(201)
+        writeValue(stream, value.toList())
+      }
+      is SongFileStatusData -> {
+        stream.write(202)
+        writeValue(stream, value.toList())
+      }
+      is FullBackupSongData -> {
+        stream.write(203)
+        writeValue(stream, value.toList())
+      }
+      is FullBackupLimitsData -> {
+        stream.write(204)
+        writeValue(stream, value.toList())
+      }
+      is FullBackupRequestData -> {
+        stream.write(205)
+        writeValue(stream, value.toList())
+      }
+      is FullBackupLeftOutData -> {
+        stream.write(206)
+        writeValue(stream, value.toList())
+      }
+      is FullBackupStateData -> {
+        stream.write(207)
+        writeValue(stream, value.toList())
+      }
+      is SongRestoreLimitsData -> {
+        stream.write(208)
+        writeValue(stream, value.toList())
+      }
+      is SongRestoreCountsData -> {
+        stream.write(209)
+        writeValue(stream, value.toList())
+      }
+      is OpenedBackupData -> {
+        stream.write(210)
+        writeValue(stream, value.toList())
+      }
+      is SongRestoreRequestData -> {
+        stream.write(211)
+        writeValue(stream, value.toList())
+      }
+      is SongRestoreStateData -> {
+        stream.write(212)
+        writeValue(stream, value.toList())
+      }
+      is UnfinishedRestoreData -> {
+        stream.write(213)
+        writeValue(stream, value.toList())
+      }
+      is PlacedSongData -> {
+        stream.write(214)
+        writeValue(stream, value.toList())
+      }
+      is SleepTimerData -> {
+        stream.write(215)
         writeValue(stream, value.toList())
       }
       else -> super.writeValue(stream, value)
@@ -8403,6 +9405,416 @@ class SongFileEvents(private val binaryMessenger: BinaryMessenger, private val m
       val channelName = "dev.flutter.pigeon.music_player.SongFileEvents.onSongFileStatus$separatedMessageChannelSuffix"
       val channel = BasicMessageChannel<Any?>(binaryMessenger, channelName, codec)
       channel.send(listOf(statusArg)) {
+        if (it is List<*>) {
+          if (it.size > 1) {
+            continuation.resumeWithException(BridgeError(it[0] as String, it[1] as String, it[2] as String?))
+          } else {
+            continuation.resume(Unit)
+          }
+        } else {
+          continuation.resumeWithException(BridgePigeonUtils.createConnectionError(channelName))
+        } 
+      }
+    }
+  }
+}
+/** Generated interface from Pigeon that represents a handler of messages from Flutter. */
+interface FullBackupHostApi {
+  /**
+   * True: the file at `smallZipPath` was taken over (moved) and the backup runs. False while
+   * another one runs; the file is then still there. Fails when the file can't be taken over.
+   */
+  suspend fun startBackup(request: FullBackupRequestData): Boolean
+  /** Answers after the last [FullBackupEvents.onFullBackupChanged] of the backup. */
+  suspend fun stop()
+  /**
+   * The backup that is running, or how the last one ended, also in an earlier run of the app, until
+   * [forgetEnd]. Null when there is nothing to tell.
+   */
+  suspend fun state(): FullBackupStateData?
+  /** The user has seen the end. Nothing happens while a backup runs. */
+  suspend fun forgetEnd()
+
+  companion object {
+    /** The codec used by FullBackupHostApi. */
+    val codec: MessageCodec<Any?> by lazy {
+      BridgePigeonCodec()
+    }
+    /** Sets up an instance of `FullBackupHostApi` to handle messages through the `binaryMessenger`. */
+    @JvmOverloads
+    fun setUp(binaryMessenger: BinaryMessenger, api: FullBackupHostApi?, messageChannelSuffix: String = "") {
+      val separatedMessageChannelSuffix = if (messageChannelSuffix.isNotEmpty()) ".$messageChannelSuffix" else ""
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.music_player.FullBackupHostApi.startBackup$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val requestArg = args[0] as FullBackupRequestData
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.startBackup(requestArg))
+              } catch (exception: Throwable) {
+                BridgePigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.music_player.FullBackupHostApi.stop$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                api.stop()
+                listOf(null)
+              } catch (exception: Throwable) {
+                BridgePigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.music_player.FullBackupHostApi.state$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.state())
+              } catch (exception: Throwable) {
+                BridgePigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.music_player.FullBackupHostApi.forgetEnd$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                api.forgetEnd()
+                listOf(null)
+              } catch (exception: Throwable) {
+                BridgePigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+    }
+  }
+}
+/**
+ * Kotlin → Flutter.
+ *
+ * Generated class from Pigeon that represents Flutter messages that can be called from Kotlin.
+ */
+class FullBackupEvents(private val binaryMessenger: BinaryMessenger, private val messageChannelSuffix: String = "") {
+  companion object {
+    /** The codec used by FullBackupEvents. */
+    val codec: MessageCodec<Any?> by lazy {
+      BridgePigeonCodec()
+    }
+  }
+  /**
+   * The start, each step and the end; at most 200 for each backup. Also, soon after the app's start,
+   * that an earlier one was cut off.
+   */
+  suspend fun onFullBackupChanged(stateArg: FullBackupStateData)
+{
+    val separatedMessageChannelSuffix = if (messageChannelSuffix.isNotEmpty()) ".$messageChannelSuffix" else ""
+    return suspendCancellableCoroutine { continuation ->
+      val channelName = "dev.flutter.pigeon.music_player.FullBackupEvents.onFullBackupChanged$separatedMessageChannelSuffix"
+      val channel = BasicMessageChannel<Any?>(binaryMessenger, channelName, codec)
+      channel.send(listOf(stateArg)) {
+        if (it is List<*>) {
+          if (it.size > 1) {
+            continuation.resumeWithException(BridgeError(it[0] as String, it[1] as String, it[2] as String?))
+          } else {
+            continuation.resume(Unit)
+          }
+        } else {
+          continuation.resumeWithException(BridgePigeonUtils.createConnectionError(channelName))
+        } 
+      }
+    }
+  }
+}
+/** Generated interface from Pigeon that represents a handler of messages from Flutter. */
+interface SongRestoreHostApi {
+  /** False before Android 10: a full backup can then be opened, and restored without its songs. */
+  fun canRestoreSongs(): Boolean
+  /** The address for [openBackup] of [fileName] in the backup folder; null when it is not there. */
+  suspend fun addressInFolder(treeUri: String, fileName: String): String?
+  /**
+   * Looks into the backup at the content address [uri] and at the phone, and changes nothing. Can
+   * take seconds. Fails when the file or the phone's list of files can't be read.
+   */
+  suspend fun openBackup(uri: String, limits: SongRestoreLimitsData): OpenedBackupData
+  /**
+   * True: the small backup was taken over (moved) and the restore runs. False while a restore or a
+   * backup runs; the small backup is then still there. Fails when it can't be taken over.
+   */
+  suspend fun startRestore(request: SongRestoreRequestData): Boolean
+  /** Answers after the last [SongRestoreEvents.onSongRestoreChanged] of the restore. */
+  suspend fun stopRestore()
+  /**
+   * The restore that is running, or how the last one ended, also in an earlier run of the app, until
+   * [forgetRestoreEnd]. Null when there is nothing to tell.
+   */
+  suspend fun restoreState(): SongRestoreStateData?
+  /** The user has seen the end. Nothing happens while a restore runs. An unfinished restore stays. */
+  suspend fun forgetRestoreEnd()
+  /**
+   * Null when no playlists wait. Stays the same until [forgetUnfinishedRestore], or until a later
+   * restore brought all its songs back.
+   */
+  suspend fun unfinishedRestore(): UnfinishedRestoreData?
+  /**
+   * The songs of piece [index] (0 to `pieceCount` - 1) of the unfinished restore [id], in the order
+   * of the backup. In pieces, as there can be tens of thousands.
+   */
+  suspend fun placedSongs(id: String, index: Long): List<PlacedSongData>
+  /**
+   * The playlists of [id] are restored, or the user doesn't want them. Deletes the small backup and
+   * the list of songs. Nothing happens for another id.
+   */
+  suspend fun forgetUnfinishedRestore(id: String)
+
+  companion object {
+    /** The codec used by SongRestoreHostApi. */
+    val codec: MessageCodec<Any?> by lazy {
+      BridgePigeonCodec()
+    }
+    /** Sets up an instance of `SongRestoreHostApi` to handle messages through the `binaryMessenger`. */
+    @JvmOverloads
+    fun setUp(binaryMessenger: BinaryMessenger, api: SongRestoreHostApi?, messageChannelSuffix: String = "") {
+      val separatedMessageChannelSuffix = if (messageChannelSuffix.isNotEmpty()) ".$messageChannelSuffix" else ""
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.music_player.SongRestoreHostApi.canRestoreSongs$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            val wrapped: List<Any?> = try {
+              listOf(api.canRestoreSongs())
+            } catch (exception: Throwable) {
+              BridgePigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.music_player.SongRestoreHostApi.addressInFolder$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val treeUriArg = args[0] as String
+            val fileNameArg = args[1] as String
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.addressInFolder(treeUriArg, fileNameArg))
+              } catch (exception: Throwable) {
+                BridgePigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.music_player.SongRestoreHostApi.openBackup$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val uriArg = args[0] as String
+            val limitsArg = args[1] as SongRestoreLimitsData
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.openBackup(uriArg, limitsArg))
+              } catch (exception: Throwable) {
+                BridgePigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.music_player.SongRestoreHostApi.startRestore$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val requestArg = args[0] as SongRestoreRequestData
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.startRestore(requestArg))
+              } catch (exception: Throwable) {
+                BridgePigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.music_player.SongRestoreHostApi.stopRestore$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                api.stopRestore()
+                listOf(null)
+              } catch (exception: Throwable) {
+                BridgePigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.music_player.SongRestoreHostApi.restoreState$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.restoreState())
+              } catch (exception: Throwable) {
+                BridgePigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.music_player.SongRestoreHostApi.forgetRestoreEnd$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                api.forgetRestoreEnd()
+                listOf(null)
+              } catch (exception: Throwable) {
+                BridgePigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.music_player.SongRestoreHostApi.unfinishedRestore$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.unfinishedRestore())
+              } catch (exception: Throwable) {
+                BridgePigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.music_player.SongRestoreHostApi.placedSongs$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val idArg = args[0] as String
+            val indexArg = args[1] as Long
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.placedSongs(idArg, indexArg))
+              } catch (exception: Throwable) {
+                BridgePigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.music_player.SongRestoreHostApi.forgetUnfinishedRestore$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val idArg = args[0] as String
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                api.forgetUnfinishedRestore(idArg)
+                listOf(null)
+              } catch (exception: Throwable) {
+                BridgePigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+    }
+  }
+}
+/**
+ * Kotlin → Flutter.
+ *
+ * Generated class from Pigeon that represents Flutter messages that can be called from Kotlin.
+ */
+class SongRestoreEvents(private val binaryMessenger: BinaryMessenger, private val messageChannelSuffix: String = "") {
+  companion object {
+    /** The codec used by SongRestoreEvents. */
+    val codec: MessageCodec<Any?> by lazy {
+      BridgePigeonCodec()
+    }
+  }
+  /**
+   * The start, each step and the end; at most 200 for each restore. Also, soon after the app's start,
+   * what became of an earlier one.
+   */
+  suspend fun onSongRestoreChanged(stateArg: SongRestoreStateData)
+{
+    val separatedMessageChannelSuffix = if (messageChannelSuffix.isNotEmpty()) ".$messageChannelSuffix" else ""
+    return suspendCancellableCoroutine { continuation ->
+      val channelName = "dev.flutter.pigeon.music_player.SongRestoreEvents.onSongRestoreChanged$separatedMessageChannelSuffix"
+      val channel = BasicMessageChannel<Any?>(binaryMessenger, channelName, codec)
+      channel.send(listOf(stateArg)) {
         if (it is List<*>) {
           if (it.size > 1) {
             continuation.resumeWithException(BridgeError(it[0] as String, it[1] as String, it[2] as String?))

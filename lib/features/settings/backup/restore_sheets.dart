@@ -19,8 +19,10 @@ import '../../../core/widgets/whole_words.dart';
 import '../../../data/backup/backup_document.dart';
 import '../../../data/backup/backup_file_exception.dart';
 import '../../../data/backup/backup_service.dart';
+import '../../../data/backup/song_restore_result.dart';
 import 'backup_widgets.dart';
 import 'backup_wording.dart';
+import 'song_restore_widgets.dart';
 
 /// Design `.im-missing .srow`.
 const double _missingSongRowHeight = 56;
@@ -41,6 +43,7 @@ class RestoreConfirmSheet extends StatefulWidget {
     required this.madeAt,
     required this.clock,
     required this.onRestore,
+    this.songs,
   });
 
   final BackupDocument document;
@@ -48,6 +51,9 @@ class RestoreConfirmSheet extends StatefulWidget {
   final DateTime madeAt;
   final Clock clock;
   final Future<void> Function() onRestore;
+
+  /// When the backup has songs in it.
+  final PickedRestoreWithSongs? songs;
 
   @override
   State<RestoreConfirmSheet> createState() => _RestoreConfirmSheetState();
@@ -102,7 +108,9 @@ class _RestoreConfirmSheetState extends State<RestoreConfirmSheet> {
             ),
           ],
         ),
-        child: isResults ? _ResultsQuestion(widget.document) : _BackupQuestion(widget.document),
+        child: isResults
+            ? _ResultsQuestion(widget.document)
+            : _BackupQuestion(widget.document, songs: widget.songs),
       ),
     );
   }
@@ -110,19 +118,14 @@ class _RestoreConfirmSheetState extends State<RestoreConfirmSheet> {
 
 /// "Restore this backup?": what the backup holds, and the warning that it replaces what is here.
 class _BackupQuestion extends StatelessWidget {
-  const _BackupQuestion(this.document);
+  const _BackupQuestion(this.document, {this.songs});
 
   final BackupDocument document;
+  final PickedRestoreWithSongs? songs;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final caution = AppColors.of(context);
-    // Design `.stg-warn` (tonal-settings.css:54-57): 13/19, bold 650.
-    final textStyle = context.appText.note.copyWith(
-      color: caution.onCautionContainer,
-      height: 19 / 13,
-    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -151,53 +154,69 @@ class _BackupQuestion extends StatelessWidget {
           hasSettings: document.settings != null,
           isInSheet: true,
         ),
-        // The amber warning box (design `.stg-warn`): margin 12 16 0, padding 14 16, gap 12,
-        // a 22 dp icon.
-        Container(
-          margin: const EdgeInsets.fromLTRB(
-            AppSpacing.listSide,
-            AppSpacing.md,
-            AppSpacing.listSide,
-            0,
-          ),
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: 14),
-          decoration: BoxDecoration(
-            color: caution.cautionContainer,
-            borderRadius: AppRadii.cardRadius,
-          ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Icon(AppIcons.warning, size: 22, color: caution.onCautionContainer),
-              const SizedBox(width: AppSpacing.md),
-              Expanded(
-                child: WholeWords(
-                  child: Text.rich(
-                    TextSpan(
-                      children: [
-                        TextSpan(
-                          // Each of these came later than the next: a backup with notes has own
-                          // progressions too, and one with those says something about sounds.
-                          text: document.notes != null
-                              ? l10n.backupRestoreWarningStrongWithNotes
-                              : document.ownProgressions != null
-                              ? l10n.backupRestoreWarningStrongWithProgressions
-                              : document.ownSoundCount == null
-                              ? l10n.backupRestoreWarningStrong
-                              : l10n.backupRestoreWarningStrongWithSounds,
-                          style: const TextStyle(fontWeight: AppFontWeights.semiBoldPlus),
-                        ),
-                        TextSpan(text: ' ${l10n.backupRestoreWarningRest}'),
-                      ],
-                    ),
-                    style: textStyle,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
+        if (songs case final songs?) RestoreSongsCard(songs),
+        RestoreWarning(document, hasSongs: songs?.canRestoreSongs ?? false),
       ],
+    );
+  }
+}
+
+/// The amber warning box (design `.stg-warn`): margin 12 16 0, padding 14 16, gap 12, a 22 dp icon.
+class RestoreWarning extends StatelessWidget {
+  const RestoreWarning(this.document, {super.key, this.hasSongs = false});
+
+  final BackupDocument document;
+
+  /// Songs are added to the phone too.
+  final bool hasSongs;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final caution = AppColors.of(context);
+    // Design `.stg-warn` (tonal-settings.css:54-57): 13/19, bold 650.
+    final textStyle = context.appText.note.copyWith(
+      color: caution.onCautionContainer,
+      height: 19 / 13,
+    );
+    return Container(
+      margin: const EdgeInsets.fromLTRB(AppSpacing.listSide, AppSpacing.md, AppSpacing.listSide, 0),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: 14),
+      decoration: BoxDecoration(color: caution.cautionContainer, borderRadius: AppRadii.cardRadius),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(AppIcons.warning, size: 22, color: caution.onCautionContainer),
+          const SizedBox(width: AppSpacing.md),
+          Expanded(
+            child: WholeWords(
+              child: Text.rich(
+                TextSpan(
+                  children: [
+                    TextSpan(
+                      // Each of these came later than the next: a backup with notes has own
+                      // progressions too, and one with those says something about sounds.
+                      text: document.notes != null
+                          ? l10n.backupRestoreWarningStrongWithNotes
+                          : document.ownProgressions != null
+                          ? l10n.backupRestoreWarningStrongWithProgressions
+                          : document.ownSoundCount == null
+                          ? l10n.backupRestoreWarningStrong
+                          : l10n.backupRestoreWarningStrongWithSounds,
+                      style: const TextStyle(fontWeight: AppFontWeights.semiBoldPlus),
+                    ),
+                    TextSpan(
+                      text:
+                          ' ${hasSongs ? l10n.songRestoreWarningRest : l10n.backupRestoreWarningRest}',
+                    ),
+                  ],
+                ),
+                style: textStyle,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -232,15 +251,18 @@ class _ResultsQuestion extends StatelessWidget {
               ),
           ],
         ),
-        _PromiseCard(title: l10n.backupResultsPromiseTitle, body: l10n.backupResultsPromiseBody),
+        RestorePromiseCard(
+          title: l10n.backupResultsPromiseTitle,
+          body: l10n.backupResultsPromiseBody,
+        ),
       ],
     );
   }
 }
 
 /// The plain card with a tick on the page colour (design `stg-promise stg-nochange`).
-class _PromiseCard extends StatelessWidget {
-  const _PromiseCard({required this.title, required this.body});
+class RestorePromiseCard extends StatelessWidget {
+  const RestorePromiseCard({super.key, required this.title, required this.body});
 
   final String title;
   final String body;
@@ -307,7 +329,7 @@ class RestoreWrongFileSheet extends StatelessWidget {
           ),
         ],
       ),
-      child: _PromiseCard(
+      child: RestorePromiseCard(
         title: l10n.backupNothingChangedTitle,
         body: l10n.backupNothingChangedBody,
       ),
@@ -327,10 +349,16 @@ class RestoreDoneSheet extends StatefulWidget {
     required this.fileName,
     required this.madeAt,
     required this.clock,
+    this.songs,
   });
 
   final RestoreOutcome outcome;
-  final String fileName;
+
+  /// Null when it is not known any more.
+  final String? fileName;
+
+  /// When songs came back too.
+  final SongRestoreResult? songs;
   final DateTime madeAt;
   final Clock clock;
 
@@ -382,12 +410,14 @@ class _RestoreDoneSheetState extends State<RestoreDoneSheet> {
     final missing = skips.missingSongs;
     final isShort = missing.length <= RestoreDoneSheet.mostMissingSongsShown;
     final hasShowAll = !isShort && !_isShowingAll;
+    final songs = widget.songs;
+    final madeAt = backupWhen(context, widget.madeAt, widget.clock.now(), isInSentence: true);
     return BottomSheetFrame(
       title: l10n.backupDoneTitle,
-      subtitle: l10n.backupDoneFrom(
-        backupWhen(context, widget.madeAt, widget.clock.now(), isInSentence: true),
-        widget.fileName,
-      ),
+      subtitle: switch (widget.fileName) {
+        final fileName? => l10n.backupDoneFrom(madeAt, fileName),
+        null => l10n.songRestoreDoneFrom(madeAt),
+      },
       footer: SheetActions(
         gap: AppSpacing.md,
         children: [
@@ -423,8 +453,12 @@ class _RestoreDoneSheetState extends State<RestoreDoneSheet> {
             hasSettings: restored.settings != null,
             isInSheet: true,
           ),
-          BackupNote(l10n.backupDoneMusicNotTouched),
+          if (songs != null) RestoredSongsRow(songs),
+          BackupNote(
+            songs == null ? l10n.backupDoneMusicNotTouched : l10n.songRestoreFilesNotChanged,
+          ),
           if (restored.settings != null) BackupNote(l10n.backupDoneFoldersNotInBackup),
+          if (songs != null) RestoredSongsDetails(songs),
           if (missing.isNotEmpty) ...[
             const SizedBox(height: AppSpacing.sm),
             BackupHeader(l10n.backupMissingHeader),

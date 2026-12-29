@@ -11478,4 +11478,450 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get deskStartStop => 'Mulai · Berhenti';
+
+  @override
+  String backupSizeGb(String gigabytes) {
+    return '$gigabytes GB';
+  }
+
+  @override
+  String get fullBackupSwitch => 'Sertakan lagumu';
+
+  @override
+  String fullBackupSwitchSubtitle(String size) {
+    return '“Cadangkan sekarang” juga menyimpan semua lagu di koleksimu, beserta foldernya. Sekitar $size. Cadangan otomatis tidak pernah berisi lagu.';
+  }
+
+  @override
+  String get fullBackupMusicCopied =>
+      'Lagumu disalin ke dalam cadangan. File di ponselmu tetap seperti adanya.';
+
+  @override
+  String get fullBackupRunningTitle => 'Mencadangkan lagumu';
+
+  @override
+  String fullBackupRunningBody(int done, int total, int percent) {
+    return '$done dari $total lagu · $percent%. Kamu bisa menutup aplikasi.';
+  }
+
+  @override
+  String fullBackupSavedSnack(int count, String folder, String fileName) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count lagu');
+    return 'Dicadangkan beserta $_temp0 ke $folder/$fileName';
+  }
+
+  @override
+  String fullBackupLeftOutTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count lagu');
+    return 'Cadangan disimpan, tetapi $_temp0 tidak ada di dalamnya';
+  }
+
+  @override
+  String fullBackupLeftOutBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Suzu tidak bisa membaca lagu-lagu ini. Jangan hapus dari ponselmu.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get fullBackupNoRoomTitle => 'Ruang tidak cukup';
+
+  @override
+  String fullBackupNoRoomBody(String needed, String folder, String free) {
+    return 'Cadangan butuh $needed. Sisa ruang di “$folder” $free. Tidak ada yang disimpan.';
+  }
+
+  @override
+  String fullBackupNoRoomUnknownBody(String needed, String folder) {
+    return 'Cadangan butuh $needed. Sisa ruang di “$folder” kurang dari itu. Tidak ada yang disimpan.';
+  }
+
+  @override
+  String get fullBackupCardLimitTitle => 'Kartu SD ini tidak bisa menampung file sebesar ini';
+
+  @override
+  String fullBackupCardLimitBody(String needed) {
+    return 'Formatnya hanya mendukung file hingga 4 GB; cadangan ini butuh $needed. Pilih folder di ponselmu.';
+  }
+
+  @override
+  String get fullBackupFailedTitle => 'Pencadangan beserta lagumu gagal';
+
+  @override
+  String get fullBackupFailedBody => 'Cadanganmu sebelumnya dan lagumu aman.';
+
+  @override
+  String fullBackupFolderGoneBody(String folder) {
+    return 'Suzu tidak bisa menyimpan ke “$folder”. Mungkin foldernya dihapus, atau kartu SD dicabut. Lagumu aman.';
+  }
+
+  @override
+  String get fullBackupNoSongReadableBody =>
+      'Suzu tidak bisa membaca satu pun lagumu, jadi tidak ada yang disimpan. Jika lagunya ada di kartu SD, pastikan kartunya terpasang di ponselmu.';
+
+  @override
+  String get fullBackupCutOffTitle => 'Pencadangan beserta lagumu terputus';
+
+  @override
+  String get fullBackupCutOffBody => 'Buat lagi.';
+
+  @override
+  String get fullBackupCutOffSnack => 'Pencadangan beserta lagumu terputus. Buat lagi.';
+
+  @override
+  String get fullBackupStoppedSnack => 'Pencadangan dihentikan. Tidak ada yang disimpan.';
+
+  @override
+  String get fullBackupNoSongsSnack => 'Belum ada lagu untuk dicadangkan. Koleksimu kosong.';
+
+  @override
+  String get fullBackupShow => 'Lihat';
+
+  @override
+  String fullBackupRowTitle(String when) {
+    return '$when · Beserta lagu';
+  }
+
+  @override
+  String songRestoreConfirmSongs(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count lagu');
+    return '$_temp0';
+  }
+
+  @override
+  String songRestoreConfirmAdded(int count, String size) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count lagu ditambahkan ke ponselmu ($size).',
+      zero: 'Tidak ada lagu yang ditambahkan ke ponselmu.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String songRestoreConfirmHere(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count lagu sudah ada di sini.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String songRestoreConfirmInTheWay(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count lagu tempatnya sudah diisi file lain. File itu tetap ada, dan lagunya dilewati.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String songRestoreConfirmToMusic(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count lagu masuk ke folder Music, karena Android tidak mengizinkan aplikasi menulis ke folder lamanya.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String songRestoreConfirmNotRestorable(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count lagu tidak bisa dipulihkan: rusak, atau bukan lagu.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String songRestoreConfirmNeverInBackup(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count lagu lagi tidak ada di cadangan: Suzu tidak bisa membacanya saat cadangan dibuat.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get songRestoreConfirmDamagedParts =>
+      'Sebagian cadangan ini rusak, jadi analisis lagu atau chord di dalamnya mungkin tidak kembali.';
+
+  @override
+  String get songRestoreWarningRest =>
+      'Tidak ada file musikmu yang diubah atau dihapus. Aplikasi mencadangkan kondisi sekarang dulu, jadi kamu bisa kembali.';
+
+  @override
+  String get songRestoreOldAndroidBody =>
+      'Versi Android ini tidak mengizinkan Suzu menambahkan lagu. Ekstrak dulu file ini ke folder Music, lalu pulihkan di sini.';
+
+  @override
+  String get songRestoreCloudTitle => 'Simpan file ini ke ponselmu dulu';
+
+  @override
+  String get songRestoreCloudBody =>
+      'Suzu tidak bisa membaca cadangan beserta lagu langsung dari aplikasi cloud.';
+
+  @override
+  String get songRestoreAccessTitle => 'Suzu butuh akses musik dulu';
+
+  @override
+  String get songRestoreAccessBody =>
+      'Dengan begitu Suzu bisa melihat lagu mana dari cadangan ini yang sudah ada di ponselmu.';
+
+  @override
+  String get songRestoreNoRoomTitle => 'Ruang tidak cukup untuk lagunya';
+
+  @override
+  String songRestoreNoRoomBody(String needed, String free) {
+    return 'Lagunya butuh $needed; sisa ruang ponselmu $free.';
+  }
+
+  @override
+  String songRestoreNoRoomUnknownBody(String needed) {
+    return 'Lagunya butuh $needed; sisa ruang ponselmu kurang dari itu.';
+  }
+
+  @override
+  String get songRestoreWithoutSongs => 'Pulihkan tanpa lagu';
+
+  @override
+  String get songRestoreBusySnack =>
+      'Pencadangan atau pemulihan masih berjalan. Coba lagi setelah selesai.';
+
+  @override
+  String get songRestoreRunningTitle => 'Mengembalikan lagumu';
+
+  @override
+  String songRestoreRunningBody(int done, int total) {
+    return '$done dari $total';
+  }
+
+  @override
+  String get songRestoreCheckingBody => 'Suzu memeriksa lagu mana yang ada di sini.';
+
+  @override
+  String get songRestoreRunningNote =>
+      'Kamu bisa menutup ini atau keluar dari aplikasi. Suzu tetap melanjutkan.';
+
+  @override
+  String get songRestoreFinishingTitle => 'Memulihkan playlist-mu…';
+
+  @override
+  String get songRestoreFinishingNote =>
+      'Ini bisa makan waktu satu menit. Biarkan Suzu tetap terbuka.';
+
+  @override
+  String get songRestoreStoppedSnack =>
+      'Pemulihan dihentikan. Lagu yang sudah ditambahkan tetap ada di ponselmu.';
+
+  @override
+  String get songRestoreStoppedNothingSnack => 'Pemulihan dihentikan. Tidak ada yang diubah.';
+
+  @override
+  String get songRestoreFileGoneTitle => 'Suzu tidak bisa membaca cadangan itu lagi';
+
+  @override
+  String get songRestoreFileGoneBody =>
+      'Mungkin sudah dipindahkan atau dihapus, atau kartu SD dicabut.';
+
+  @override
+  String get songRestoreCutOffTitle => 'Pemulihan terputus';
+
+  @override
+  String get songRestoreCutOffBody => 'Android menutup Suzu sebelum semua lagu kembali.';
+
+  @override
+  String get songRestoreFailedTitle => 'Suzu tidak bisa mengembalikan semua lagu';
+
+  @override
+  String get songRestoreFailedBody => 'Ada yang salah saat lagu disalin.';
+
+  @override
+  String get songRestoreFilledUpBody => 'Ponselmu sekarang penuh. Kosongkan ruang dulu.';
+
+  @override
+  String songRestoreAddedStay(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count lagu sudah ditambahkan dan tetap ada di ponselmu.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get songRestorePlaylistsSafeTitle => 'Playlist-mu tidak diubah';
+
+  @override
+  String get songRestoreAgainBody =>
+      'Pulihkan cadangan ini lagi untuk melanjutkan. Lagu yang sudah ada di sini dilewati.';
+
+  @override
+  String get songRestoreWaitTitle => 'Lagumu sudah kembali. Pulihkan playlist-mu juga?';
+
+  @override
+  String songRestoreWaitFrom(String when) {
+    return 'Dari cadangan $when';
+  }
+
+  @override
+  String get songRestoreNotNow => 'Jangan sekarang';
+
+  @override
+  String get songRestoreNotNowNote =>
+      'Dengan “Jangan sekarang”, kamu masih bisa membuka cadangan itu lagi nanti.';
+
+  @override
+  String songRestoreMissingTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Suzu belum bisa menemukan $count lagu yang dipulihkan',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get songRestoreMissingBody => 'Playlist-mu tidak diubah.';
+
+  @override
+  String get songRestoreMissingNote =>
+      'Android mungkin butuh waktu sedikit lebih lama untuk mendaftar lagu baru. Jika kamu sudah menghapusnya, ketuk “Tetap pulihkan”.';
+
+  @override
+  String get songRestoreAnyway => 'Tetap pulihkan';
+
+  @override
+  String get songRestoreNotFinishedTitle => 'Lagumu sudah kembali. Playlist-mu tidak diubah';
+
+  @override
+  String get songRestoreNoAccessReason =>
+      'Suzu tidak diizinkan melihat musikmu. Izinkan akses musik untuk melanjutkan.';
+
+  @override
+  String get songRestoreScanReason => 'Suzu tidak bisa memeriksa musik di ponselmu.';
+
+  @override
+  String get songRestoreUnreadableReason =>
+      'Suzu tidak bisa membaca playlist yang disimpannya. Jika mencoba lagi tidak membantu, buka lagi cadangannya. Lagu yang sudah ada di sini dilewati.';
+
+  @override
+  String get songRestoreNotSavedReason =>
+      'Suzu tidak bisa menyimpan playlist-nya. Ponselmu mungkin penuh.';
+
+  @override
+  String get songRestoreStillThereNote =>
+      'Playlist-nya tetap siap. Suzu akan bertanya lagi saat kamu membuka Pulihkan dari cadangan.';
+
+  @override
+  String get songRestoreLater => 'Nanti';
+
+  @override
+  String songRestoreDoneFrom(String when) {
+    return 'Dari $when';
+  }
+
+  @override
+  String get songRestoreSongsRow => 'Lagu';
+
+  @override
+  String songRestoreSongsAdded(int count, int here) {
+    return '$count ditambahkan, $here sudah ada di sini';
+  }
+
+  @override
+  String get songRestoreFilesNotChanged => 'Tidak ada file musikmu yang diubah.';
+
+  @override
+  String get songRestoreLeftOutHeader => 'Dilewati';
+
+  @override
+  String get songRestoreReasonDamaged => 'Rusak di dalam cadangan';
+
+  @override
+  String get songRestoreReasonNeverInBackup => 'Suzu tidak bisa membacanya saat cadangan dibuat';
+
+  @override
+  String get songRestoreReasonNoSong => 'Ini bukan lagu';
+
+  @override
+  String get songRestoreReasonNotSupported => 'Versi Suzu ini tidak bisa memulihkannya';
+
+  @override
+  String get songRestoreReasonInTheWay => 'Ada file lain di tempatnya';
+
+  @override
+  String get songRestoreReasonWriteFailed => 'Android tidak menyimpannya';
+
+  @override
+  String get songRestoreReasonNotFound => 'Suzu tidak bisa menemukannya di ponselmu';
+
+  @override
+  String get songRestoreFoldersHeader => 'Folder yang diaktifkan';
+
+  @override
+  String songRestoreFoldersBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Lagu yang dipulihkan ada di folder-folder ini, jadi Suzu sekarang menampilkan musiknya.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get songRestoreFolderWasOff => 'Folder ini tadinya kamu matikan. Sekarang aktif lagi.';
+
+  @override
+  String get songRestoreMovedHeader => 'Sekarang di folder Music';
+
+  @override
+  String songRestoreMovedBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Android tidak mengizinkan aplikasi menulis ke folder lama lagu-lagu ini.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String songRestoreHiddenNote(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count lagu ada di ponselmu, tetapi tidak di koleksimu: Android tidak menganggap foldernya sebagai musik (misalnya Ringtones).',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String songRestoreFolderOffNote(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count lagu ada di folder yang kamu matikan, jadi tidak ada di koleksimu. Kamu bisa mengubahnya di Setelan › Folder musik.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get songRestoreUndoneSnack =>
+      'Kembali seperti semula. Lagu yang sudah ditambahkan tetap ada di ponselmu.';
 }

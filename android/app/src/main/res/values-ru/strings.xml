@@ -40,6 +40,11 @@
     <string name="song_file_notification_title">Сохранение «%1$s» · %2$d%%</string>
     <string name="song_file_notification_title_no_percent">Сохранение «%1$s»</string>
     <string name="song_file_notification_cancel">Отмена</string>
+    <string name="full_backup_notification_title">Копируем ваши песни · %1$d%%</string>
+    <string name="full_backup_notification_title_no_percent">Копируем ваши песни</string>
+    <string name="full_backup_notification_stop">Стоп</string>
+    <string name="song_restore_notification_title">Возвращаем ваши песни · %1$d%%</string>
+    <string name="song_restore_notification_title_no_percent">Возвращаем ваши песни</string>
     <string name="car_recently_played">Недавно прослушанное</string>
     <string name="car_playlists">Плейлисты</string>
     <string name="car_sound_mixes">Миксы по звучанию</string>

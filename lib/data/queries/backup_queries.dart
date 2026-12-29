@@ -1,3 +1,4 @@
+import 'package:collection/collection.dart';
 import 'package:drift/drift.dart';
 
 import '../logic/song_sort.dart';
@@ -23,6 +24,18 @@ typedef BackupCounts = ({
   int ownProgressions,
 });
 
+/// A song file for a backup with the songs in it.
+typedef SongFileForBackup = ({
+  int mediaStoreId,
+  String path,
+  String title,
+  int sizeBytes,
+  bool isMissing,
+});
+
+/// Android's oldest SQLite takes 999 values in one query.
+const int _mostPathsAtOnce = 900;
+
 /// Reads and writes for Settings › Backup and Restore from backup.
 extension BackupQueries on AppDatabase {
   Future<BackupCounts> backupCounts() async {
@@ -42,6 +55,55 @@ extension BackupQueries on AppDatabase {
       chordSongs: await presentSongsWithChordsCount(),
       ownProgressions: await count(ownProgressions),
     );
+  }
+
+  /// The files of all songs the library knows, in the order of their paths. Also the missing ones:
+  /// their card may be out, or back since the last scan.
+  Future<List<SongFileForBackup>> songFilesForBackup() async {
+    final rows = selectOnly(songs)
+      ..addColumns([songs.mediaStoreId, songs.path, songs.title, songs.sizeBytes, songs.isMissing])
+      ..orderBy([OrderingTerm(expression: songs.path), OrderingTerm(expression: songs.id)]);
+    return [
+      for (final row in await rows.get())
+        (
+          mediaStoreId: row.read(songs.mediaStoreId)!,
+          path: row.read(songs.path)!,
+          title: row.read(songs.title)!,
+          sizeBytes: row.read(songs.sizeBytes)!,
+          isMissing: row.read(songs.isMissing)!,
+        ),
+    ];
+  }
+
+  /// The artists of the songs at [paths], by path; songs without one are left out.
+  Future<Map<String, String>> artistsOfFiles(List<String> paths) async {
+    final artists = <String, String>{};
+    for (final some in paths.slices(_mostPathsAtOnce)) {
+      final rows = selectOnly(songs)
+        ..addColumns([songs.path, songs.artist])
+        ..where(songs.path.isIn(some));
+      for (final row in await rows.get()) {
+        if (row.read(songs.artist) case final artist?) artists[row.read(songs.path)!] = artist;
+      }
+    }
+    return artists;
+  }
+
+  /// The songs that were there at the last scan, and their size together. When every song is missing
+  /// (all on a card that is out), all of them: the library is not empty.
+  Future<({int count, int bytes})> songFilesSize() async {
+    final count = countAll();
+    final bytes = songs.sizeBytes.sum();
+    final rows =
+        await (selectOnly(songs)
+              ..addColumns([count, bytes])
+              ..groupBy([songs.isMissing])
+              // False comes first.
+              ..orderBy([OrderingTerm(expression: songs.isMissing)]))
+            .get();
+    if (rows.isEmpty) return (count: 0, bytes: 0);
+    final row = rows.first;
+    return (count: row.read(count)!, bytes: row.read(bytes) ?? 0);
   }
 
   /// Everything a backup holds from the database, with each referred-to song listed once.

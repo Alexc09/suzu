@@ -9,6 +9,8 @@ import '../../../data/backup/backup_file_exception.dart';
 import '../../../data/backup/backup_file_names.dart';
 import '../../../data/backup/backup_providers.dart';
 import '../../../data/backup/backup_service.dart';
+import '../../../data/backup/full_backup_file_names.dart';
+import '../../../data/backup/song_restore_result.dart';
 import '../../../data/chords/chords_settings.dart';
 import '../../../data/lyrics/lyrics_settings.dart';
 import '../../../data/playback/speed_pitch_controller.dart';
@@ -20,6 +22,8 @@ import '../settings_ports.dart';
 import 'backup_file_picker.dart';
 import 'backup_view_model.dart';
 import 'backup_wiring.dart';
+import 'song_restore_opening.dart';
+import 'song_restore_wiring.dart';
 
 /// What opening a backup file gave.
 sealed class RestoreOpening {
@@ -49,6 +53,25 @@ class RestoreUnreadable extends RestoreOpening {
   final String? fileName;
 }
 
+/// A readable backup with songs in it: show "Restore this backup?" with its songs.
+class RestoreWithSongs extends RestoreOpening {
+  const RestoreWithSongs(this.fileName, this.picked, this.madeAt);
+  final String fileName;
+  final PickedRestoreWithSongs picked;
+  final DateTime madeAt;
+}
+
+/// A backup with songs, which needs music access: ask for it, then [openAgain].
+class RestoreNeedsMusicAccess extends RestoreOpening {
+  const RestoreNeedsMusicAccess(this.openAgain);
+  final Future<RestoreOpening?> Function() openAgain;
+}
+
+/// A backup with songs in a cloud app, whose songs can't be reached.
+class RestoreSaveToPhoneFirst extends RestoreOpening {
+  const RestoreSaveToPhoneFirst();
+}
+
 /// Restore from backup: open a backup, restore it, undo the restore. Every write refreshes the
 /// settings the screens show, so a restore takes effect without restarting the app.
 class RestoreActions {
@@ -58,7 +81,20 @@ class RestoreActions {
 
   BackupService get _service => _ref.read(backupServiceProvider);
 
+  /// Looks for songs in it first, before anything copies it or minds its size.
   Future<RestoreOpening> openFromFolder(FolderFile file) async {
+    final picked = await _ref.read(songRestoresProvider).openFromFolder(file.name);
+    final madeAt = backupTimeOf(file.name) ?? fullBackupTimeOf(file.name);
+    return switch (openingWithSongs(picked, file.name, madeAt, () => openFromFolder(file))) {
+      final opening? => opening,
+      null => switch (picked) {
+        PickedRestoreUsualWay(:final copyPath?) => _openCopy(copyPath, file.name, madeAt: madeAt),
+        _ => _openSmallFromFolder(file),
+      },
+    };
+  }
+
+  Future<RestoreOpening> _openSmallFromFolder(FolderFile file) async {
     final maxBytes = _service.maxFileBytes;
     if (file.sizeBytes > maxBytes) {
       return RestoreWrongFile(file.name, BackupFileProblem.notABackup);
@@ -103,16 +139,26 @@ class RestoreActions {
   Future<RestoreOpening?> pickFile() async {
     final PickedBackupFile? picked;
     try {
-      picked = await _ref.read(backupFilePickerProvider).pick(maxBytes: _service.maxFileBytes);
-    } on PickedFileUnreadableException catch (error) {
-      debugPrint('Restore: $error');
-      return RestoreUnreadable(error.fileName);
+      picked = await _ref.read(backupFilePickerProvider).pick();
     } on Exception catch (error) {
       debugPrint("Restore: Android's file picker failed: $error");
       return const RestoreUnreadable(null);
     }
-    if (picked == null) return null;
-    return _openCopy(picked.copyPath, picked.name);
+    return picked == null ? null : _openPicked(picked);
+  }
+
+  Future<RestoreOpening> _openPicked(PickedBackupFile file) async {
+    Future<String?> copy() => file.copy(maxBytes: _service.maxFileBytes);
+    final picked = await _ref.read(songRestoresProvider).open(file.address, copy: copy);
+    final opening = openingWithSongs(picked, file.name, null, () => _openPicked(file));
+    if (opening != null) return opening;
+    try {
+      final copyPath = picked is PickedRestoreUsualWay ? picked.copyPath : null;
+      return await _openCopy(copyPath ?? await copy(), file.name);
+    } on PickedFileUnreadableException catch (error) {
+      debugPrint('Restore: $error');
+      return RestoreUnreadable(error.fileName);
+    }
   }
 
   Future<RestoreOutcome> restore(BackupDocument document) async {

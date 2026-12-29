@@ -45,6 +45,7 @@ import 'package:music_player/platform/fake_system_service.dart';
 import 'package:music_player/platform/file_picker_service.dart';
 import 'package:music_player/platform/models.dart';
 import 'package:music_player/platform/providers.dart';
+import 'package:music_player/platform/song_restore_service.dart';
 
 import '../../../core/ui_test_kit.dart';
 import '../../../data/backup/backup_test_kit.dart'
@@ -67,17 +68,26 @@ class _FakeBackupFilePicker implements BackupFilePicker {
   final Directory _copies = temporaryFolderOfTest();
 
   @override
-  Future<PickedBackupFile?> pick({required int maxBytes}) async {
+  Future<PickedBackupFile?> pick() async {
+    if (picks.isEmpty && error == null) return null;
+    final file = picks.isEmpty ? (name: 'a file', bytes: null) : picks.removeAt(0);
+    if (error != null && error is! PickedFileUnreadableException) throw error!;
+    return (
+      name: file.name,
+      address: 'content://picked/${file.name}',
+      copy: ({required int maxBytes}) => _copy(file.bytes, maxBytes),
+    );
+  }
+
+  Future<String?> _copy(Uint8List? bytes, int maxBytes) async {
     lastMaxBytes = maxBytes;
     if (error != null) throw error!;
-    if (picks.isEmpty) return null;
-    final (:name, :bytes) = picks.removeAt(0);
-    if (bytes == null) return (name: name, copyPath: null);
+    if (bytes == null) return null;
     final path = '${_copies.path}/copy${copyPaths.length}';
     File(path).writeAsBytesSync(bytes);
     copyPaths.add(path);
     onCopied?.call(path);
-    return (name: name, copyPath: path);
+    return path;
   }
 }
 
@@ -113,6 +123,7 @@ class _Phone {
     soundServiceProvider.overrideWithValue(sound),
     systemServiceProvider.overrideWithValue(system),
     backupFilePickerProvider.overrideWithValue(picker),
+    songRestoreServiceProvider.overrideWithValue(const NoSongRestoreService()),
     core.clockProvider.overrideWithValue(clock),
     ...analysis.overrides,
     backupBackgroundRunnerProvider.overrideWithValue(<R>(work) async => await work()),

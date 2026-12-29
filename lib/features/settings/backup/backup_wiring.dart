@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../data/backup/backup_providers.dart';
 import '../../../data/backup/backup_service.dart';
+import '../../../data/backup/full_backup_service.dart';
 import '../../../data/providers.dart';
 import '../../../data/settings/settings_providers.dart';
 import '../../../platform/providers.dart';
@@ -22,5 +23,16 @@ final backupServiceProvider = Provider<BackupService>(
     temporaryFolder: ref.watch(backupTemporaryFolderProvider),
     appVersion: ref.watch(appVersionProvider),
     runInBackground: ref.watch(backupBackgroundRunnerProvider),
+  ),
+);
+
+/// Makes backups with all songs in them.
+final fullBackupsProvider = Provider<FullBackups>(
+  (ref) => FullBackups(
+    db: ref.watch(databaseProvider),
+    backups: ref.watch(backupServiceProvider),
+    folder: ref.watch(backupFolderProvider),
+    jobs: ref.watch(fullBackupServiceProvider),
+    tuning: ref.watch(tuningProvider).backup,
   ),
 );
