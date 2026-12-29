@@ -45,16 +45,60 @@ void main() {
     }
   });
 
-  test('a chain and a phrase keep the start of the song in a minor key', () {
-    expect(_shown('Fm B♭ E♭ A♭ Ddim G7 Cm', isMinor: true), ('4-7-3-6-2-5-1', 'circleOfFifths'));
+  test('a chain goes from 1 in a minor key, a phrase keeps the start of its rounds', () {
+    expect(_shown('Fm B♭ E♭ A♭ Ddim G7 Cm', isMinor: true), ('1-4-7-3-6-2-5', 'circleOfFifths'));
     expect(_shown('Fm Gm A♭ Fm E♭ B♭ Cm A♭ Gm', isMinor: true), ('3-7-1-6', 'axis'));
   });
 
-  test('a loop without a usual name keeps the start of the song, also in a minor key', () {
+  test('a common loop without a usual name is written as in the list', () {
     const id = 'loop-6m-5-4-1';
     expect(_shown('Cm B♭ A♭ E♭', isMinor: true), ('1-7-6-3', id));
-    expect(_shown('A♭ E♭ Cm B♭', isMinor: true), ('6-3-1-7', id));
-    expect(_shown('F C Am G'), ('4-1-6-5', id));
+    expect(_shown('A♭ E♭ Cm B♭', isMinor: true), ('1-7-6-3', id));
+    expect(_shown('F C Am G'), ('6-5-4-1', id));
+  });
+
+  test('the list has every form that a song shows, from any starting chord', () {
+    final known = realKnownProgressions;
+    for (final progression in known) {
+      final chords = songOf(progression).split(' ');
+      for (var start = 0; start < chords.length; start++) {
+        final song = timelineOf(times(8, [...chords.skip(start), ...chords.take(start)].join(' ')));
+        for (final key in const [ChordKey(0), ChordKey(9, isMinor: true)]) {
+          final numbers = SongStepNumbers.of(song, songKey: key)!;
+          for (final found in findIn(song)) {
+            final shown = numbers.numbersOf(numbers.inUsualOrder(found, known)).join('-');
+            // Outside the key of a minor song the list leaves some out.
+            if (key.isMinor && shown.contains(RegExp('[♭♯]'))) continue;
+            // Without a name it is not sure which one it is.
+            final names = found.name == null ? known.map((other) => other.name) : [found.name!];
+            final inList = [
+              for (final name in names)
+                for (final form in switch (progressionFormsOf(name, known)) {
+                  (:final major, :final minor) => key.isMinor ? minor : major,
+                })
+                  form.join('-'),
+            ];
+            expect(inList, contains(shown), reason: '${progression.numbers} from $start, $key');
+          }
+        }
+      }
+    }
+  });
+
+  test('all forms of a progression, the usual one first', () {
+    for (final (name, major, minor) in [
+      ('axis', '1-5-6-4 6-4-1-5 4-1-5-6 5-6-4-1', '1-6-3-7 3-7-1-6 6-3-7-1 7-1-6-3'),
+      ('fifties', '1-6-4-5 4-5-1-6', '3-1-6-7 6-7-3-1'),
+      ('circleOfFifths', '6-2-5-1 1-4-7-3-6-2-5', '1-4-7-3 1-4-7-3-6-2-5'),
+      ('twoFiveOne', '2-5-1', '4-7-3'),
+      ('minorTwoFiveOne', '7-3-6', '2-5-1'),
+      ('mixolydian', '1-♭7-4', ''),
+      ('loop-1-4-6m-5', '1-4-6-5', '1-7-3-6'),
+    ]) {
+      final forms = progressionFormsOf(name, realKnownProgressions);
+      String text(List<List<String>> forms) => forms.map((form) => form.join('-')).join(' ');
+      expect((text(forms.major), text(forms.minor)), (major, minor), reason: name);
+    }
   });
 
   test('the key shown for the song counts, whatever key was found with the chords', () {

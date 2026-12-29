@@ -377,14 +377,15 @@ purpose, because a wrong name is worse than none.
 - **Numbers on the screen** (`progression_numbers.dart`). They count from the key that Song info shows, also after the
   user corrected it; without one, from the key found with the chords. In a minor key 1 is its own first note and the
   steps are those of the natural minor scale: Cm–A♭–E♭–B♭ in C minor is 1-6-3-7, and an A major chord there is ♯6. In a
-  minor key a loop is written from 1 where its name allows that start; a chain, a phrase and a loop without a usual name
-  keep their order. A corrected key changes neither the names nor which loops show. Lists that belong to no song (Filter
+  minor key a loop is written from 1 where its name allows that start; the circle of fifths and a loop without a usual
+  name always are, and a phrase keeps its order. The page "Chord progressions" lists every form that a song can show
+  (`progressionFormsOf`): the other orders after "Also", and those in a minor key. It leaves out minor forms that have
+  no 1 and need a ♭ or ♯, such as the Mixolydian vamp's. A corrected key changes neither the names nor which loops show. Lists that belong to no song (Filter
   songs, smart playlist rules) keep the major numbers.
 - **Loops.** A loop has 3 to 8 chords. It counts where it goes round at least twice in a row, with at most one wrong,
   missing or extra chord a round.
-- **Chains.** A stretch of a chain, such as the circle of fifths, has at least 5 chords. The chain is written from the
-  first chord of its first stretch. A first chord under 2 beats (rounded to whole beats) is skipped for the numbers;
-  the mark still includes it.
+- **Chains.** A stretch of a chain, such as the circle of fifths, has at least 5 chords. It is always
+  written as in the list, 1-4-7-3-6-2-5, and each stretch plays from the chord where it is heard.
 - **Enough of the song.** One loop shows when it covers at least 45% of the song's time with chords (`minShare`). When
   none does, two loops (a verse and a chorus) show when each covers at least 25% (`minSecondShare`) and both together at
   least 65% (`minShareTogether`). At most two show.
@@ -397,11 +398,11 @@ purpose, because a wrong name is worse than none.
 - **Names.** `chord_progressions.json` has 27 names in 44 entries, for example the axis progression (1-5-6m-4), the
   turnaround, the canon, the 12-bar blues and stretches of the circle of fifths (at least 5 chords). One loop can have
   other names from other starting chords, so where the loop starts decides the name. When another start is about as
-  likely, only the numbers show. Each name has a group, such as jazz, for a list of all of them; the group decides no
+  likely, only the numbers show, in the order of the likeliest name. Each name has a group, such as jazz, for a list of all of them; the group decides no
   names. The source of each name is in `assets/config/README.md`.
 - **Common loops without a usual name.** 13 more entries, such as 1-4-6m-5 and 1-5-4, have only an id
   (`hasUsualName` is false), and the screen shows only their numbers. The finder looks at them last, when the loop it
-  picked has no name, and from any starting chord. So they never take a song from a name; they only make such a loop
+  picked has no name, and from any starting chord; the song shows it as the list has it. So they never take a song from a name; they only make such a loop
   one that Filter songs and smart playlists can find.
 - **Outside the key.** A loop without a name shows under the seek bar only when all its chords fit the song's key. When
   they don't, the key is often wrong. The sheet "Chord progression" and Song info then still show the loop with its

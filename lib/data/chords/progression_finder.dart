@@ -30,10 +30,6 @@ const int _minRounds = 2;
 /// A stretch of a chain, such as the circle of fifths, has at least this many chords.
 const int minChainSteps = 5;
 
-/// A chain is not written from a shorter first chord: that one only leads into it. In whole beats, since
-/// a chord of 2 beats is often heard a little shorter.
-const int _shortestFirstChordBeats = 2;
-
 /// A shorter loop, or one with a name, wins when it covers nearly as much as the best one: the longer
 /// one is then mostly the same loop with a change at the end.
 const double _nearlyAsMuch = 0.85;
@@ -215,10 +211,6 @@ typedef _Run = ({
   Duration length,
   List<Duration> lengths,
 
-  /// The step of the loop to write a chain from: [loopStart], or the next one that is heard when that
-  /// chord is shorter than [_shortestFirstChordBeats].
-  int chainStart,
-
   /// Where it goes on after a mistake in its first round.
   ({int step, int place})? again,
 });
@@ -267,8 +259,7 @@ class _Cover {
     final count = loop.length;
     final withName = _known.where((progression) => progression.hasUsualName);
     if (_chain case final chain?) {
-      final start = (runs.firstOrNull?.chainStart ?? 0) % count;
-      return (steps: _stepsFrom(start), name: chain.name, isKnown: true);
+      return (steps: _stepsFrom(0), name: chain.name, isKnown: true);
     }
     final starts = _startTimes();
     final names = {
@@ -286,26 +277,25 @@ class _Cover {
     final all = Iterable<int>.generate(count);
     if (named.isEmpty) {
       // Not known, so that such a short loop never wins against one with a name that it is part of.
-      return (steps: _stepsFrom(likeliest(all)), name: _idWithoutName, isKnown: false);
+      final common = _commonLoop;
+      return (steps: _stepsFrom(common?.start ?? likeliest(all)), name: common?.id, isKnown: false);
     }
     final best = likeliest(named);
     final isUnsure = named.any(
       (step) => names[step] != names[best] && starts[step] >= starts[best] * _aboutAsLikely,
     );
-    return isUnsure
-        ? (steps: _stepsFrom(likeliest(all)), name: null, isKnown: true)
-        : (steps: _stepsFrom(best), name: names[best], isKnown: true);
+    return (steps: _stepsFrom(best), name: isUnsure ? null : names[best], isKnown: true);
   }
 
-  /// The id of the common loop without a usual name that this is, from any of its steps.
-  String? get _idWithoutName => _known
-      .where(
-        (progression) =>
-            !progression.hasUsualName &&
-            Iterable<int>.generate(loop.length).any((start) => _isAt(progression, start)),
-      )
-      .firstOrNull
-      ?.name;
+  /// The common loop without a usual name that this is, and the step it is written from.
+  ({String id, int start})? get _commonLoop {
+    for (final progression in _known.where((progression) => !progression.hasUsualName)) {
+      for (var start = 0; start < loop.length; start++) {
+        if (_isAt(progression, start)) return (id: progression.name, start: start);
+      }
+    }
+    return null;
+  }
 
   List<ProgressionStep> _stepsFrom(int start) =>
       _asSteps([...loop.skip(start), ...loop.take(start)]);
@@ -511,15 +501,11 @@ _Run? _follow(
   var end = from;
   var loopEnd = start;
   var sinceMistake = count * roundsPerMistake;
-  var firstChordBeats = 0.0;
-  int? secondPlace;
   ({int step, int place})? again;
   while (step < part.length) {
     if (fits(step, place)) {
       lengths[place % count] += part[step].length;
       matched++;
-      if (matched == 1) firstChordBeats = part[step].beats;
-      if (matched == 2) secondPlace = place;
       sinceMistake++;
       step++;
       place++;
@@ -530,7 +516,6 @@ _Run? _follow(
     // The same root, once major and once minor, is one chord of the loop.
     if (step > from && end == step && part[step].step.semitones == part[step - 1].step.semitones) {
       lengths[(place - 1) % count] += part[step].length;
-      if (matched == 1) firstChordBeats += part[step].beats;
       step++;
       end = step;
       continue;
@@ -558,7 +543,6 @@ _Run? _follow(
     matched: matched,
     length: lengths.fold(Duration.zero, (sum, length) => sum + length),
     lengths: lengths,
-    chainStart: firstChordBeats.round() < _shortestFirstChordBeats ? secondPlace ?? start : start,
     again: again,
   );
 }

@@ -12665,4 +12665,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String chordProgressionKeyUnsure(String key) {
     return 'The same chords repeat, but not all of them fit the song’s key, $key. The key may be wrong, so the numbers may be off.';
   }
+
+  @override
+  String progressionsPageAlso(String numbers) {
+    return 'Also $numbers';
+  }
 }

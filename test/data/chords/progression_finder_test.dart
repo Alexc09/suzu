@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/data/chords/known_progressions.dart';
+import 'package:music_player/data/chords/own_progression.dart' show isSameLoop;
 import 'package:music_player/data/chords/progression_finder.dart';
 import 'package:music_player/data/config/tuning.dart';
 
@@ -29,7 +30,7 @@ void main() {
       ('C A7 D7 G7', '1-6-2-5', 'turnaround'),
       ('Dm G C Am', '2-5-1-6', 'turnaround'),
       ('Am Dm G C', '6-2-5-1', 'circleOfFifths'),
-      ('Am7 Dm7 G7 CM7 FM7 Bm7-5 E7', '6-2-5-1-4-7-3', 'circleOfFifths'),
+      ('Am7 Dm7 G7 CM7 FM7 Bm7-5 E7', '1-4-7-3-6-2-5', 'circleOfFifths'),
       ('Dm7 G7 CM7', '2-5-1', 'twoFiveOne'),
       ('C F G', '1-4-5', 'threeChords'),
       ('FM7 G7 Em7 Am', '4-5-3-6', 'royalRoad'),
@@ -167,12 +168,10 @@ void main() {
   });
 
   test('a common loop without a usual name has its id, from whichever step the song starts', () {
-    for (final (chords, numbers) in [
-      ('C F Am G', '1-4-6-5'),
-      ('Am G C F', '6-5-1-4'),
-      ('G C F Am', '5-1-4-6'),
-    ]) {
-      expect(_names(_find(times(8, chords))), [(numbers, 'loop-1-4-6m-5')], reason: chords);
+    for (final chords in ['C F Am G', 'Am G C F', 'G C F Am']) {
+      final found = _find(times(8, chords));
+      expect(_names(found), [('1-4-6-5', 'loop-1-4-6m-5')], reason: chords);
+      expect(found.single.stretches.single.start, Duration.zero, reason: chords);
     }
     expect(_names(_find(times(8, 'C E Am F'))), [('1-3-6-4', 'loop-1-3-6m-4')]);
     expect(_names(_find(times(8, 'C Em Am F'))), [('1-3-6-4', 'loop-1-3m-6m-4')]);
@@ -199,10 +198,16 @@ void main() {
       expect(after, hasLength(before.length), reason: text);
       for (final (index, old) in before.indexed) {
         final now = after[index];
-        expect(now.steps, old.steps, reason: text);
-        expect(now.stretches, old.stretches, reason: text);
+        final isSame = isSameLoop(now.steps, old.steps);
+        expect(isSame, isTrue, reason: text);
+        // Written from another step, it can leave the last chords of the loop before it out.
+        expect(now.stretches.map((s) => s.end), old.stretches.map((s) => s.end), reason: text);
         if (old.name != null) usualNames++;
-        if (now.name == old.name) continue;
+        if (now.name == old.name) {
+          expect(now.steps, old.steps, reason: text);
+          expect(now.stretches, old.stretches, reason: text);
+          continue;
+        }
         expect(old.name, isNull, reason: text);
         expect(idsWithoutName, contains(now.name), reason: text);
         newIds++;
@@ -295,22 +300,16 @@ void main() {
     SongStretch beats(num from, num to) => (start: testBeat * from, end: testBeat * to);
     const fromTwo = 'Dm G C F Bdim Em Am';
 
-    test('is written from the chord it starts with, and plays from there', () {
-      final found = _find(times(6, fromTwo));
-      expect(_names(found), [('2-5-1-4-7-3-6', 'circleOfFifths')]);
-      expect(found.single.stretches, [beats(0, 168)]);
-    });
-
-    test('is not written from a first chord shorter than 2 beats', () {
-      expect(_names(_find('Am:1.4 ${times(6, fromTwo)}')).single.$1, '2-5-1-4-7-3-6');
-      expect(_names(_find('Am:1.9 ${times(6, fromTwo)}')).single.$1, '6-2-5-1-4-7-3');
-      // The next chord that is heard, also when one of the chain is missing.
-      expect(_names(_find('Em:1 ${times(6, fromTwo)}')).single.$1, '2-5-1-4-7-3-6');
+    test('is written as in the list, and plays from where it is heard', () {
+      for (final song in [times(6, fromTwo), 'Am:1.4 ${times(6, fromTwo)}']) {
+        expect(_names(_find(song)), [('1-4-7-3-6-2-5', 'circleOfFifths')], reason: song);
+      }
+      expect(_find(times(6, fromTwo)).single.stretches, [beats(0, 168)]);
     });
 
     test('each stretch starts where it is heard, also with a wrong chord in its first round', () {
       final found = _find('${times(3, fromTwo)} E♭m D♭ A♭m Em Am E♭ ${times(3, fromTwo)}');
-      expect(found.single.numbers, '2-5-1-4-7-3-6');
+      expect(found.single.numbers, '1-4-7-3-6-2-5');
       expect(found.single.stretches, [beats(0, 84), beats(96, 192)]);
     });
   });

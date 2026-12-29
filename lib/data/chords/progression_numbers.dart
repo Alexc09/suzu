@@ -68,34 +68,74 @@ class SongStepNumbers {
       numberOf((semitones: semitones - _moveOf(progression), isMinor: isMinor)),
   ];
 
-  /// In a minor key a loop is usually written from 1, as 1-6-3-7. [progression] starts there when its
-  /// name allows that start too; otherwise the start is what gives it its name. A loop without a usual
-  /// name and a chain stay as the song starts them, and a phrase as its rounds start.
+  /// In a minor key a loop is usually written from 1, as 1-6-3-7. [progression] starts there when it is
+  /// the same one from that start too; otherwise the start is what gives it its name. A loop that is not
+  /// in [known] stays as the song starts it, and a phrase as its rounds start.
   FoundProgression inUsualOrder(FoundProgression progression, List<KnownProgression> known) {
+    final name = progression.name;
+    if (!_isMinor || name == null || progression.isPhrase) return progression;
     final steps = progression.steps;
-    final start = steps.indexWhere(
-      (step) => step.semitones == pitchClass(_semitonesAbove + _moveOf(progression)),
+    final start = _startInMinor(
+      [for (final step in steps) pitchClass(step.semitones - progression.keyMove)],
+      name: name,
+      known: known,
+      home: _semitonesAbove,
     );
-    if (!_isMinor || progression.name == null || progression.isPhrase || start <= 0) {
-      return progression;
-    }
-    final fromOne = [...steps.skip(start), ...steps.take(start)];
-    final hasSameName = known.any(
-      (other) =>
-          other.hasUsualName &&
-          !other.isChain &&
-          other.name == progression.name &&
-          other.steps.length == steps.length &&
-          _isWrittenAs(other, fromOne, keyMove: progression.keyMove),
-    );
-    return hasSameName ? progression.withSteps(fromOne) : progression;
+    return start == 0
+        ? progression
+        : progression.withSteps([...steps.skip(start), ...steps.take(start)]);
   }
+}
 
-  static bool _isWrittenAs(
-    KnownProgression known,
-    List<ProgressionStep> steps, {
-    required int keyMove,
-  }) => Iterable<int>.generate(
-    steps.length,
-  ).every((i) => pitchClass(known.steps[i].semitones + keyMove) == steps[i].semitones);
+/// The ways that songs write one progression: each in the order that a song can show it in.
+typedef ProgressionForms = ({List<List<String>> major, List<List<String>> minor});
+
+/// The 6 of the major scale is the 1 of its relative minor scale.
+const int _minorHome = 9;
+
+/// Every form in which [SongStepNumbers] can show the progression [name] of [known], the usual one first.
+/// Without the forms in a minor key that need a ♭ or ♯ and have no 1 there: songs in a minor key hardly
+/// play them.
+ProgressionForms progressionFormsOf(String name, List<KnownProgression> known) {
+  final major = <String, List<String>>{};
+  final minor = <String, List<String>>{};
+  for (final entry in known.where((progression) => progression.name == name)) {
+    major.putIfAbsent(entry.numbers, () => entry.numbers.split('-'));
+    final steps = [for (final step in entry.steps) step.semitones];
+    final start = _startInMinor(steps, name: name, known: known, home: _minorHome);
+    for (final from in {start, if (entry.hasUsualName && !entry.isChain) 0}) {
+      final numbers = [
+        for (final step in [...steps.skip(from), ...steps.take(from)])
+          stepNumber(pitchClass(step - _minorHome), isMinor: true),
+      ];
+      final hasSign = numbers.any((number) => number.length > 1);
+      if (!hasSign || steps.contains(_minorHome)) {
+        minor.putIfAbsent(numbers.join('-'), () => numbers);
+      }
+    }
+  }
+  return (major: major.values.toList(), minor: minor.values.toList());
+}
+
+/// Which of [steps] the progression [name] is written from in a minor key whose first note is [home]:
+/// that note, when the progression is the same one from there. Else the first.
+int _startInMinor(
+  List<int> steps, {
+  required String name,
+  required List<KnownProgression> known,
+  required int home,
+}) {
+  final start = steps.indexOf(home);
+  if (start <= 0) return 0;
+  final fromHome = [...steps.skip(start), ...steps.take(start)];
+  final isSame = known.any(
+    (entry) =>
+        entry.name == name &&
+        entry.steps.length == steps.length &&
+        // Any start gives the same chain, and the same loop without a usual name.
+        (entry.isChain ||
+            !entry.hasUsualName ||
+            entry.steps.indexed.every((step) => step.$2.semitones == fromHome[step.$1])),
+  );
+  return isSame ? start : 0;
 }

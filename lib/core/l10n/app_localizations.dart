@@ -17135,6 +17135,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The same chords repeat, but not all of them fit the song’s key, {key}. The key may be wrong, so the numbers may be off.'**
   String chordProgressionKeyUnsure(String key);
+
+  /// Page Chord progressions, under the numbers of a progression: the other orders in which songs show the same one.
+  ///
+  /// In en, this message translates to:
+  /// **'Also {numbers}'**
+  String progressionsPageAlso(String numbers);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
