@@ -12203,7 +12203,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String fullBackupRunningBody(int done, int total, int percent) {
-    return '$done of $total songs · $percent %. You can close the app.';
+    return '$done of $total songs · $percent%. You can close the app.';
   }
 
   @override

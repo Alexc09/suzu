@@ -16587,7 +16587,7 @@ abstract class AppLocalizations {
   /// In the card “Backing up your songs”.
   ///
   /// In en, this message translates to:
-  /// **'{done} of {total} songs · {percent} %. You can close the app.'**
+  /// **'{done} of {total} songs · {percent}%. You can close the app.'**
   String fullBackupRunningBody(int done, int total, int percent);
 
   /// Message after a backup with all songs.

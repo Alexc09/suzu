@@ -4722,7 +4722,7 @@
   "@fullBackupMusicCopied": {"description": "Note on the Backup page while “Include your songs” is on."},
   "fullBackupRunningTitle": "Backing up your songs",
   "@fullBackupRunningTitle": {"description": "Title of the card while a backup with all songs is made."},
-  "fullBackupRunningBody": "{done} of {total} songs · {percent} %. You can close the app.",
+  "fullBackupRunningBody": "{done} of {total} songs · {percent}%. You can close the app.",
   "@fullBackupRunningBody": {"description": "In the card “Backing up your songs”.", "placeholders": {"done": {"type": "int"}, "total": {"type": "int"}, "percent": {"type": "int"}}},
   "fullBackupSavedSnack": "Backed up with {count, plural, =1{1 song} other{{count} songs}} to {folder}/{fileName}",
   "@fullBackupSavedSnack": {"description": "Message after a backup with all songs.", "placeholders": {"count": {"type": "int"}, "folder": {"type": "String"}, "fileName": {"type": "String"}}},

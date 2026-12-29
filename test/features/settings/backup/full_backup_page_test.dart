@@ -105,7 +105,7 @@ void main() {
     phone.jobs.step(songsDone: 1, percent: 30);
     await settleBackup(tester);
     expect(find.text('Backing up your songs'), findsOneWidget);
-    expect(find.text('1 of 3 songs · 30\u00a0%. You can close the app.'), findsOneWidget);
+    expect(find.text('1 of 3 songs · 30%. You can close the app.'), findsOneWidget);
     expect(tester.widget<LinearProgressIndicator>(find.byType(LinearProgressIndicator)).value, 0.3);
     await show(tester, find.text('Backing up…'));
     expect(
