@@ -11527,4 +11527,10 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get chordProgressionOnlyThisSongs => '这首歌独有的循环，不在和弦进行列表中。';
+
+  @override
+  String get progressionsPageAllGenres => 'All';
+
+  @override
+  String get progressionsPageGenres => 'Genres';
 }

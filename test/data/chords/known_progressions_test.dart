@@ -63,13 +63,15 @@ void main() {
     expect(sameIn('$loop, {"name": "b", "group": "pop", "steps": ["6m", "3*", "1"]}'), isEmpty);
   });
 
-  test('all entries with one name are in one group, and every group has some', () {
+  test('all entries with one name are in the same groups, and every group has some', () {
     final known = KnownProgressions.parse(
       File(KnownProgressions.assetPath).readAsStringSync(),
     ).progressions;
     final groups = {for (final progression in known) progression.name: progression.group};
+    final alsoIn = {for (final progression in known) progression.name: progression.alsoIn};
     for (final progression in known) {
       expect(progression.group, groups[progression.name], reason: progression.name);
+      expect(progression.alsoIn, alsoIn[progression.name], reason: progression.name);
     }
     expect(groups.values.toSet(), ProgressionGroup.values.toSet());
   });
@@ -97,6 +99,24 @@ void main() {
       [('axis', true), ('loop-1-5-4', false)],
     );
     expect(result.problems, hasLength(2));
+  });
+
+  test('further groups are known ones, each once, and only for a progression with a name', () {
+    KnownProgression? read(String keys) => KnownProgressions.parse(
+      '{"version": 1, "progressions": [{$keys, "steps": ["1", "4", "5"]}]}',
+    ).progressions.firstOrNull;
+    const jazz = '"name": "x", "group": "jazz"';
+    expect(read(jazz)!.alsoIn, isEmpty);
+    expect(read('$jazz, "alsoIn": ["cityPop", "pop"]')!.alsoIn, {
+      ProgressionGroup.pop,
+      ProgressionGroup.cityPop,
+    });
+    for (final wrong in ['["polka"]', '["jazz"]', '["pop", "pop"]', '"pop"', '[3]']) {
+      expect(read('$jazz, "alsoIn": $wrong'), isNull, reason: wrong);
+    }
+    expect(read('"id": "loop-1", "group": "pop"'), isNotNull);
+    expect(read('"id": "loop-1", "group": "jazz"'), isNull);
+    expect(read('"id": "loop-1", "group": "pop", "alsoIn": ["jazz"]'), isNull);
   });
 
   test('reads major, minor, either and flat steps', () {

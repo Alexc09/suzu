@@ -11962,4 +11962,10 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get chordProgressionOnlyThisSongs =>
       'Loop khas lagu ini. Tidak ada di daftar progresi chord.';
+
+  @override
+  String get progressionsPageAllGenres => 'All';
+
+  @override
+  String get progressionsPageGenres => 'Genres';
 }

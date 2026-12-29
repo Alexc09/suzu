@@ -13217,4 +13217,10 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get chordProgressionOnlyThisSongs =>
       'Собственный цикл этой песни. Его нет в списке последовательностей аккордов.';
+
+  @override
+  String get progressionsPageAllGenres => 'All';
+
+  @override
+  String get progressionsPageGenres => 'Genres';
 }

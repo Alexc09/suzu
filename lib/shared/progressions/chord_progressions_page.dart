@@ -21,27 +21,70 @@ import '../../data/library_chords/library_chords_controller.dart';
 import '../../data/providers.dart' show knownProgressionsProvider;
 import '../song_lists/progression_words.dart' show progressionsWaitMessage;
 import 'detected_progressions.dart';
+import 'genre_buttons.dart';
 import 'loop_numbers.dart';
 import 'open_progressions.dart';
 import 'progression_entry.dart';
 import 'progression_facts.dart';
 
 /// "Chord progressions" (prototype `tonal-progs-ui.js`, "Own page"): the user's own, then all that Suzu
-/// knows, each with its numbers and how many of the user's songs have it.
-class ChordProgressionsPage extends ConsumerWidget {
+/// knows, each with its numbers and how many of the user's songs have it. With genres picked at the top,
+/// only what belongs to one of them.
+class ChordProgressionsPage extends ConsumerStatefulWidget {
   const ChordProgressionsPage({super.key});
+
+  @override
+  ConsumerState<ChordProgressionsPage> createState() => _ChordProgressionsPageState();
+}
+
+class _ChordProgressionsPageState extends ConsumerState<ChordProgressionsPage> {
+  /// Empty: all.
+  Set<ProgressionGroup> _picked = const {};
+
+  /// The first counts the page got decide the order until it closes, so no entry moves while more songs
+  /// are worked out.
+  Map<String, int>? _orderCounts;
+
+  /// The user's own when the page opened. One made since then goes on top.
+  Set<String>? _firstOwnIds;
 
   static const double _topGap = AppSpacing.xs;
 
+  List<KnownProgression> _inOrder(AppLocalizations l10n, List<KnownProgression> progressions) =>
+      sortedBySongs(
+        progressions,
+        idOf: (progression) => progression.name,
+        nameOf: (progression) => progression.hasUsualName
+            ? l10n.chordProgressionName(progression.name)
+            : progression.numbers,
+        songCounts: _orderCounts ?? const {},
+      );
+
+  /// [own] is null while it loads.
+  List<OwnProgression> _ownInOrder(List<OwnProgression>? own) {
+    if (own == null) return const [];
+    final firstIds = _firstOwnIds ??= {for (final progression in own) progression.id};
+    return [
+      ...own.where((progression) => !firstIds.contains(progression.id)),
+      ...sortedBySongs(
+        own.where((progression) => firstIds.contains(progression.id)),
+        idOf: (progression) => progression.id,
+        nameOf: (progression) => progression.name,
+        songCounts: _orderCounts ?? const {},
+      ),
+    ];
+  }
+
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final known = ref.watch(knownProgressionsProvider);
-    final lists = progressionListsOf(known);
+    final lists = progressionListsOf(known, picked: _picked);
     final all = ref.watch(allProgressionsProvider);
-    final own = ref.watch(ownProgressionsProvider).value ?? const <OwnProgression>[];
     final library = ref.watch(libraryProgressionsProvider).value;
     final songCounts = library?.songCountsByName ?? const <String, int>{};
+    _orderCounts ??= library?.songCountsByName;
+    final own = _ownInOrder(ref.watch(ownProgressionsProvider).value);
 
     /// Null while a song still waits for its progressions: it may be the first one.
     int? songCountOf(String id) =>
@@ -69,6 +112,7 @@ class ChordProgressionsPage extends ConsumerWidget {
       body: PageListView(
         topGap: _topGap,
         children: [
+          GenreButtons(picked: _picked, onChanged: (picked) => setState(() => _picked = picked)),
           _IntroCard(
             library: library,
             // From the same read as the list below, so the two always agree.
@@ -82,41 +126,46 @@ class ChordProgressionsPage extends ConsumerWidget {
             hasFailed: ref.watch(hasProgressionsFailedProvider),
           ),
           if (library?.songsWithChordsCount == 0) const _AnalyseChordsRow(),
-          GroupLabel(l10n.progressionsPageYours),
-          if (own.isNotEmpty)
-            _EntryCard(
-              bottom: ActionRows.gapToCard,
+          // The user's own have no genre.
+          if (_picked.isEmpty) ...[
+            GroupLabel(l10n.progressionsPageYours),
+            if (own.isNotEmpty)
+              _EntryCard(
+                bottom: ActionRows.gapToCard,
+                children: [
+                  for (final progression in own)
+                    ProgressionEntry(
+                      key: ValueKey(progression.id),
+                      name: progression.name,
+                      numbers: [for (final step in progression.steps) step.text],
+                      songCount: songCountOf(progression.id),
+                      minorNumbers: progressionFormsOf(progression.id, all).minor,
+                      onTap: onTapOf(progression.id),
+                      onEdit: () => openOwnProgressionEditor(context, edited: progression),
+                    ),
+                ],
+              ),
+            ActionRows(
               children: [
-                for (final progression in own)
-                  ProgressionEntry(
-                    key: ValueKey(progression.id),
-                    name: progression.name,
-                    numbers: [for (final step in progression.steps) step.text],
-                    songCount: songCountOf(progression.id),
-                    minorNumbers: progressionFormsOf(progression.id, all).minor,
-                    onTap: onTapOf(progression.id),
-                    onEdit: () => openOwnProgressionEditor(context, edited: progression),
-                  ),
+                ActionRowButton(
+                  icon: AppIcons.add,
+                  title: l10n.progressionsPageAdd,
+                  onTap: () => openOwnProgressionEditor(context),
+                ),
               ],
             ),
-          ActionRows(
-            children: [
-              ActionRowButton(
-                icon: AppIcons.add,
-                title: l10n.progressionsPageAdd,
-                onTap: () => openOwnProgressionEditor(context),
-              ),
-            ],
-          ),
+          ],
           for (final group in ProgressionGroup.values) ...[
             if (lists.named[group] case final named?) ...[
               GroupLabel(l10n.progressionsPageGroup(group.name)),
-              _EntryCard(children: [for (final progression in named) entryOf(progression)]),
+              _EntryCard(
+                children: [for (final progression in _inOrder(l10n, named)) entryOf(progression)],
+              ),
             ],
             if (group == ProgressionGroup.pop && lists.loops.isNotEmpty) ...[
               GroupLabel(l10n.progressionsPageLoops),
               const _LoopsNote(),
-              _EntryCard(children: [for (final loop in lists.loops) entryOf(loop)]),
+              _EntryCard(children: [for (final loop in _inOrder(l10n, lists.loops)) entryOf(loop)]),
             ],
           ],
         ],

@@ -11481,4 +11481,10 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get chordProgressionOnlyThisSongs => 'この曲独自のループです。コード進行の一覧にはありません。';
+
+  @override
+  String get progressionsPageAllGenres => 'All';
+
+  @override
+  String get progressionsPageGenres => 'Genres';
 }

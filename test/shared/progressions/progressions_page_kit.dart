@@ -147,6 +147,7 @@ Widget progressionsApp(
   Key? key,
   required FakeOwnProgressions own,
   LibraryProgressions? library,
+  Stream<LibraryProgressions>? libraries,
   LibraryProgressionsRepository? counter,
   bool hasFailed = false,
   void Function(BuildContext context, String id)? openSongs = _openNothing,
@@ -156,6 +157,7 @@ Widget progressionsApp(
   Brightness brightness = Brightness.light,
   double textScale = 1,
   TextDirection? textDirection,
+  Locale? locale,
 }) => ProviderScope(
   key: key,
   overrides: [
@@ -166,7 +168,7 @@ Widget progressionsApp(
       return Stream.value(own.all);
     }),
     libraryProgressionsProvider.overrideWith(
-      (ref) => Stream.value(_withOwn(library ?? libraryOf(sampleSongCounts), own.all)),
+      (ref) => libraries ?? Stream.value(_withOwn(library ?? libraryOf(sampleSongCounts), own.all)),
     ),
     hasProgressionsFailedProvider.overrideWithValue(hasFailed),
     openProgressionSongsProvider.overrideWithValue(openSongs),
@@ -180,6 +182,7 @@ Widget progressionsApp(
     brightness: brightness,
     textScale: textScale,
     textDirection: textDirection,
+    locale: locale,
     disableAnimations: true,
   ),
 );

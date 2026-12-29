@@ -39,6 +39,7 @@ class KnownProgression {
     required this.name,
     required this.group,
     required this.steps,
+    this.alsoIn = const {},
     this.hasUsualName = true,
     this.isChain = false,
     this.bars,
@@ -57,6 +58,9 @@ class KnownProgression {
   /// The same for all entries with one name. It decides no names, so it is not part of
   /// `progressionRulesKey`. Null for the user's own.
   final ProgressionGroup? group;
+
+  /// The other groups it belongs to; the same for all entries with one name, too.
+  final Set<ProgressionGroup> alsoIn;
 
   /// In the order it is usually written. The other starting points are the same loop.
   final List<KnownStep> steps;
@@ -132,10 +136,13 @@ abstract final class KnownProgressions {
     if (hasUsualName && entry.containsKey('id')) return null;
     final name = entry[hasUsualName ? 'name' : 'id'];
     final group = ProgressionGroup.values.asNameMap()[entry['group']];
+    final alsoIn = _alsoInOf(entry['alsoIn'], group);
     final steps = entry['steps'];
     final bars = entry['bars'];
     final isChain = entry['isChain'] ?? false;
-    if (name is! String || name.isEmpty || group == null) return null;
+    if (name is! String || name.isEmpty || group == null || alsoIn == null) return null;
+    // The page shows them under "Common pop loops".
+    if (!hasUsualName && (group != ProgressionGroup.pop || alsoIn.isNotEmpty)) return null;
     if (steps is! List<Object?> || isChain is! bool) return null;
     final known = [for (final step in steps) ?_stepOf(step)];
     if (known.length != steps.length || known.length < 3) return null;
@@ -149,10 +156,20 @@ abstract final class KnownProgressions {
       name: name,
       group: group,
       steps: known,
+      alsoIn: alsoIn,
       hasUsualName: hasUsualName,
       isChain: isChain,
       bars: (bars as List<Object?>?)?.cast<int>(),
     );
+  }
+
+  /// Empty without the key; null when a group is unknown, there twice or the main one.
+  static Set<ProgressionGroup>? _alsoInOf(Object? names, ProgressionGroup? main) {
+    if (names == null) return const {};
+    if (names is! List<Object?>) return null;
+    final byName = ProgressionGroup.values.asNameMap();
+    final groups = {for (final name in names) ?byName[name]};
+    return groups.length == names.length && !groups.contains(main) ? groups : null;
   }
 
   /// "6m" is minor, "5" major, "3*" either, "b7" a half step under 7.

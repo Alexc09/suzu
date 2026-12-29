@@ -4917,5 +4917,9 @@
   "speedPitchPitchUp": "Pitch up",
   "@speedPitchPitchUp": {"description": "As speedPitchPitchDown, for the + button: one small step up."},
   "chordProgressionOnlyThisSongs": "This song’s own loop. It isn’t in the list of chord progressions.",
-  "@chordProgressionOnlyThisSongs": {"description": "Sheet 'Chord progression' and its card in Song info, under the numbers of a loop that is none of those on the page 'Chord progressions'. Others without a name say 'No name'."}
+  "@chordProgressionOnlyThisSongs": {"description": "Sheet 'Chord progression' and its card in Song info, under the numbers of a loop that is none of those on the page 'Chord progressions'. Others without a name say 'No name'."},
+  "progressionsPageAllGenres": "All",
+  "@progressionsPageAllGenres": {"description": "Page Chord progressions: the first of the genre buttons at the top (All, Pop, Jazz …). On when no genre is picked; a tap switches the picked genres off."},
+  "progressionsPageGenres": "Genres",
+  "@progressionsPageGenres": {"description": "Screen reader, page Chord progressions: the name of the row of genre buttons."}
 }

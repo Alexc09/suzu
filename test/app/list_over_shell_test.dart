@@ -233,13 +233,20 @@ Route<void> _player() => NowPlayingRoute(
   ),
 );
 
+/// The list of the page on top, not the row of genre buttons in it.
+Finder _downScroll() => find
+    .byWidgetPredicate(
+      (widget) => widget is Scrollable && widget.axisDirection == AxisDirection.down,
+    )
+    .hitTestable();
+
 Future<void> _openSongs(WidgetTester tester) async {
   await tester.runAsync(
     () => h.container.listen(libraryProgressionsProvider.future, (_, _) {}).read(),
   );
   await _settle(tester);
   final card = find.text('Axis progression');
-  await tester.scrollUntilVisible(card, 200, scrollable: find.byType(Scrollable).hitTestable());
+  await tester.scrollUntilVisible(card, 200, scrollable: _downScroll());
   await _tap(tester, card);
   expect(_page.hitTestable(), findsOneWidget);
 }
@@ -512,7 +519,7 @@ void main() {
     expect(find.textContaining('1 known chord progression detected.'), findsOneWidget);
 
     final card = find.text('Axis progression');
-    await tester.scrollUntilVisible(card, 200, scrollable: find.byType(Scrollable).hitTestable());
+    await tester.scrollUntilVisible(card, 200, scrollable: _downScroll());
     await _tap(tester, card);
     expect(_page.hitTestable(), findsOneWidget);
     expect(find.byType(PlayerBar).hitTestable(), findsOneWidget);

@@ -12696,4 +12696,10 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get chordProgressionOnlyThisSongs =>
       'El bucle propio de esta canción. No está en la lista de progresiones de acordes.';
+
+  @override
+  String get progressionsPageAllGenres => 'All';
+
+  @override
+  String get progressionsPageGenres => 'Genres';
 }

@@ -1,7 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music_player/core/l10n/app_localizations.dart';
 import 'package:music_player/core/l10n/app_localizations_en.dart';
 import 'package:music_player/core/theme/app_icons.dart';
+import 'package:music_player/core/widgets/settings_group.dart';
 import 'package:music_player/data/chords/known_progressions.dart';
 import 'package:music_player/data/chords/library_progressions.dart';
 import 'package:music_player/data/chords/own_progression.dart';
@@ -11,6 +15,7 @@ import 'package:music_player/shared/progressions/open_progressions.dart';
 import 'package:music_player/shared/progressions/own_progression_editor_page.dart';
 import 'package:music_player/shared/progressions/progression_entry.dart';
 import 'package:music_player/shared/progressions/progression_facts.dart';
+import 'package:music_player/shared/song_lists/filter_parts.dart';
 
 import '../../core/ui_test_kit.dart';
 import '../../data/chords/library_progressions_kit.dart';
@@ -26,6 +31,9 @@ final _evening = ownOf('Slow evening', const [
   OwnStep(2),
   OwnStep(5),
 ]);
+
+/// Stands for a heading in the list of what the page shows.
+const _heading = '#';
 
 /// So tall that the lazy list builds every entry.
 const _wholePage = Size(412, 9000);
@@ -89,7 +97,7 @@ void main() {
           'Blues and rock',
           'Classical and baroque',
         ]) {
-          expect(find.text(heading), findsOneWidget);
+          expect(find.widgetWithText(GroupLabel, heading), findsOneWidget);
         }
         expect(
           find.text(
@@ -105,6 +113,190 @@ void main() {
         expect(textIn(loop('1-4-6-5'), '7 songs'), findsOneWidget);
         expect(tester.takeException(), isNull);
         await expectAccessibleTapTargets(tester);
+      });
+    }
+  }
+
+  /// The headings and entries of the page, from top to bottom.
+  List<String> shownList(WidgetTester tester) => [
+    for (final widget in tester.widgetList(
+      find.byWidgetPredicate((widget) => widget is GroupLabel || widget is ProgressionEntry),
+    ))
+      if (widget is ProgressionEntry) widget.name ?? widget.numbers.join('-') else _heading,
+  ];
+  List<String> headings(WidgetTester tester) => [
+    for (final label in tester.widgetList<GroupLabel>(find.byType(GroupLabel))) label.label,
+  ];
+  Finder genre(String name) => find.widgetWithText(FilterChip, name);
+  Set<String> genresOn(WidgetTester tester) => {
+    for (final chip in tester.widgetList<SteadyFilterChip>(find.byType(SteadyFilterChip)))
+      if (chip.isSelected) chip.label,
+  };
+
+  /// Scrolls the row of buttons, not the page: that would put it behind the bar.
+  Future<void> showInRow(WidgetTester tester, Finder button) async {
+    final element = tester.element(button);
+    await Scrollable.of(
+      element,
+      axis: Axis.horizontal,
+    ).position.ensureVisible(element.renderObject!, alignment: 0.5);
+    await tester.pump();
+  }
+
+  Future<void> tapGenre(WidgetTester tester, String name) async {
+    await showInRow(tester, genre(name));
+    await tester.tap(genre(name));
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> openPage(WidgetTester tester, {Size size = _wholePage}) async {
+    usePhoneWindow(tester, size: size);
+    await tester.pumpWidget(
+      progressionsApp(const ChordProgressionsPage(), own: FakeOwnProgressions([_evening])),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('genre buttons toggle, several at once; without any, All is on again', (
+    tester,
+  ) async {
+    await openPage(tester);
+    expect(genresOn(tester), {'All'});
+    final all = shownList(tester);
+
+    await tapGenre(tester, 'City pop');
+    expect(genresOn(tester), {'City pop'});
+    expect(headings(tester), ['City pop']);
+    expect(shownList(tester), [
+      _heading,
+      'Turnaround',
+      'A Train progression',
+      'City pop descent',
+      'Just the Two of Us progression',
+      'Two-five-one',
+    ]);
+    expect(find.text('Add your own progression'), findsNothing);
+
+    await tapGenre(tester, 'Jazz');
+    expect(genresOn(tester), {'City pop', 'Jazz'});
+    expect(headings(tester), ['City pop', 'Jazz']);
+    expect(shownList(tester).take(5), [
+      _heading,
+      'City pop descent',
+      'Just the Two of Us progression',
+      _heading,
+      'Turnaround',
+    ]);
+    expect(entry('Two-five-one'), findsOneWidget);
+
+    await tapGenre(tester, 'City pop');
+    await tapGenre(tester, 'Jazz');
+    expect(genresOn(tester), {'All'});
+    expect(shownList(tester), all);
+
+    await tapGenre(tester, 'Pop');
+    expect(headings(tester), ['Pop', 'Common pop loops']);
+    await tapGenre(tester, 'Blues and rock');
+    await tapGenre(tester, 'All');
+    expect(genresOn(tester), {'All'});
+    expect(shownList(tester), all);
+    await tapGenre(tester, 'All');
+    expect(genresOn(tester), {'All'});
+  });
+
+  testWidgets('every group: most songs first, then A to Z', (tester) async {
+    await openPage(tester);
+    final shown = shownList(tester);
+    List<String> after(String first, int count) =>
+        shown.skip(shown.indexOf(first)).take(count).toList();
+    expect(after('Axis progression', 4), [
+      'Axis progression',
+      '50s progression',
+      'Hopscotch progression',
+      'Mario cadence',
+    ]);
+    expect(after('1-4-6-5', 5), ['1-4-6-5', '1-3-6-4', '1-3-4-5', '1-3-6-4', '1-4-5-4']);
+    expect(after('Andalusian cadence', 5), [
+      'Andalusian cadence',
+      'Mixolydian vamp',
+      '8-bar blues',
+      '12-bar blues',
+      '16-bar blues',
+    ]);
+  });
+
+  testWidgets('entries stay in place while songs are worked out; only the counts change', (
+    tester,
+  ) async {
+    usePhoneWindow(tester, size: _wholePage);
+    final libraries = StreamController<LibraryProgressions>();
+    addTearDown(libraries.close);
+    final own = FakeOwnProgressions([
+      _evening,
+      ownOf('Early train', const [OwnStep(1), OwnStep(2), OwnStep(4)], day: 2),
+    ]);
+    await tester.pumpWidget(
+      progressionsApp(const ChordProgressionsPage(), own: own, libraries: libraries.stream),
+    );
+    await tester.pumpAndSettle();
+    libraries.add(libraryOf({'fifties': 2, 'own-1': 1}, waiting: 5));
+    await tester.pumpAndSettle();
+    final shown = shownList(tester);
+    expect(shown.take(5), [_heading, 'Slow evening', 'Early train', _heading, '50s progression']);
+
+    libraries.add(libraryOf({'fifties': 2, 'axis': 9, 'own-2': 7}));
+    await tester.pumpAndSettle();
+    expect(textIn(entry('Axis progression'), '9 songs'), findsOneWidget);
+    expect(shownList(tester), shown);
+
+    await tapGenre(tester, 'Pop');
+    expect(shownList(tester)[1], '50s progression');
+    await tapGenre(tester, 'All');
+
+    await own.add('Rainy day', const [OwnStep(1), OwnStep(2), OwnStep(3)]);
+    await tester.pumpAndSettle();
+    expect(shownList(tester).take(4), [_heading, 'Rainy day', 'Slow evening', 'Early train']);
+  });
+
+  testWidgets('a genre button takes touches above and below it, and says whether it is on', (
+    tester,
+  ) async {
+    await openPage(tester, size: phoneSize);
+    final button = tester.getRect(genre('Pop'));
+    expect(button.height, lessThan(48));
+    await tester.tapAt(Offset(button.center.dx, button.center.dy - 23));
+    await tester.pumpAndSettle();
+    expect(genresOn(tester), {'Pop'});
+    await tester.tapAt(Offset(button.center.dx, button.center.dy + 23));
+    await tester.pumpAndSettle();
+    expect(genresOn(tester), {'All'});
+    expect(find.semantics.byLabel('All'), isSemantics(isSelected: true, hasTapAction: true));
+    expect(find.semantics.byLabel('Pop').first, isSemantics(isSelected: false, hasTapAction: true));
+    await expectAccessibleTapTargets(tester);
+  });
+
+  for (final language in AppLocalizations.supportedLocales) {
+    for (final direction in TextDirection.values) {
+      testWidgets('genre buttons at 320 wide and 200% text: $language, ${direction.name}', (
+        tester,
+      ) async {
+        usePhoneWindow(tester, size: const Size(320, 640));
+        await tester.pumpWidget(
+          progressionsApp(
+            const ChordProgressionsPage(),
+            own: FakeOwnProgressions(),
+            textScale: 2,
+            textDirection: direction,
+            locale: language,
+          ),
+        );
+        await tester.pumpAndSettle();
+        final last = find.byType(SteadyFilterChip).last;
+        await showInRow(tester, last);
+        await tester.tap(last);
+        await tester.pumpAndSettle();
+        expect(tester.widget<SteadyFilterChip>(last).isSelected, isTrue);
+        expect(tester.takeException(), isNull);
       });
     }
   }
@@ -388,4 +580,13 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets('looks: genres', (tester) async {
+    await openPage(tester, size: phoneSize);
+    await savePicture(tester, 'genres-all');
+    await tapGenre(tester, 'City pop');
+    await savePicture(tester, 'genres-city-pop');
+    await tapGenre(tester, 'Jazz');
+    await savePicture(tester, 'genres-city-pop-jazz');
+  });
 }

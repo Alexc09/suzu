@@ -12722,4 +12722,10 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get chordProgressionOnlyThisSongs =>
       'Die eigene Schleife dieses Songs. Sie steht nicht in der Liste der Akkordfolgen.';
+
+  @override
+  String get progressionsPageAllGenres => 'All';
+
+  @override
+  String get progressionsPageGenres => 'Genres';
 }

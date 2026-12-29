@@ -12629,4 +12629,10 @@ class AppLocalizationsHi extends AppLocalizations {
   @override
   String get chordProgressionOnlyThisSongs =>
       'इस गाने का अपना लूप। यह कॉर्ड प्रोग्रेशन की सूची में नहीं है।';
+
+  @override
+  String get progressionsPageAllGenres => 'All';
+
+  @override
+  String get progressionsPageGenres => 'Genres';
 }

@@ -408,8 +408,9 @@ purpose, because a wrong name is worse than none.
 - **Names.** `chord_progressions.json` has 41 names in 59 entries, for example the axis progression (1-5-6m-4), the
   turnaround, the canon, the 12-bar blues and stretches of the circle of fifths (at least 5 chords). One loop can have
   other names from other starting chords, so where the loop starts decides the name. When another start is about as
-  likely, only the numbers show, as the list writes the likeliest name. Each name has a group, such as jazz, for a list of all of them; the group decides no
-  names. The source of each name is in `assets/config/README.md`.
+  likely, only the numbers show, as the list writes the likeliest name. Each name has a group, such as jazz, and can
+  belong to more, for a list of all of them; groups decide no names. The source of each name is in
+  `assets/config/README.md`.
 - **The heart of a loop** (`progression_hearts.dart`). A loop of the song's own that has a whole progression with a usual
   name in it shows as that one: 4-1-2-5-1 as 2-5-1, "Two-five-one". Each whole round then has its own mark, as for a
   phrase, and the limits are those of a phrase. The progression must be at least 60% of the loop's chords, and have a
@@ -447,8 +448,12 @@ song then has both ids, so older rules on that loop keep their songs. A change o
 as a change of the known progressions does; a new name does not. A rule or filter that only holds deleted ones matches
 no song, also with "is not", and says why. They show by their name everywhere, with "Yours" on a song; a deleted one
 that a rule or filter still holds is "Deleted progression". The page "Chord progressions" (`lib/shared/progressions/`)
-lists them before all that Suzu knows, with their numbers and how many songs have each. A change and a delete have
-Undo; Undo of a change never overwrites a later one and never takes a name or a loop that another own one got since.
+lists them before all that Suzu knows, with their numbers and how many songs have each. Buttons at its top pick genres
+(`GenreButtons`, not saved): a progression shows once, under its main genre, or under the first picked one it belongs to
+(`alsoIn` in the file). With genres picked the user's own do not show, as they have no genre. Every group starts with
+those that most songs have, then goes from A to Z (`sortedBySongs`); the counts from when the page opened decide, so no
+entry moves while songs are worked out, and one made meanwhile goes on top. A change and a delete have Undo; Undo of a
+change never overwrites a later one and never takes a name or a loop that another own one got since.
 The editor checks the loop at each tap and counts the songs that would repeat it; the next tap cancels that count.
 While songs still wait for their progressions, no page says that none has one.
 Home's tile "Chord progressions" opens the page without a song. The tile and the page show the same number, how many

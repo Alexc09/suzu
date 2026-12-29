@@ -17171,6 +17171,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This song’s own loop. It isn’t in the list of chord progressions.'**
   String get chordProgressionOnlyThisSongs;
+
+  /// Page Chord progressions: the first of the genre buttons at the top (All, Pop, Jazz …). On when no genre is picked; a tap switches the picked genres off.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get progressionsPageAllGenres;
+
+  /// Screen reader, page Chord progressions: the name of the row of genre buttons.
+  ///
+  /// In en, this message translates to:
+  /// **'Genres'**
+  String get progressionsPageGenres;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

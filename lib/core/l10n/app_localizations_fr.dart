@@ -12703,4 +12703,10 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get chordProgressionOnlyThisSongs =>
       'La boucle propre à ce morceau. Elle ne figure pas dans la liste des suites d’accords.';
+
+  @override
+  String get progressionsPageAllGenres => 'All';
+
+  @override
+  String get progressionsPageGenres => 'Genres';
 }

@@ -11508,4 +11508,10 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get chordProgressionOnlyThisSongs => '이 곡만의 반복 진행이에요. 코드 진행 목록에는 없어요.';
+
+  @override
+  String get progressionsPageAllGenres => 'All';
+
+  @override
+  String get progressionsPageGenres => 'Genres';
 }

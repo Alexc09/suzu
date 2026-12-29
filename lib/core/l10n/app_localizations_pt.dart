@@ -12691,4 +12691,10 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get chordProgressionOnlyThisSongs =>
       'O loop próprio desta música. Não está na lista de progressões de acordes.';
+
+  @override
+  String get progressionsPageAllGenres => 'All';
+
+  @override
+  String get progressionsPageGenres => 'Genres';
 }
