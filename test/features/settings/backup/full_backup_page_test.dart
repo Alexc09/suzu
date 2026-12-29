@@ -100,7 +100,7 @@ void main() {
     await open(tester, phone);
     await show(tester, find.text('Your music files are not copied. They stay where they are.'));
     await tapText(tester, 'Include your songs');
-    expect(find.textContaining('Your songs are copied into the backup.'), findsOneWidget);
+    expect(find.textContaining('Your songs and their lyrics files (.lrc) are copied into the backup.'), findsOneWidget);
     // As a user does: on to the end of the page.
     await tester.drag(find.byType(Scrollable).first, const Offset(0, -3000));
     await settleBackup(tester);

@@ -2742,7 +2742,7 @@
   "backupSizeGb": "{gigabytes} ГБ",
   "fullBackupSwitch": "Включить ваши песни",
   "fullBackupSwitchSubtitle": "«Сделать копию сейчас» сохранит и все песни из медиатеки, в их папках. Около {size}. В автоматические копии песни никогда не входят.",
-  "fullBackupMusicCopied": "Ваши песни копируются в резервную копию. Файлы на телефоне остаются как есть.",
+  "fullBackupMusicCopied": "Ваши песни и файлы с их текстами (.lrc) копируются в резервную копию. Файлы на телефоне остаются как есть. При восстановлении файлы с текстами возвращаются только в папки Music и Download.",
   "fullBackupRunningTitle": "Копируем ваши песни",
   "fullBackupRunningBody": "Песни: {done} из {total} · {percent}%. Приложение можно закрыть.",
   "fullBackupSavedSnack": "Копия сохранена в {folder}/{fileName}, в ней {count, plural, one{{count} песня} few{{count} песни} many{{count} песен} other{{count} песни}}",

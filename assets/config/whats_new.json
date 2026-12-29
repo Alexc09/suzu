@@ -5,7 +5,7 @@
       "version": "1.7.0",
       "changes": [
         {
-          "en": "Back up your songs too: “Include your songs” in Settings › Backup puts everything into one zip file, with each song in its own folder"
+          "en": "Back up your songs too: “Include your songs” in Settings › Backup puts everything into one zip file, with each song in its own folder and its lyrics file (.lrc) beside it"
         },
         {
           "en": "Restore from backup brings it all back from that one file, for example on a new phone. Your songs return to their folders, and none of your files is changed or deleted."

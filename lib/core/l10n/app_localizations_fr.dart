@@ -12216,7 +12216,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get fullBackupMusicCopied =>
-      'Vos morceaux sont copiés dans la sauvegarde. Les fichiers sur votre téléphone restent tels quels.';
+      'Vos morceaux et leurs fichiers de paroles (.lrc) sont copiés dans la sauvegarde. Les fichiers sur votre téléphone restent tels quels. À la restauration, les fichiers de paroles ne reviennent que dans Music et Download.';
 
   @override
   String get fullBackupRunningTitle => 'Sauvegarde de vos morceaux';

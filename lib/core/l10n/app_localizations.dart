@@ -16569,7 +16569,7 @@ abstract class AppLocalizations {
   /// Note on the Backup page while “Include your songs” is on.
   ///
   /// In en, this message translates to:
-  /// **'Your songs are copied into the backup. The files on your phone stay as they are.'**
+  /// **'Your songs and their lyrics files (.lrc) are copied into the backup. The files on your phone stay as they are. When you restore, lyrics files come back only in Music and Download.'**
   String get fullBackupMusicCopied;
 
   /// Title of the card while a backup with all songs is made.

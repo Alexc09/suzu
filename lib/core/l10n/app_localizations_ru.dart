@@ -12695,7 +12695,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get fullBackupMusicCopied =>
-      'Ваши песни копируются в резервную копию. Файлы на телефоне остаются как есть.';
+      'Ваши песни и файлы с их текстами (.lrc) копируются в резервную копию. Файлы на телефоне остаются как есть. При восстановлении файлы с текстами возвращаются только в папки Music и Download.';
 
   @override
   String get fullBackupRunningTitle => 'Копируем ваши песни';

@@ -2742,7 +2742,7 @@
   "backupSizeGb": "{gigabytes} GB",
   "fullBackupSwitch": "Incluir tus canciones",
   "fullBackupSwitchSubtitle": "“Hacer copia ahora” guarda además todas las canciones de tu biblioteca, en sus carpetas. Unos {size}. Las copias automáticas nunca incluyen canciones.",
-  "fullBackupMusicCopied": "Tus canciones se copian en la copia de seguridad. Los archivos de tu teléfono se quedan como están.",
+  "fullBackupMusicCopied": "Tus canciones y sus archivos de letra (.lrc) se copian en la copia de seguridad. Los archivos de tu teléfono se quedan como están. Al restaurar, los archivos de letra solo vuelven a Music y Download.",
   "fullBackupRunningTitle": "Haciendo copia de tus canciones",
   "fullBackupRunningBody": "{done} de {total} canciones · {percent}%. Puedes cerrar la app.",
   "fullBackupSavedSnack": "Copia con {count, plural, =1{1 canción} other{{count} canciones}} guardada en {folder}/{fileName}",

@@ -12231,7 +12231,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get fullBackupMusicCopied =>
-      'Deine Songs werden in die Sicherung kopiert. Die Dateien auf deinem Handy bleiben, wie sie sind.';
+      'Deine Songs und ihre Songtextdateien (.lrc) werden in die Sicherung kopiert. Die Dateien auf deinem Handy bleiben, wie sie sind. Beim Wiederherstellen kommen Songtextdateien nur in „Music“ und „Download“ zurück.';
 
   @override
   String get fullBackupRunningTitle => 'Deine Songs werden gesichert';

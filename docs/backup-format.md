@@ -240,7 +240,7 @@ user has switched the songs on. Automatic backups and the copy before a restore 
 - In the zip, in this order:
   1. `backup.json` and, when there are any, `analysis.json`, `embeddings.bin` and `chords.json`: the same
      files as in a usual backup, described in the other sections. `version` in `backup.json` stays 1.
-  2. The songs, below `music/`.
+  2. The songs, below `music/`, each followed by its lyrics file when there is one.
   3. `music.json`, the list of the songs. A zip without it is not a full backup.
 - Songs are not made smaller: they are written with the deflate method at level 0. Sizes and checksums
   come after the data (a data descriptor, general purpose flag bit 3), so read them from the
@@ -279,6 +279,11 @@ user has switched the songs on. Automatic backups and the copy before a restore 
   - `fileName`: the file's name. `entry` is always the top folder + `/` + `relativePath` + `fileName`.
   - `sizeBytes` and `crc32`: the size and the CRC-32 of the song, as whole numbers (the checksum is not
     hexadecimal).
+  - `lyrics`: only there when the song has a lyrics file, a `.lrc` file with the song's name in the song's folder:
+    `{"entry": "music/Music/Pop/one.lrc", "sizeBytes": 2048, "crc32": 12345}`. The file is copied unchanged and has
+    at most 512 KB. Two songs can name the same file (`one.mp3` and `one.flac` in one folder). Take its name from
+    `entry`, as it can be below another top folder than the song. When this part is wrong, only the lyrics are
+    left out, not the song.
   - `kind`: not written by version 1. An entry that has it is something other than a song: skip it.
 - `leftOut`: songs that are not in the backup, with `path`, `title` and `reason`. `unreadable` is the only
   reason so far: the file could not be read, it changed while it was read, or it is none that a restore takes
@@ -296,6 +301,15 @@ user has switched the songs on. Automatic backups and the copy before a restore 
 - Limits of the app (`backup.maxFullBackup…` in tuning.json): 200,000 files in the zip, 64 MB for the
   zip's list of files, 64 MB for `music.json`, and 200,000 entries of `songs` and `leftOut` together. The limits of
   the other files are the same as in a usual backup. The size of the whole zip has no limit.
+
+### Names and lyrics files on Android
+- Android decides the endings of new sound files. A song called `one.mp4` becomes `one.mp4.m4a`, as `.mp4` is a
+  video to Android. The app knows such a song again when the same backup is restored once more.
+- Lyrics files are put back on Android 11 and newer, beside their song and with its new name, only in the folders
+  Music and Download (also Movies and Documents): Android refuses them in the others. A lyrics file that is there
+  already stays as it is.
+- Android takes the place out of the copy of an M4A file that has one (it writes blanks there), as the app doesn't
+  ask for the permission to read places. The sound is the same.
 
 ### In versions that don't know full backups
 Up to version 1.6.0 the app doesn't look at `music/` and `music.json`. It refuses a backup file over 256 MB as
