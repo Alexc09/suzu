@@ -24,11 +24,11 @@ SongPlaceOnPhone? songPlaceOf(String path) {
 /// each song by its path, for certain. That is its song list, the songs of its AI results and chords,
 /// and the folders in the rules of smart playlists.
 ///
-/// A song that was left out keeps its old path: another copy of it can still be found the usual way.
-/// Only when that place belongs to another song of the backup now, it is found by title, artist and
-/// length alone; else its playlist entries would become the other song. Pure.
+/// A song that was left out keeps its old path: the file that is there now, or another copy of it, can
+/// still be found the usual way. Only when that place belongs to another song of the backup now, it is
+/// found by title, artist and length alone; else its playlist entries would become the other song. Pure.
 BackupDocument withPlacedSongs(BackupDocument backup, List<RestoredSong> songs) {
-  final places = _Places(songs);
+  final places = _Places(songs, backup.songs);
   return BackupDocument(
     createdAt: backup.createdAt,
     appVersion: backup.appVersion,
@@ -77,28 +77,40 @@ BackupDocument withPlacedSongs(BackupDocument backup, List<RestoredSong> songs) 
 }
 
 class _Places {
-  _Places(List<RestoredSong> songs) {
+  _Places(List<RestoredSong> songs, List<BackupSongKey> inBackup) {
+    final foldersInRules = {for (final song in inBackup) song.path: song.relativePath};
     for (final song in songs) {
       final before = songPlaceOf(song.path);
       switch (song) {
         case PlacedSong(:final path, :final pathHere):
           _pathHere[path] = pathHere;
+          _pathsHere.add(fileMatchKey(pathHere));
           final here = songPlaceOf(pathHere);
           if (here == null) continue;
           _oldPlacesByPlaceHere
               .putIfAbsent(_placeKey(here), () => {})
               .add(before == null ? null : _placeKey(before));
-          if (before != null && before.relativePath != here.relativePath) {
-            _foldersHere.putIfAbsent(before.relativePath, () => {}).add(here.relativePath);
+          // Android 7 to 9 keep the whole path as the folder of a song on a card.
+          for (final folder in {?before?.relativePath, ?foldersInRules[path]}) {
+            if (folder != here.relativePath) {
+              _foldersHere.putIfAbsent(folder, () => {}).add(here.relativePath);
+            }
           }
-        case LeftOutSong(:final path):
+        case LeftOutSong(:final path, :final fileInTheWay):
           _leftOut.add(path);
+          if (fileInTheWay != null && fileMatchKey(fileInTheWay) == fileMatchKey(path)) {
+            _oldPathsWithFile.add(path);
+          }
       }
     }
   }
 
   final Map<String, String> _pathHere = {};
+  final Set<String> _pathsHere = {};
   final Set<String> _leftOut = {};
+
+  /// The left-out songs whose old path has a file on this phone, such as the song after an edit.
+  final Set<String> _oldPathsWithFile = {};
 
   /// The places of the songs that are here, each with the places those songs had before.
   final Map<String, Set<String?>> _oldPlacesByPlaceHere = {};
@@ -124,6 +136,10 @@ class _Places {
   }
 
   bool _isPlaceOfAnother(BackupSongKey song) {
+    // That file, and not one with the same folder and name on another storage.
+    if (_oldPathsWithFile.contains(song.path) && !_pathsHere.contains(fileMatchKey(song.path))) {
+      return false;
+    }
     final place =
         songPlaceOf(song.path) ?? (relativePath: song.relativePath, fileName: song.fileName);
     final key = _placeKey(place);

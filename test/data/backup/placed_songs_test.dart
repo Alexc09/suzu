@@ -41,7 +41,8 @@ MatchableSong _song(int id, String path, {String? title}) {
 PlacedSong _placed(String path, String pathHere) =>
     PlacedSong(path: path, pathHere: pathHere, isNew: true);
 
-LeftOutSong _leftOut(String path) => LeftOutSong(path: path, reason: SongLeftOutReason.inTheWay);
+LeftOutSong _leftOut(String path, {String? inTheWay}) =>
+    LeftOutSong(path: path, reason: SongLeftOutReason.inTheWay, fileInTheWay: inTheWay);
 
 BackupDocument _backup(List<BackupSongKey> songs, {List<SmartRule> rules = const []}) =>
     BackupDocument(
@@ -152,6 +153,41 @@ void main() {
     });
   });
 
+  group('a song edited since the backup, with the same folder and name on the card', () {
+    const onPhone = '${_phone}Music/x.mp3';
+    const onCard = '${_card}Music/x.mp3';
+
+    test('keeps its entries, also when both have one title or its title was edited', () {
+      for (final titleNow in ['One', 'Edited']) {
+        final placed = withPlacedSongs(
+          _backup([_key(onPhone, title: 'One'), _key(onCard, title: 'One')]),
+          [
+            _leftOut(onPhone, inTheWay: onPhone),
+            const PlacedSong(path: onCard, pathHere: onCard, isNew: false),
+          ],
+        );
+
+        expect(
+          _found(placed.songs, [
+            _song(1, onPhone, title: titleNow),
+            _song(2, onCard, title: 'One'),
+          ]),
+          [1, 2],
+          reason: 'title now: $titleNow',
+        );
+      }
+    });
+
+    test('never becomes the song of the card that has its place on a new phone', () {
+      final placed = withPlacedSongs(
+        _backup([_key(onPhone, title: 'One'), _key(onCard, title: 'Two')]),
+        [_leftOut(onPhone, inTheWay: onPhone), _placed(onCard, onPhone)],
+      );
+
+      expect(_found(placed.songs, [_song(1, onPhone, title: 'Two')]), [null, 1]);
+    });
+  });
+
   test('a song whose file was gone when the backup was made is found as always', () {
     final gone = _key('${_card}Music/x.mp3', title: 'X');
     final here = _key('${_phone}Music/x.mp3', title: 'X');
@@ -190,6 +226,34 @@ void main() {
         ],
       );
     });
+
+    test(
+      'get the new folder of card songs from Android 7 to 9, whose rules hold the whole path',
+      () {
+        const old = '${_card}Music/Pop/a.mp3';
+        final placed = withPlacedSongs(
+          _backup(
+            [
+              const BackupSongKey(
+                path: old,
+                relativePath: '${_card}Music/Pop/',
+                fileName: 'a.mp3',
+                title: 'a',
+                artist: 'Artist',
+                album: 'Album',
+                durationMs: 1000,
+              ),
+            ],
+            rules: const [
+              SmartRule(field: SmartField.folder, op: SmartOp.isIn, values: ['${_card}Music/Pop/']),
+            ],
+          ),
+          [_placed(old, '${_phone}Music/Pop/a.mp3')],
+        );
+
+        expect(placed.smartPlaylists!.single.rules.single.values, contains('Music/Pop/'));
+      },
+    );
 
     test('never get all of Music for a song that is deeper in it', () {
       expect(
