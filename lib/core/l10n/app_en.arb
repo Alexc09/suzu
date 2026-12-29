@@ -4911,5 +4911,9 @@
   "playbackKeepQueue": "Keep the queue",
   "@playbackKeepQueue": {"description": "Switch in Settings › Playback, under “Starting and stopping”: song, place in the song, repeat and queue come back after the user closed the app. Off by default."},
   "playbackKeepQueueSubtitle": "When you close Suzu or restart your phone, your song and queue are there again next time, paused.",
-  "@playbackKeepQueueSubtitle": {"description": "Under the switch “Keep the queue”."}
+  "@playbackKeepQueueSubtitle": {"description": "Under the switch “Keep the queue”."},
+  "speedPitchPitchDown": "Pitch down",
+  "@speedPitchPitchDown": {"description": "Tooltip and screen-reader label of the − button beside the Pitch slider: one small step (0.1 semitones) down."},
+  "speedPitchPitchUp": "Pitch up",
+  "@speedPitchPitchUp": {"description": "As speedPitchPitchDown, for the + button: one small step up."}
 }

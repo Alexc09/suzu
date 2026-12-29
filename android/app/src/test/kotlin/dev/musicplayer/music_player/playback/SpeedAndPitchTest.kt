@@ -59,6 +59,19 @@ class SpeedAndPitchTest {
         assertEquals(0.840896f, parameters.pitch, 1e-5f)
     }
 
+    @Test
+    fun aTenthOfASemitoneIsHeardAndNeverTakenForARecordPitch() {
+        assertEquals(1.017480f, SpeedAndPitch.toPlaybackParameters(1.0, 0.3).pitch, 1e-5f)
+        for (speedStep in 10..40) {
+            for (tenths in -60..60) {
+                val speed = speedStep / 20.0
+                if (tenths == 0 && speedStep == 20) continue
+                val parameters = SpeedAndPitch.toPlaybackParameters(speed, tenths / 10.0)
+                assertNotEquals("$speed at $tenths tenths", parameters.speed, parameters.pitch)
+            }
+        }
+    }
+
     /** What Media3's own chain (ours too, SoundAudioProcessorChain) gives Sonic. */
     @OptIn(UnstableApi::class)
     @Test

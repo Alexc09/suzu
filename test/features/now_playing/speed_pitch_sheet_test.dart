@@ -113,6 +113,77 @@ void main() {
       expect(player.pitchSemitones, 0);
     });
 
+    testWidgets('− and + move the pitch by exactly 0.1, up to the ends', (tester) async {
+      final container = await showSheet(tester);
+      Future<void> tap(String label) async {
+        await tester.tap(find.byTooltip(label));
+        await tester.pumpAndSettle();
+      }
+
+      IconButton button(String label) => tester.widget<IconButton>(
+        find.ancestor(of: find.byTooltip(label), matching: find.byType(IconButton)),
+      );
+
+      for (final pitch in [0.1, 0.2, 0.3]) {
+        await tap('Pitch up');
+        expect(player.pitchSemitones, pitch);
+      }
+      expect(find.text('+0.3 st'), findsOneWidget);
+      expect(settings.saved[SpeedPitchStore.pitchSemitonesKey], 0.3);
+      await container.read(speedPitchProvider.notifier).setPitch(5.9);
+      await tester.pumpAndSettle();
+      await tap('Pitch up');
+      expect((player.pitchSemitones, button('Pitch up').onPressed), (6, null));
+
+      final controller = container.read(speedPitchProvider.notifier);
+      await controller.setSpeed(0.85);
+      await controller.setPitchFollowsSpeed(isOn: true);
+      await tester.pumpAndSettle();
+      expect((button('Pitch up').onPressed, button('Pitch down').onPressed), (null, null));
+      await controller.setPitchFollowsSpeed(isOn: false);
+      await tester.pumpAndSettle();
+      await tap('Pitch down');
+      expect(player.pitchSemitones, -2.9, reason: '−2.81 was shown as −2.8');
+    });
+
+    testWidgets('a finger reaches 0.1 on the slider, and the screen reader moves by it', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      await showSheet(tester);
+      final slider = tester.getRect(find.byType(Slider).last);
+      // The drop's centre stops 14 from each end.
+      final step = (slider.width - 28) / 120;
+      final finger = await tester.startGesture(slider.center);
+      final reached = <double>[];
+      for (var i = 1; i <= 25; i++) {
+        await finger.moveTo(slider.center + Offset(step * i, 0));
+        await tester.pump();
+        reached.add(player.pitchSemitones);
+      }
+      expect(reached.toSet(), containsAll([for (var i = 10; i <= 25; i++) i / 10]));
+      await finger.up();
+      await tester.pumpAndSettle();
+      expect(player.pitchSemitones, 2.5);
+
+      final node = find.semantics.byLabel('Pitch');
+      expect(
+        node.evaluate().single,
+        isSemantics(value: '+2.5 st', increasedValue: '+2.6 st', decreasedValue: '+2.4 st'),
+      );
+      tester.semantics.increase(node);
+      await tester.pumpAndSettle();
+      expect(player.pitchSemitones, 2.6);
+      semantics.dispose();
+    });
+
+    test('a pitch is written with the language\'s decimal sign', () {
+      for (final (language, text) in [('en', '+0.3 st'), ('de', '+0,3')]) {
+        final format = SpeedPitchFormat(lookupAppLocalizations(Locale(language)));
+        expect(format.pitch(0.3), startsWith(text));
+      }
+    });
+
     for (final (name, brightness, scale) in [
       ('light', Brightness.light, 1.0),
       ('dark', Brightness.dark, 1.0),

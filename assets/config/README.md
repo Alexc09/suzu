@@ -68,8 +68,9 @@ Tunable numbers for the AI features and the Sound page. Read by `lib/data/config
 | `speedPitch.maxSpeed` | 2.0 | 1–4 | Fastest speed. |
 | `speedPitch.speedStep` | 0.05 | 0.01–0.5 | The speed slider moves in steps of this size. |
 | `speedPitch.speedMarks` | `[0.5, 0.75, 1.0, 1.25, 1.5, 2.0]` | numbers within the speed range | Labelled ticks under the speed slider. |
-| `speedPitch.minPitchSemitones` | −6 | −12–0 | Lowest pitch, in semitones. Pitch moves in whole semitones and never changes the speed. |
+| `speedPitch.minPitchSemitones` | −6 | −12–0 | Lowest pitch, in semitones. Pitch never changes the speed. |
 | `speedPitch.maxPitchSemitones` | 6 | 0–12 | Highest pitch, in semitones. |
+| `speedPitch.pitchStep` | 0.1 | 0.01–1 | The pitch slider and its − and + buttons move in steps of this size, in semitones. |
 | `speedPitch.pitchMarks` | `[-6, -3, 0, 3, 6]` | numbers within the pitch range | Labelled ticks under the pitch slider. |
 | `speedPitch.tileStartSpeed` | 0.85 | within the speed range, not 1 | "EQ & FX": what the first tap on the tile Speed sets. Later taps go back to the last speed. |
 | `speedPitch.tileStartPitch` | 2 | within the pitch range, not 0 | As `tileStartSpeed`, for the tile Pitch. |

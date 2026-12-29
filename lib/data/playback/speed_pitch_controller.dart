@@ -57,8 +57,8 @@ class SpeedPitchController extends Notifier<SpeedPitch> {
   Future<void> setSpeed(double speed, {bool save = true, bool areLoansPlaying = true}) =>
       change(state.withOwnSpeed(snappedSpeed(speed), areLoansPlaying: areLoansPlaying), save: save);
 
-  /// Whole semitones: the slider's steps.
-  Future<void> setPitch(int pitchSemitones, {bool save = true, bool areLoansPlaying = true}) =>
+  /// As [setSpeed], snapped to a step of the Pitch slider.
+  Future<void> setPitch(num pitchSemitones, {bool save = true, bool areLoansPlaying = true}) =>
       change(
         state.withOwnPitch(snappedPitch(pitchSemitones), areLoansPlaying: areLoansPlaying),
         save: save,
@@ -82,12 +82,11 @@ class SpeedPitchController extends Notifier<SpeedPitch> {
   double snappedSpeed(num speed) =>
       SpeedPitch(speed: speed.toDouble(), pitchSemitones: 0).snappedTo(_tuning).speed;
 
-  /// The nearest whole semitone of the Pitch slider.
-  double snappedPitch(num pitchSemitones) =>
-      pitchSemitones.round().clamp(_tuning.minPitchSemitones, _tuning.maxPitchSemitones).toDouble();
+  /// The nearest step of the Pitch slider.
+  double snappedPitch(num pitchSemitones) => SpeedPitch.steppedPitch(pitchSemitones, _tuning);
 
   /// [sound] as [lend] plays it: inside today's ranges, which can have been wider when the sound was
-  /// saved, and with a speed on the slider's steps. A pitch that followed the speed once is not whole.
+  /// saved, and with a speed on the slider's steps. A pitch that followed the speed once is on no step.
   SoundSpeedPitch snappedSound(SoundSpeedPitch sound) {
     final speed = sound.speed == null ? null : snappedSpeed(sound.speed!);
     final pitchSemitones = sound.pitchSemitones == null

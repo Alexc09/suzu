@@ -2,7 +2,9 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/data/backup/backup_document.dart';
+import 'package:music_player/data/playback/speed_pitch.dart';
 import 'package:music_player/data/settings/effects_store.dart';
+import 'package:music_player/data/settings/speed_pitch_store.dart';
 import 'package:music_player/data/sound/own_sound.dart';
 import 'package:music_player/data/sound/own_sounds_codec.dart';
 import 'package:music_player/platform/models.dart';
@@ -94,6 +96,47 @@ void main() {
       expect(ownSoundsFromJson(savedOn(empty)), const OwnSounds());
     });
   }
+
+  test('a pitch of +0.3, saved, backed up and restored, is the same +0.3', () async {
+    const content = SoundContent(
+      effects: SoundEffects(reverb: 30),
+      speedPitch: SoundSpeedPitch(pitchSemitones: 0.3),
+    );
+    final sound = OwnSound(id: '${OwnSound.idStart}bright', name: 'Bright', content: content);
+    final from = phoneWith(ownSoundsToJson(OwnSounds(all: [sound])));
+    await SpeedPitchStore(from.keyValues).save(
+      const SpeedPitch(
+        speed: 1,
+        pitchSemitones: 0,
+      ).lentTo(content.speedPitch).withLoansPlaying(true),
+    );
+    final to = phoneWith(null);
+    await to.service.restore(await backupOf(from));
+    expect(ownSoundsFromJson(savedOn(to))!.all.single.content, content);
+    final playing = await SpeedPitchStore(to.keyValues).read();
+    expect((playing!.pitchHeard, playing.ofSound), (0.3, content.speedPitch));
+  });
+
+  test('sounds of older backups keep their pitch: whole, as an int too, and a record\'s', () async {
+    // As version 1.3.0 and later wrote them.
+    final phone = phoneWith(null);
+    await phone.service.restore(
+      backupWith(
+        jsonDecode(
+          '[{"version": 1, "id": "own-1", "name": "Up", "effects": {}, "pitchSemitones": 2},'
+          '{"version": 1, "id": "own-2", "name": "Down", "effects": {}, "pitchSemitones": -3.0},'
+          '{"version": 1, "id": "own-3", "name": "Record", "effects": {}, "speed": 0.8,'
+          ' "pitchSemitones": -3.863137138648348}]',
+        ),
+      ),
+    );
+    final sounds = ownSoundsFromJson(savedOn(phone))!;
+    expect(sounds.unread, isEmpty);
+    expect(
+      [for (final sound in sounds.all) sound.content.speedPitch.pitchSemitones],
+      [2, -3, -3.863137138648348],
+    );
+  });
 
   test('newer and broken entries restore as they are, and only the readable ones count', () async {
     final entries = [

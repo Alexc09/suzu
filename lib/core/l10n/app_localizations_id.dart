@@ -11936,4 +11936,10 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get playbackKeepQueueSubtitle =>
       'When you close Suzu or restart your phone, your song and queue are there again next time, paused.';
+
+  @override
+  String get speedPitchPitchDown => 'Pitch down';
+
+  @override
+  String get speedPitchPitchUp => 'Pitch up';
 }

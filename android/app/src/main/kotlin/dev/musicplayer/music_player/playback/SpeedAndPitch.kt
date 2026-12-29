@@ -13,7 +13,7 @@ object SpeedAndPitch {
      * A pitch ratio this near the speed is a record pitch (Flutter sends 12 × log2(speed)), and
      * becomes the speed itself. Sonic skips its time-stretch only when speed / pitch is 1 within
      * 0.001% (`Sonic.processStreamInput`), and the float rounding of the ratio must not miss
-     * that. No whole semitone comes this near a speed step.
+     * that. No pitch step of 0.1 semitones comes this near a speed step.
      */
     private const val RECORD_PITCH_TOLERANCE = 1e-6
 

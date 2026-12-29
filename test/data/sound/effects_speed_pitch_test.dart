@@ -353,7 +353,7 @@ void main() {
   });
 
   group('a tap on Pitch while the effects are off and the own pitch follows the own speed', () {
-    test('puts the nearest whole pitch beside the speed the sound has', () async {
+    test('puts the nearest 0.1 st beside the speed the sound has', () async {
       final c = await startWithOwn(speed: 1.25);
       effects(c)
         ..setOwnPitchFollowsSpeed(isOn: true)
@@ -362,9 +362,9 @@ void main() {
         ..setSoundPitch(0)
         ..setOn(isOn: false)
         ..togglePitch();
-      // 1.25× plays at +3.9 st.
-      expect(summary(c).speedPitch, const SoundSpeedPitch(speed: 0.85, pitchSemitones: 4));
-      expect((heard(c).speed, heard(c).pitchHeard), (0.85, 4));
+      // 1.25× plays at +3.86 st.
+      expect(summary(c).speedPitch, const SoundSpeedPitch(speed: 0.85, pitchSemitones: 3.9));
+      expect((heard(c).speed, heard(c).pitchHeard), (0.85, 3.9));
     });
 
     test('brings the own speed and the switch along when the sound has no speed', () async {

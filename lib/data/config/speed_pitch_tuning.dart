@@ -9,6 +9,7 @@ class SpeedPitchTuning {
     this.speedMarks = const [0.5, 0.75, 1.0, 1.25, 1.5, 2.0],
     this.minPitchSemitones = -6,
     this.maxPitchSemitones = 6,
+    this.pitchStep = 0.1,
     this.pitchMarks = const [-6, -3, 0, 3, 6],
     this.tileStartSpeed = 0.85,
     this.tileStartPitch = 2,
@@ -20,30 +21,16 @@ class SpeedPitchTuning {
     const d = SpeedPitchTuning();
     final minSpeed = r.number('minSpeed', d.minSpeed, min: 0.1, max: 1);
     final maxSpeed = r.number('maxSpeed', d.maxSpeed, min: 1, max: 4);
-    final minPitch = r.integer(
-      'minPitchSemitones',
-      d.minPitchSemitones,
-      min: -12,
-      max: 0,
-    );
-    final maxPitch = r.integer(
-      'maxPitchSemitones',
-      d.maxPitchSemitones,
-      min: 0,
-      max: 12,
-    );
+    final minPitch = r.integer('minPitchSemitones', d.minPitchSemitones, min: -12, max: 0);
+    final maxPitch = r.integer('maxPitchSemitones', d.maxPitchSemitones, min: 0, max: 12);
     return SpeedPitchTuning(
       minSpeed: minSpeed,
       maxSpeed: maxSpeed,
       speedStep: r.number('speedStep', d.speedStep, min: 0.01, max: 0.5),
-      speedMarks: r._numbersWithin(
-        'speedMarks',
-        d.speedMarks,
-        min: minSpeed,
-        max: maxSpeed,
-      ),
+      speedMarks: r._numbersWithin('speedMarks', d.speedMarks, min: minSpeed, max: maxSpeed),
       minPitchSemitones: minPitch,
       maxPitchSemitones: maxPitch,
+      pitchStep: r.number('pitchStep', d.pitchStep, min: 0.01, max: 1),
       pitchMarks: [
         for (final mark in r._numbersWithin(
           'pitchMarks',
@@ -87,9 +74,12 @@ class SpeedPitchTuning {
   /// Labelled ticks under the speed slider.
   final List<double> speedMarks;
 
-  /// Pitch moves in whole semitones between these.
+  /// Pitch moves between these.
   final int minPitchSemitones;
   final int maxPitchSemitones;
+
+  /// The pitch slider moves in steps of this size, in semitones.
+  final double pitchStep;
 
   /// Labelled ticks under the pitch slider.
   final List<int> pitchMarks;
@@ -126,9 +116,7 @@ extension on _Reader {
     required double max,
   }) {
     final value = _map[key];
-    if (value is List &&
-        value.isNotEmpty &&
-        value.every((n) => n is num && n >= min && n <= max)) {
+    if (value is List && value.isNotEmpty && value.every((n) => n is num && n >= min && n <= max)) {
       return List.unmodifiable([for (final n in value) (n as num).toDouble()]);
     }
     _note(key, value, fallback, min, max);

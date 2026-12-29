@@ -160,10 +160,43 @@ void main() {
     final pitchSlider = slider(tester, 'Pitch');
     expect(pitchSlider.value, closeTo(-3.86, 0.01));
     // The screen reader asks for the nearest step.
-    expect(pitchSlider.valueText(-4), '−3.9 st');
+    expect(pitchSlider.valueText(-3.9), '−3.9 st');
+    expect(pitchSlider.valueText(-3.76), '−3.8 st');
     expect(pitchSlider.valueText(-3), '−3 st');
     await dragTo(tester, 'Pitch', 5 / 6);
     expect(inSound().pitchSemitones, greaterThan(0));
+  });
+
+  testWidgets('− and + move the sound\'s pitch by 0.1, and the changed sound is picked again', (
+    tester,
+  ) async {
+    await show(tester, effectsSheet());
+    controller()
+      ..setAmount(SoundEffect.reverb, 30)
+      ..setSoundPitch(0.3);
+    container.read(ownSoundActionsProvider).saveNew('Bright');
+    final id = container.read(ownSoundsProvider).all.single.id;
+    await settle(tester);
+    Future<void> tap(String label) async {
+      final button = inSliders(find.byTooltip(label));
+      await tester.ensureVisible(button);
+      await tester.pump();
+      await tester.tap(button);
+      await settle(tester);
+    }
+
+    await tap('Pitch up');
+    expect((inSound().pitchSemitones, heard().pitchHeard), (0.4, 0.4));
+    expect(inSliders(find.text('+0.4 st')), findsOneWidget);
+    EffectsSummary summary() => container.read(effectsSummaryProvider);
+    expect((summary().pickedId, summary().startedFromId), (null, id));
+    await tap('Pitch down');
+    expect(inSound().pitchSemitones, 0.3);
+    expect((summary().pickedId, summary().startedFromId), (id, null));
+    for (var i = 0; i < 4; i++) {
+      await tap('Pitch down');
+    }
+    expect(inSound().pitchSemitones, -0.1, reason: 'through 0');
   });
 
   testWidgets('the user\'s own speed says so above the sliders, which stay at 1×', (tester) async {

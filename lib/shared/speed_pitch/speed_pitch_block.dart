@@ -13,10 +13,11 @@ import '../../core/widgets/settings_group.dart';
 import '../../core/widgets/whole_words.dart';
 import '../../core/widgets/words_and_button.dart' show textWidthIn;
 import '../../data/config/tuning.dart';
+import '../../data/playback/speed_pitch.dart';
 import '../../data/providers.dart';
 
 /// The block of Speed and pitch (design spec §4.15): the Speed slider, the switch "Pitch follows
-/// speed" and the Pitch slider, each slider with its value and Reset. The player's Speed and pitch
+/// speed" and the Pitch slider with − and + for one step, each slider with its value and Reset. The player's Speed and pitch
 /// sheet and EQ & FX show the same block (user, 2026-12-21: "Use the sliders"); each says what its
 /// values are and what a change does.
 class SpeedPitchBlock extends ConsumerWidget {
@@ -77,6 +78,21 @@ class SpeedPitchBlock extends ConsumerWidget {
       tuning.minPitchSemitones.toDouble(),
       tuning.maxPitchSemitones.toDouble(),
     );
+    double stepOf(double pitch) => SpeedPitch.steppedPitch(pitch, tuning);
+    // One step of the slider is about 2 dp, too little for a finger. As a drag of one step.
+    Widget stepButton(IconData icon, String label, {required double by, required bool hasRoom}) =>
+        IconButton(
+          tooltip: label,
+          icon: Icon(icon),
+          // The whole row is at half strength then.
+          disabledColor: pitchFollowsSpeed ? colors.onSurfaceVariant : null,
+          onPressed: pitchFollowsSpeed || !hasRoom
+              ? null
+              : () {
+                  onPitchChanged(stepOf(pitchHeard + by));
+                  onChangeEnd();
+                },
+        );
     final onFollows = onPitchFollowsSpeedChanged;
     final followsRow = SettingsSwitchRow(
       title: l10n.speedPitchFollowsSpeed,
@@ -139,24 +155,46 @@ class SpeedPitchBlock extends ConsumerWidget {
             isEnabled: !pitchFollowsSpeed,
             resetLabel: l10n.speedPitchResetPitch,
             onReset: onResetPitch,
-            slider: ValueSlider(
-              label: l10n.speedPitchPitch,
-              value: sliderPitch,
-              min: tuning.minPitchSemitones.toDouble(),
-              max: tuning.maxPitchSemitones.toDouble(),
-              divisions: tuning.maxPitchSemitones - tuning.minPitchSemitones,
-              normalValue: SpeedPitchTuning.normalPitchSemitones.toDouble(),
-              marks: [for (final mark in tuning.pitchMarks) mark.toDouble()],
-              markLabel: (mark) => format.signedSemitones(mark.round()),
-              // The slider asks for its own value on its nearest step.
-              valueText: (pitch) => format.pitch(
-                pitchFollowsSpeed || pitch.round() == sliderPitch.round()
-                    ? pitchHeard
-                    : pitch.round(),
-              ),
-              surface: cardColor,
-              onChanged: pitchFollowsSpeed ? null : onPitchChanged,
-              onChangeEnd: (_) => onChangeEnd(),
+            slider: Row(
+              // The buttons beside the line, not beside the line with its words.
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                stepButton(
+                  AppIcons.remove,
+                  l10n.speedPitchPitchDown,
+                  by: -tuning.pitchStep,
+                  hasRoom: pitchHeard > tuning.minPitchSemitones,
+                ),
+                Expanded(
+                  child: ValueSlider(
+                    label: l10n.speedPitchPitch,
+                    value: sliderPitch,
+                    min: tuning.minPitchSemitones.toDouble(),
+                    max: tuning.maxPitchSemitones.toDouble(),
+                    divisions:
+                        ((tuning.maxPitchSemitones - tuning.minPitchSemitones) / tuning.pitchStep)
+                            .round(),
+                    normalValue: SpeedPitchTuning.normalPitchSemitones.toDouble(),
+                    marks: [for (final mark in tuning.pitchMarks) mark.toDouble()],
+                    markLabel: format.signedSemitones,
+                    // The slider asks for its own value on its nearest step.
+                    valueText: (pitch) => format.pitch(
+                      pitchFollowsSpeed || stepOf(pitch) == stepOf(sliderPitch)
+                          ? pitchHeard
+                          : stepOf(pitch),
+                    ),
+                    surface: cardColor,
+                    onChanged: pitchFollowsSpeed ? null : onPitchChanged,
+                    onChangeEnd: (_) => onChangeEnd(),
+                  ),
+                ),
+                stepButton(
+                  AppIcons.add,
+                  l10n.speedPitchPitchUp,
+                  by: tuning.pitchStep,
+                  hasRoom: pitchHeard < tuning.maxPitchSemitones,
+                ),
+              ],
             ),
           ),
         ],

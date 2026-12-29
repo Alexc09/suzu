@@ -17153,6 +17153,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'When you close Suzu or restart your phone, your song and queue are there again next time, paused.'**
   String get playbackKeepQueueSubtitle;
+
+  /// Tooltip and screen-reader label of the − button beside the Pitch slider: one small step (0.1 semitones) down.
+  ///
+  /// In en, this message translates to:
+  /// **'Pitch down'**
+  String get speedPitchPitchDown;
+
+  /// As speedPitchPitchDown, for the + button: one small step up.
+  ///
+  /// In en, this message translates to:
+  /// **'Pitch up'**
+  String get speedPitchPitchUp;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
