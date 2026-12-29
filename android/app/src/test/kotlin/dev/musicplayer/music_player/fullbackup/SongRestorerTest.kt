@@ -345,4 +345,22 @@ class SongRestorerTest {
         /** Eight or more for each of the five songs that are written. */
         const val MIN_STEPS = 40
     }
+
+    /** As the backup made them: the second song's entry is broken, and the third has a place that isn't restored. */
+    private fun withBadSongs(paths: List<Pair<String, ByteArray>>) = fullBackup(paths, changeList = { list ->
+        val (first, second, third) = list.songs
+        list.copy(songs = listOf(first, second.copy(crc32 = 5), third.copy(relativePath = "../")))
+    })
+
+    @Test
+    fun `a song that is on the phone is here, also when the backup's copy of it is no good`() {
+        val bad = listOf(songs[0], "$phone/Music/broken.mp3" to madeUpSong(11), "$phone/Music/refused.mp3" to madeUpSong(12))
+        zip = withBadSongs(bad)
+        assertEquals(
+            listOf(SongProblem.DAMAGED, SongProblem.NOT_SUPPORTED).map { SongOutcome.Missing(it) },
+            restore().songs.drop(1).map { it.outcome },
+        )
+        for ((path, bytes) in bad.drop(1)) storage.addFile(path, bytes)
+        assertEquals(bad.drop(1).map { SongOutcome.Here(it.first, isNew = false) }, restore("second").songs.drop(1).map { it.outcome })
+    }
 }

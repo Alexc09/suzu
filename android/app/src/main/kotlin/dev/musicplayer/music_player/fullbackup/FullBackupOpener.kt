@@ -44,7 +44,7 @@ data class RestoreCounts(
     val inTheWay: Int,
     /** Twice in the backup, byte for byte, for one place: written once. */
     val twins: Int,
-    /** Damaged, no songs, or not for this version. */
+    /** Damaged, no songs, or not for this version, and not on the phone either. */
     val notRestorable: Int,
     /** Of [toAdd]: Android doesn't let the app write to their own folder. */
     val toOtherFolder: Int,
@@ -139,7 +139,9 @@ class FullBackupOpener(
 
     private fun count(zip: OpenBackupZip, songs: List<SongInZip>): RestoreCounts {
         val good = songs.filter { it.problem == null }
-        val places = placementOf(filesOnPhone()).place(good.map { it.song })
+        val placement = placementOf(filesOnPhone())
+        val places = placement.place(good.map { it.song })
+        val brokenHere = placement.findHere(songs.filter { it.problem != null }.map { it.song }, good.map { it.song }).count { it != null }
         val isBad = BooleanArray(good.size) { places[it] is SongPlace.Add && zip.problemOfContent(good[it].entry!!) != null }
         fun placeOf(index: Int): SongPlace? = places[index].takeUnless { isBad[index] || it is SongPlace.Twin && isBad[it.first] }
         val counted = good.indices.map(::placeOf)
@@ -147,10 +149,10 @@ class FullBackupOpener(
         val check = room.checkOnPhone(songBytes)
         return RestoreCounts(
             toAdd = counted.count { it is SongPlace.Add },
-            hereAlready = counted.count { it is SongPlace.HereAlready },
+            hereAlready = counted.count { it is SongPlace.HereAlready } + brokenHere,
             inTheWay = counted.count { it is SongPlace.InTheWay },
             twins = counted.count { it is SongPlace.Twin },
-            notRestorable = songs.size - good.size + counted.count { it == null },
+            notRestorable = songs.size - good.size - brokenHere + counted.count { it == null },
             toOtherFolder = counted.count { it is SongPlace.Add && it.isOtherFolder },
             songBytes = songBytes,
             neededBytes = check.neededBytes,

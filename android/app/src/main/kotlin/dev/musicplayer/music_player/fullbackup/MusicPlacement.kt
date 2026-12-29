@@ -87,6 +87,22 @@ class MusicPlacement(
         return paths.map { path -> byPath[comparableFileName(path)]?.takeIf { homes.ownerOf(it) == null }?.path }
     }
 
+    /**
+     * For songs that can't be restored: the file that each one is already, or null. [songs] are the others of the backup,
+     * as for [place].
+     */
+    fun findHere(broken: List<ListedSong>, songs: List<ListedSong>): List<String?> {
+        if (broken.isEmpty()) return emptyList()
+        val homes = Homes(songs, songs.map(::targetOf))
+        val oldPaths = broken.mapTo(HashSet()) { comparableFileName(it.path) }
+        return broken.map { song ->
+            fun isIt(file: PresentFile) = file.sizeBytes == song.sizeBytes && homes.ownerOf(file).let { it == null || songs[it].crc32 == song.crc32 }
+            val oldFile = byPath[comparableFileName(song.path)]
+            val copies = byPlace[comparableFileName(song.relativePath + song.fileName)].orEmpty().filter { comparableFileName(it.path) !in oldPaths }
+            (if (oldFile != null) listOf(oldFile) else copies).firstOrNull(::isIt)?.path
+        }
+    }
+
     /** Null when nothing that is on the phone now speaks for or against the song. */
     private fun placeBesideFiles(index: Int, homes: Homes): SongPlace? {
         val song = homes.songs[index]

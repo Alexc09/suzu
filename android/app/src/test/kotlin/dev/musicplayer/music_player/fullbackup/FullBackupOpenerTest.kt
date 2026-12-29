@@ -105,6 +105,9 @@ class FullBackupOpenerTest {
             counts,
         )
         assertTrue(!counts.hasRoom)
+        // On the phone already, whatever the zip has of it.
+        val damagedButHere = open(zip, present + PresentFile("$phone/Music/other checksum.mp3", 300_000)) as PickedBackup.Full
+        assertEquals(listOf(2, 5), damagedButHere.counts.run { listOf(hereAlready, notRestorable) })
         // Nothing to add needs no room.
         assertTrue((open(fullBackup(songs.subList(2, 3)), present, freeBytes = 0) as PickedBackup.Full).counts.hasRoom)
     }

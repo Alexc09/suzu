@@ -125,7 +125,7 @@ class SongRestorer(
     private inner class Run(
         private val zip: OpenBackupZip,
         private val songs: List<SongInZip>,
-        placement: MusicPlacement,
+        private val placement: MusicPlacement,
         private val written: WrittenSongs,
         private val isStopped: () -> Boolean,
         private val onProgress: (SongRestoreProgress) -> Unit,
@@ -152,9 +152,12 @@ class SongRestorer(
                 val twin = (place as? SongPlace.Twin)?.let { outcomes[it.first] }
                 if (outcomes[index] == null) outcomes[index] = twin
             }
+            val here = placement.findHere(songs.filter { it.problem != null }.map { it.song }, good.map { it.song }).iterator()
             var next = 0
             val restored = songs.map { song ->
-                val outcome = song.problem?.let { SongOutcome.Missing(it) } ?: outcomes[next++]
+                val outcome = song.problem?.let { problem ->
+                    here.next()?.let { SongOutcome.Here(it, isNew = written.has(it)) } ?: SongOutcome.Missing(problem)
+                } ?: outcomes[next++]
                 RestoredSong(song.song, outcome ?: SongOutcome.Missing(SongProblem.NOT_REACHED))
             }
             return SongRestoreEnd(restored, stop)
