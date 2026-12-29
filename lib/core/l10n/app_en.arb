@@ -4905,5 +4905,9 @@
   "songRestoreFolderOffNote": "{count, plural, =1{1 song is in a folder that you switched off, so it isn’t in your library. You can change that in Settings › Music folders.} other{{count} songs are in folders that you switched off, so they aren’t in your library. You can change that in Settings › Music folders.}}",
   "@songRestoreFolderOffNote": {"description": "Note in “Backup restored”.", "placeholders": {"count": {"type": "int"}}},
   "songRestoreUndoneSnack": "Back to how things were. The songs that were added stay on your phone.",
-  "@songRestoreUndoneSnack": {"description": "Message after “Undo restore”."}
+  "@songRestoreUndoneSnack": {"description": "Message after “Undo restore”."},
+  "playbackKeepQueue": "Keep the queue",
+  "@playbackKeepQueue": {"description": "Switch in Settings › Playback, under “Starting and stopping”: song, place in the song, repeat and queue come back after the user closed the app. Off by default."},
+  "playbackKeepQueueSubtitle": "When you close Suzu or restart your phone, your song and queue are there again next time, paused.",
+  "@playbackKeepQueueSubtitle": {"description": "Under the switch “Keep the queue”."}
 }

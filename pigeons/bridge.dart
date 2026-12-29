@@ -1472,6 +1472,7 @@ class PlaybackSettings {
     required this.isResumeAfterCallOn,
     required this.isPlayOnHeadphonesOn,
     required this.isSkipSilenceOn,
+    required this.isKeepQueueOn,
   });
 
   /// On: the encoder's silence at the start and end of each file is cut (Media3's gapless
@@ -1494,6 +1495,10 @@ class PlaybackSettings {
 
   /// Long quiet parts at the start and end of songs are skipped.
   bool isSkipSilenceOn;
+
+  /// The queue also comes back after the user closed the app or dismissed the media card. Only an
+  /// emptied queue is forgotten then.
+  bool isKeepQueueOn;
 }
 
 @HostApi()

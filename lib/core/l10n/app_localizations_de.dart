@@ -12684,4 +12684,11 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get songRestoreUndoneSnack =>
       'Alter Stand ist zurück. Die hinzugefügten Songs bleiben auf deinem Handy.';
+
+  @override
+  String get playbackKeepQueue => 'Keep the queue';
+
+  @override
+  String get playbackKeepQueueSubtitle =>
+      'When you close Suzu or restart your phone, your song and queue are there again next time, paused.';
 }

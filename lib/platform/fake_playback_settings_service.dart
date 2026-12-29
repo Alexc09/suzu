@@ -20,6 +20,7 @@ class FakePlaybackSettingsService implements PlaybackSettingsService {
     required bool isResumeAfterCallOn,
     required bool isPlayOnHeadphonesOn,
     required bool isSkipSilenceOn,
+    required bool isKeepQueueOn,
   }) async {
     applied.add({
       'isGapless': isGapless,
@@ -28,6 +29,7 @@ class FakePlaybackSettingsService implements PlaybackSettingsService {
       'isResumeAfterCallOn': isResumeAfterCallOn,
       'isPlayOnHeadphonesOn': isPlayOnHeadphonesOn,
       'isSkipSilenceOn': isSkipSilenceOn,
+      'isKeepQueueOn': isKeepQueueOn,
     });
     if (isFull) throw PlatformException(code: 'IOException');
   }

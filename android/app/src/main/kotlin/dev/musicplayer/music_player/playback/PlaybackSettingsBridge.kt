@@ -17,6 +17,7 @@ class PlaybackSettingsBridge(private val store: PlaybackChoicesStore) : Playback
             isResumeAfterCallOn = settings.isResumeAfterCallOn,
             isPlayOnHeadphonesOn = settings.isPlayOnHeadphonesOn,
             isSkipSilenceOn = settings.isSkipSilenceOn,
+            isKeepQueueOn = settings.isKeepQueueOn,
         )
     }
 }

@@ -18,6 +18,7 @@ void main() {
       expect(settings.isResumeAfterCallOn, isTrue);
       expect(settings.isPlayOnHeadphonesOn, isFalse);
       expect(settings.isSkipSilenceOn, isFalse);
+      expect(settings.isKeepQueueOn, isFalse);
     });
 
     test('saves and reads back every choice', () {
@@ -29,6 +30,7 @@ void main() {
         isResumeAfterCallOn: false,
         isPlayOnHeadphonesOn: true,
         isSkipSilenceOn: true,
+        isKeepQueueOn: true,
       );
       expect(PlaybackSettings.fromJson(settings.toJson()), settings);
     });
@@ -77,6 +79,7 @@ void main() {
         'isResumeAfterCallOn': true,
         'isPlayOnHeadphonesOn': false,
         'isSkipSilenceOn': false,
+        'isKeepQueueOn': false,
       });
     });
 

@@ -2807,7 +2807,12 @@ data class PlaybackSettings (
   /** Plugging in wired or USB headphones starts the loaded music. */
   val isPlayOnHeadphonesOn: Boolean,
   /** Long quiet parts at the start and end of songs are skipped. */
-  val isSkipSilenceOn: Boolean
+  val isSkipSilenceOn: Boolean,
+  /**
+   * The queue also comes back after the user closed the app or dismissed the media card. Only an
+   * emptied queue is forgotten then.
+   */
+  val isKeepQueueOn: Boolean
 )
  {
   companion object {
@@ -2818,7 +2823,8 @@ data class PlaybackSettings (
       val isResumeAfterCallOn = pigeonVar_list[3] as Boolean
       val isPlayOnHeadphonesOn = pigeonVar_list[4] as Boolean
       val isSkipSilenceOn = pigeonVar_list[5] as Boolean
-      return PlaybackSettings(isGapless, songFadeMs, pauseFadeMs, isResumeAfterCallOn, isPlayOnHeadphonesOn, isSkipSilenceOn)
+      val isKeepQueueOn = pigeonVar_list[6] as Boolean
+      return PlaybackSettings(isGapless, songFadeMs, pauseFadeMs, isResumeAfterCallOn, isPlayOnHeadphonesOn, isSkipSilenceOn, isKeepQueueOn)
     }
   }
   fun toList(): List<Any?> {
@@ -2829,6 +2835,7 @@ data class PlaybackSettings (
       isResumeAfterCallOn,
       isPlayOnHeadphonesOn,
       isSkipSilenceOn,
+      isKeepQueueOn,
     )
   }
   override fun equals(other: Any?): Boolean {
@@ -2839,7 +2846,7 @@ data class PlaybackSettings (
       return true
     }
     val other = other as PlaybackSettings
-    return BridgePigeonUtils.deepEquals(this.isGapless, other.isGapless) && BridgePigeonUtils.deepEquals(this.songFadeMs, other.songFadeMs) && BridgePigeonUtils.deepEquals(this.pauseFadeMs, other.pauseFadeMs) && BridgePigeonUtils.deepEquals(this.isResumeAfterCallOn, other.isResumeAfterCallOn) && BridgePigeonUtils.deepEquals(this.isPlayOnHeadphonesOn, other.isPlayOnHeadphonesOn) && BridgePigeonUtils.deepEquals(this.isSkipSilenceOn, other.isSkipSilenceOn)
+    return BridgePigeonUtils.deepEquals(this.isGapless, other.isGapless) && BridgePigeonUtils.deepEquals(this.songFadeMs, other.songFadeMs) && BridgePigeonUtils.deepEquals(this.pauseFadeMs, other.pauseFadeMs) && BridgePigeonUtils.deepEquals(this.isResumeAfterCallOn, other.isResumeAfterCallOn) && BridgePigeonUtils.deepEquals(this.isPlayOnHeadphonesOn, other.isPlayOnHeadphonesOn) && BridgePigeonUtils.deepEquals(this.isSkipSilenceOn, other.isSkipSilenceOn) && BridgePigeonUtils.deepEquals(this.isKeepQueueOn, other.isKeepQueueOn)
   }
 
   override fun hashCode(): Int {
@@ -2850,10 +2857,11 @@ data class PlaybackSettings (
     result = 31 * result + BridgePigeonUtils.deepHash(this.isResumeAfterCallOn)
     result = 31 * result + BridgePigeonUtils.deepHash(this.isPlayOnHeadphonesOn)
     result = 31 * result + BridgePigeonUtils.deepHash(this.isSkipSilenceOn)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.isKeepQueueOn)
     return result
   }
   override fun toString(): String {
-    return "PlaybackSettings(isGapless=$isGapless, songFadeMs=$songFadeMs, pauseFadeMs=$pauseFadeMs, isResumeAfterCallOn=$isResumeAfterCallOn, isPlayOnHeadphonesOn=$isPlayOnHeadphonesOn, isSkipSilenceOn=$isSkipSilenceOn)"
+    return "PlaybackSettings(isGapless=$isGapless, songFadeMs=$songFadeMs, pauseFadeMs=$pauseFadeMs, isResumeAfterCallOn=$isResumeAfterCallOn, isPlayOnHeadphonesOn=$isPlayOnHeadphonesOn, isSkipSilenceOn=$isSkipSilenceOn, isKeepQueueOn=$isKeepQueueOn)"
   }
 }
 

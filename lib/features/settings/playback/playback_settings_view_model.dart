@@ -43,6 +43,8 @@ class PlaybackSettingsViewModel extends AsyncNotifier<PlaybackSettings> {
 
   Future<void> setSkipSilence(bool isOn) => _update((s) => s.copyWith(isSkipSilenceOn: isOn));
 
+  Future<void> setKeepQueue(bool isOn) => _update((s) => s.copyWith(isKeepQueueOn: isOn));
+
   Future<void> _update(PlaybackSettings Function(PlaybackSettings) change) async {
     final current = await future;
     final next = change(current);
@@ -76,6 +78,7 @@ class PlaybackSettingsViewModel extends AsyncNotifier<PlaybackSettings> {
             isResumeAfterCallOn: settings.isResumeAfterCallOn,
             isPlayOnHeadphonesOn: settings.isPlayOnHeadphonesOn,
             isSkipSilenceOn: settings.isSkipSilenceOn,
+            isKeepQueueOn: settings.isKeepQueueOn,
           );
       return null;
     } on PlatformException catch (error) {

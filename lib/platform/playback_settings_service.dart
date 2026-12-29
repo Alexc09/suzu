@@ -14,6 +14,7 @@ abstract interface class PlaybackSettingsService {
     required bool isResumeAfterCallOn,
     required bool isPlayOnHeadphonesOn,
     required bool isSkipSilenceOn,
+    required bool isKeepQueueOn,
   });
 }
 

@@ -28,6 +28,7 @@ class PlaybackSettings {
     this.isResumeAfterCallOn = true,
     this.isPlayOnHeadphonesOn = false,
     this.isSkipSilenceOn = false,
+    this.isKeepQueueOn = false,
   });
 
   final bool isGapless;
@@ -38,6 +39,9 @@ class PlaybackSettings {
   final bool isPlayOnHeadphonesOn;
   final bool isSkipSilenceOn;
 
+  /// The queue also comes back after the user closed the app or dismissed the media card.
+  final bool isKeepQueueOn;
+
   static const String gaplessKey = 'playback.gapless';
   static const String songFadeKey = 'playback.songFade';
   static const String fadeOnPauseKey = 'playback.fadeOnPause';
@@ -45,6 +49,7 @@ class PlaybackSettings {
   static const String resumeAfterCallKey = 'playback.resumeAfterCall';
   static const String playOnHeadphonesKey = 'playback.playOnHeadphones';
   static const String skipSilenceKey = 'playback.skipSilence';
+  static const String keepQueueKey = 'playback.keepQueue';
 
   /// Reads saved settings; a missing key or a value of the wrong type keeps the default.
   factory PlaybackSettings.fromJson(Map<String, Object?> json) {
@@ -63,6 +68,7 @@ class PlaybackSettings {
       isResumeAfterCallOn: flag(resumeAfterCallKey, defaults.isResumeAfterCallOn),
       isPlayOnHeadphonesOn: flag(playOnHeadphonesKey, defaults.isPlayOnHeadphonesOn),
       isSkipSilenceOn: flag(skipSilenceKey, defaults.isSkipSilenceOn),
+      isKeepQueueOn: flag(keepQueueKey, defaults.isKeepQueueOn),
     );
   }
 
@@ -74,6 +80,7 @@ class PlaybackSettings {
     resumeAfterCallKey: isResumeAfterCallOn,
     playOnHeadphonesKey: isPlayOnHeadphonesOn,
     skipSilenceKey: isSkipSilenceOn,
+    keepQueueKey: isKeepQueueOn,
   };
 
   PlaybackSettings copyWith({
@@ -84,6 +91,7 @@ class PlaybackSettings {
     bool? isResumeAfterCallOn,
     bool? isPlayOnHeadphonesOn,
     bool? isSkipSilenceOn,
+    bool? isKeepQueueOn,
   }) => PlaybackSettings(
     isGapless: isGapless ?? this.isGapless,
     songFade: songFade ?? this.songFade,
@@ -92,6 +100,7 @@ class PlaybackSettings {
     isResumeAfterCallOn: isResumeAfterCallOn ?? this.isResumeAfterCallOn,
     isPlayOnHeadphonesOn: isPlayOnHeadphonesOn ?? this.isPlayOnHeadphonesOn,
     isSkipSilenceOn: isSkipSilenceOn ?? this.isSkipSilenceOn,
+    isKeepQueueOn: isKeepQueueOn ?? this.isKeepQueueOn,
   );
 
   @override
@@ -103,7 +112,8 @@ class PlaybackSettings {
       other.startPage == startPage &&
       other.isResumeAfterCallOn == isResumeAfterCallOn &&
       other.isPlayOnHeadphonesOn == isPlayOnHeadphonesOn &&
-      other.isSkipSilenceOn == isSkipSilenceOn;
+      other.isSkipSilenceOn == isSkipSilenceOn &&
+      other.isKeepQueueOn == isKeepQueueOn;
 
   @override
   int get hashCode => Object.hash(
@@ -114,5 +124,6 @@ class PlaybackSettings {
     isResumeAfterCallOn,
     isPlayOnHeadphonesOn,
     isSkipSilenceOn,
+    isKeepQueueOn,
   );
 }

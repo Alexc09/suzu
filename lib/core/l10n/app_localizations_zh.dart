@@ -11491,4 +11491,11 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get songRestoreUndoneSnack => '已回到之前的状态。已添加的歌曲会保留在手机上。';
+
+  @override
+  String get playbackKeepQueue => 'Keep the queue';
+
+  @override
+  String get playbackKeepQueueSubtitle =>
+      'When you close Suzu or restart your phone, your song and queue are there again next time, paused.';
 }

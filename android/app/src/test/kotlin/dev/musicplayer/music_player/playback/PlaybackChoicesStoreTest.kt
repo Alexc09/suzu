@@ -25,6 +25,7 @@ class PlaybackChoicesStoreTest {
         assertEquals(0L, PlaybackChoices().songFadeMs)
         assertEquals(true, PlaybackChoices().isResumeAfterCallOn)
         assertEquals(0L, PlaybackChoices().pauseFadeMs)
+        assertEquals(false, PlaybackChoices().isKeepQueueOn)
     }
 
     @Test
@@ -32,12 +33,12 @@ class PlaybackChoicesStoreTest {
         val store = PlaybackChoicesStore(preferences)
         val heard = mutableListOf<PlaybackChoices>()
         store.addListener { heard += it }
-        val sent = PlaybackSettings(false, 6_000, 0, false, true, true)
+        val sent = PlaybackSettings(false, 6_000, 0, false, true, true, true)
         runBlocking {
             store.save(PlaybackSettingsBridge.choicesOf(sent))
             store.save(PlaybackSettingsBridge.choicesOf(sent))
         }
-        val expected = PlaybackChoices(false, 6_000, 0, false, true, true)
+        val expected = PlaybackChoices(false, 6_000, 0, false, true, true, true)
         assertEquals(listOf(expected), heard)
         assertEquals(expected, PlaybackChoicesStore(preferences).choices()) // Read back after a restart.
     }

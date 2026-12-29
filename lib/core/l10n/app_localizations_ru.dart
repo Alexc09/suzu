@@ -13179,4 +13179,11 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get songRestoreUndoneSnack => 'Всё как раньше. Добавленные песни остаются на телефоне.';
+
+  @override
+  String get playbackKeepQueue => 'Keep the queue';
+
+  @override
+  String get playbackKeepQueueSubtitle =>
+      'When you close Suzu or restart your phone, your song and queue are there again next time, paused.';
 }

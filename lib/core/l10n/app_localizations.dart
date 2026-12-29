@@ -17135,6 +17135,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Back to how things were. The songs that were added stay on your phone.'**
   String get songRestoreUndoneSnack;
+
+  /// Switch in Settings › Playback, under “Starting and stopping”: song, place in the song, repeat and queue come back after the user closed the app. Off by default.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep the queue'**
+  String get playbackKeepQueue;
+
+  /// Under the switch “Keep the queue”.
+  ///
+  /// In en, this message translates to:
+  /// **'When you close Suzu or restart your phone, your song and queue are there again next time, paused.'**
+  String get playbackKeepQueueSubtitle;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

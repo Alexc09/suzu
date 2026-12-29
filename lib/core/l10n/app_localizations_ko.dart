@@ -11471,4 +11471,11 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get songRestoreUndoneSnack => '이전 상태로 되돌렸어요. 추가된 곡은 휴대전화에 남아 있어요.';
+
+  @override
+  String get playbackKeepQueue => 'Keep the queue';
+
+  @override
+  String get playbackKeepQueueSubtitle =>
+      'When you close Suzu or restart your phone, your song and queue are there again next time, paused.';
 }
