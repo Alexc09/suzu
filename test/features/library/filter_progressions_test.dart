@@ -312,7 +312,7 @@ void main() {
   });
 
   testWidgets('songs with chords, but no progression with a name', (tester) async {
-    await openSheet(tester, chords: const ['C Dm Em F']);
+    await openSheet(tester, chords: const ['C Em Dm F']);
     expect(find.text('Only your 1 song with chords can match.'), findsOneWidget);
     expect(find.text('No well-known progression in the 1 song with chords.'), findsOneWidget);
   });
