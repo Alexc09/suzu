@@ -16983,7 +16983,7 @@ abstract class AppLocalizations {
   /// Reason under “Your songs are back. Your playlists were not changed”.
   ///
   /// In en, this message translates to:
-  /// **'Suzu may not see your music. Allow music access to go on.'**
+  /// **'Suzu isn’t allowed to see your music. Allow music access to go on.'**
   String get songRestoreNoAccessReason;
 
   /// Reason under “Your songs are back. Your playlists were not changed”.
@@ -17051,6 +17051,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'It is damaged in the backup'**
   String get songRestoreReasonDamaged;
+
+  /// Under a song in the list “Left out” of “Backup restored”: the song is not in the backup.
+  ///
+  /// In en, this message translates to:
+  /// **'Suzu couldn’t read it when the backup was made'**
+  String get songRestoreReasonNeverInBackup;
 
   /// Why something in the backup was left out.
   ///

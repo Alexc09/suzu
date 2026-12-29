@@ -11427,7 +11427,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get songRestoreNoAccessReason =>
-      'Suzu may not see your music. Allow music access to go on.';
+      'Suzu isn’t allowed to see your music. Allow music access to go on.';
 
   @override
   String get songRestoreScanReason => 'Suzu couldn’t check the music on your phone.';
@@ -11467,6 +11467,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get songRestoreReasonDamaged => 'It is damaged in the backup';
+
+  @override
+  String get songRestoreReasonNeverInBackup => 'Suzu couldn’t read it when the backup was made';
 
   @override
   String get songRestoreReasonNoSong => 'It isn’t a song';
