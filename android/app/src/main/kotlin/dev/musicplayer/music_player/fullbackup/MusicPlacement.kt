@@ -84,15 +84,19 @@ class MusicPlacement(
     private fun placeBesideFiles(index: Int, homes: Homes): SongPlace? {
         val song = homes.songs[index]
         val ownPlace = song.relativePath + song.fileName
-        val oldFile = byPath[comparableFileName(song.path)]
+        // The song itself, as it is now: a copy on a card does not speak for it.
+        val oldFile = byPath[comparableFileName(song.path)]?.takeIf { !homes.isOfAnother(it, index) }
+        if (oldFile != null) {
+            return if (oldFile.sizeBytes == song.sizeBytes) SongPlace.HereAlready(oldFile.path) else SongPlace.InTheWay(oldFile.path)
+        }
         val onPhone = byPath[comparableFileName("$phoneRoot/$ownPlace")]
         val atTarget = byPath[comparableFileName(homes.targets[index].path)]
         val atHome = byPath[comparableFileName(homes.homeOf(index).path)]
         val onCards = byPlace[comparableFileName(ownPlace)].orEmpty()
-        val same = (listOfNotNull(oldFile, onPhone, atTarget, atHome) + onCards)
+        val same = (listOfNotNull(onPhone, atTarget, atHome) + onCards)
             .firstOrNull { it.sizeBytes == song.sizeBytes && !homes.isOfAnother(it, index) }
         // Not counted: a different file on a card, as the song goes to the phone, and other songs of this backup.
-        val inTheWay = listOfNotNull(oldFile, onPhone, atTarget).firstOrNull { !homes.isOfAnother(it, index) }
+        val inTheWay = listOfNotNull(onPhone, atTarget).firstOrNull { !homes.isOfAnother(it, index) }
         return when {
             same != null -> SongPlace.HereAlready(same.path)
             inTheWay != null -> SongPlace.InTheWay(inTheWay.path)

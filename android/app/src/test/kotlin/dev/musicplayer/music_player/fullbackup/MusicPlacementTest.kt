@@ -178,4 +178,17 @@ class MusicPlacementTest {
         val songs = List(50_000) { song("$card/Music/one.mp3", crc32 = it.toLong()) }
         assertEquals("one (50000).mp3", (place(songs).last() as SongPlace.Add).fileName)
     }
+
+    @Test
+    fun aFileAtTheSongsOwnOldPathDecidesAlone() {
+        val own = song("$phone/Music/one.mp3")
+        val copy = song("$card/Music/one.mp3")
+        val edited = PresentFile(own.path, 9)
+        val onCard = PresentFile(copy.path, 5)
+        assertEquals(listOf(SongPlace.InTheWay(edited.path), SongPlace.HereAlready(onCard.path)), place(listOf(own, copy), edited, onCard))
+        assertEquals(listOf(SongPlace.HereAlready(onCard.path), SongPlace.InTheWay(edited.path)), place(listOf(copy, own), edited, onCard))
+        // Not when that file is another song of the backup, which an earlier restore put there.
+        val other = song("$phone/Music/two.mp3", sizeBytes = 6).copy(path = own.path)
+        assertEquals(numbered("two.mp3"), place(listOf(own, other), PresentFile(own.path, 5))[1])
+    }
 }
