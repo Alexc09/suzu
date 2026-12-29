@@ -289,13 +289,13 @@ void main() {
           ),
       ]);
     final picker = SystemBackupFilePicker(files);
-    final small = (await picker.pick(maxBytes: 10))!;
-    expect((small.address, File(small.copyPath!).lengthSync()), ('content://a/3', 3));
-    expect(await picker.pick(maxBytes: 10), (
-      name: 'a.zip',
-      address: 'content://a/30',
-      copyPath: null,
-    ));
-    expect(await picker.pick(maxBytes: 10), isNull);
+    final small = (await picker.pick())!;
+    expect(folder.listSync(), isEmpty, reason: 'nothing is copied before it is asked for');
+    final copyPath = await small.copy(maxBytes: 10);
+    expect((small.address, File(copyPath!).lengthSync()), ('content://a/3', 3));
+    final large = (await picker.pick())!;
+    expect(large.address, 'content://a/30');
+    expect(await large.copy(maxBytes: 10), isNull);
+    expect(await picker.pick(), isNull);
   });
 }

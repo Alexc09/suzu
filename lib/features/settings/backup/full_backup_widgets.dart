@@ -23,6 +23,8 @@ import 'backup_view_model.dart';
 import 'backup_widgets.dart';
 import 'backup_wording.dart';
 import 'full_backup_view_model.dart';
+import 'restore_actions.dart';
+import 'restore_flow.dart';
 
 /// The backup with all songs goes to the backup folder; asks for one first when none is picked.
 Future<void> startFullBackup(BuildContext context, WidgetRef ref) async {
@@ -31,11 +33,13 @@ Future<void> startFullBackup(BuildContext context, WidgetRef ref) async {
   final hasFolder = ref.read(backupViewModelProvider).settings.folder != null;
   if (!hasFolder && !await ref.read(backupViewModelProvider.notifier).chooseFolder()) return;
   final start = await fullBackup.start();
-  if (start == FullBackupStart.noSongs && messenger.mounted) {
-    showAppSnackBarOn(
-      messenger,
-      message: AppLocalizations.of(messenger.context).fullBackupNoSongsSnack,
-    );
+  if (!messenger.mounted) return;
+  final l10n = AppLocalizations.of(messenger.context);
+  if (start == FullBackupStart.noSongs) {
+    showAppSnackBarOn(messenger, message: l10n.fullBackupNoSongsSnack);
+  } else if (start == FullBackupStart.alreadyRunning) {
+    // The button rests during a backup, so this is a restore.
+    showAppSnackBarOn(messenger, message: l10n.songRestoreBusySnack);
   }
 }
 
@@ -190,21 +194,50 @@ class FullBackupCard extends ConsumerWidget {
   }
 }
 
-/// A backup with songs in the folder. No button: it can't be restored yet.
-class FullBackupFileRow extends StatelessWidget {
+/// A backup with songs in the folder. Tapping it opens "Restore this backup?", which can take a moment.
+class FullBackupFileRow extends ConsumerStatefulWidget {
   const FullBackupFileRow({super.key, required this.file, required this.now});
 
   final FolderFile file;
   final DateTime now;
 
   @override
+  ConsumerState<FullBackupFileRow> createState() => _FullBackupFileRowState();
+}
+
+class _FullBackupFileRowState extends ConsumerState<FullBackupFileRow> {
+  static const double _spinnerSize = 24;
+  static const double _spinnerWidth = 3;
+
+  bool _isOpening = false;
+
+  Future<RestoreOpening?> _open() async {
+    setState(() => _isOpening = true);
+    try {
+      return await ref.read(restoreActionsProvider).openFromFolder(widget.file);
+    } finally {
+      if (mounted) setState(() => _isOpening = false);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final FullBackupFileRow(:file, :now) = widget;
     final madeAt = fullBackupTimeOf(file.name) ?? file.modifiedAt ?? now;
     return OptionRow(
       icon: AppIcons.libraryMusic,
       title: l10n.fullBackupRowTitle(backupWhen(context, madeAt, now)),
       subtitle: l10n.backupFileDetails(file.name, backupSize(l10n, file.sizeBytes)),
+      trailing: _isOpening
+          ? const SizedBox.square(
+              dimension: _spinnerSize,
+              child: CircularProgressIndicator(strokeWidth: _spinnerWidth),
+            )
+          : Icon(AppIcons.chevronRight, color: context.colors.onSurfaceVariant),
+      onTap: () {
+        if (!_isOpening) unawaited(runRestoreFlow(context, ref, _open));
+      },
     );
   }
 }

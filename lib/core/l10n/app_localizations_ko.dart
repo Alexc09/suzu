@@ -11054,49 +11054,38 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String backupSizeGb(String gigabytes) {
-    return '$gigabytes GB';
+    return '$gigabytes GB';
   }
 
   @override
-  String get fullBackupSwitch => 'Include your songs';
+  String get fullBackupSwitch => '곡도 포함';
 
   @override
   String fullBackupSwitchSubtitle(String size) {
-    return '“Back up now” also saves every song in your library, in its folders. About $size. Automatic backups never hold songs.';
+    return '‘지금 백업’을 누르면 라이브러리의 모든 곡도 폴더 구조 그대로 저장돼요. 약 $size. 자동 백업에는 곡이 담기지 않아요.';
   }
 
   @override
-  String get fullBackupMusicCopied =>
-      'Your songs are copied into the backup. The files on your phone stay as they are.';
+  String get fullBackupMusicCopied => '곡이 백업에 복사돼요. 휴대전화의 파일은 그대로 남아요.';
 
   @override
-  String get fullBackupRunningTitle => 'Backing up your songs';
+  String get fullBackupRunningTitle => '곡 백업 중';
 
   @override
   String fullBackupRunningBody(int done, int total, int percent) {
-    return '$done of $total songs · $percent%. You can close the app.';
+    return '$total곡 중 $done곡 · $percent%. 앱을 닫아도 돼요.';
   }
 
   @override
   String fullBackupSavedSnack(int count, String folder, String fileName) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count songs',
-      one: '1 song',
-    );
-    return 'Backed up with $_temp0 to $folder/$fileName';
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count곡');
+    return '$_temp0을 포함해 $folder/$fileName에 백업했어요';
   }
 
   @override
   String fullBackupLeftOutTitle(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count songs are',
-      one: '1 song is',
-    );
-    return 'Backup saved, but $_temp0 missing from it';
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count곡');
+    return '백업은 저장했지만 $_temp0이 빠졌어요';
   }
 
   @override
@@ -11104,68 +11093,382 @@ class AppLocalizationsKo extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Suzu couldn’t read these songs. Don’t delete them from your phone.',
-      one: 'Suzu couldn’t read this song. Don’t delete it from your phone.',
+      other: 'Suzu가 이 곡들을 읽지 못했어요. 휴대전화에서 삭제하지 마세요.',
     );
     return '$_temp0';
   }
 
   @override
-  String get fullBackupNoRoomTitle => 'Not enough room';
+  String get fullBackupNoRoomTitle => '공간이 부족해요';
 
   @override
   String fullBackupNoRoomBody(String needed, String folder, String free) {
-    return 'The backup needs $needed. $folder has $free free. Nothing was saved.';
+    return '백업에는 $needed가 필요한데 $folder의 여유 공간은 $free예요. 저장한 것은 없어요.';
   }
 
   @override
   String fullBackupNoRoomUnknownBody(String needed, String folder) {
-    return 'The backup needs $needed. $folder has less free. Nothing was saved.';
+    return '백업에는 $needed가 필요한데 $folder의 여유 공간은 그보다 적어요. 저장한 것은 없어요.';
   }
 
   @override
-  String get fullBackupCardLimitTitle => 'This SD card can’t hold a file this big';
+  String get fullBackupCardLimitTitle => '이 SD 카드에는 이렇게 큰 파일을 담을 수 없어요';
 
   @override
   String fullBackupCardLimitBody(String needed) {
-    return 'Its format allows files up to 4 GB; this backup needs $needed. Choose a folder on your phone.';
+    return '이 카드의 형식은 4 GB까지의 파일만 담을 수 있는데, 이 백업에는 $needed가 필요해요. 휴대전화의 폴더를 선택하세요.';
   }
 
   @override
-  String get fullBackupFailedTitle => 'The backup with your songs failed';
+  String get fullBackupFailedTitle => '곡을 포함한 백업에 실패했어요';
 
   @override
-  String get fullBackupFailedBody => 'Your earlier backups and your songs are fine.';
+  String get fullBackupFailedBody => '이전 백업과 곡은 괜찮아요.';
 
   @override
   String fullBackupFolderGoneBody(String folder) {
-    return 'Suzu can’t save to $folder. The folder may have been deleted, or the SD card taken out. Your songs are fine.';
+    return 'Suzu가 $folder에 저장할 수 없어요. 폴더가 삭제됐거나 SD 카드를 뺐을 수 있어요. 곡은 괜찮아요.';
   }
 
   @override
   String get fullBackupNoSongReadableBody =>
-      'Suzu couldn’t read any of your songs, so nothing was saved. If they are on an SD card, check that it is in your phone.';
+      'Suzu가 어떤 곡도 읽지 못해 저장한 것이 없어요. 곡이 SD 카드에 있다면 카드가 휴대전화에 들어 있는지 확인하세요.';
 
   @override
-  String get fullBackupCutOffTitle => 'The backup with your songs was cut off';
+  String get fullBackupCutOffTitle => '곡을 포함한 백업이 중간에 끊겼어요';
 
   @override
-  String get fullBackupCutOffBody => 'Make it again.';
+  String get fullBackupCutOffBody => '다시 만드세요.';
 
   @override
-  String get fullBackupCutOffSnack => 'The backup with your songs was cut off. Make it again.';
+  String get fullBackupCutOffSnack => '곡을 포함한 백업이 중간에 끊겼어요. 다시 만드세요.';
 
   @override
-  String get fullBackupStoppedSnack => 'Backup stopped. Nothing was saved.';
+  String get fullBackupStoppedSnack => '백업을 중지했어요. 저장한 것은 없어요.';
 
   @override
-  String get fullBackupNoSongsSnack => 'No songs to back up yet. Your library is empty.';
+  String get fullBackupNoSongsSnack => '아직 백업할 곡이 없어요. 라이브러리가 비어 있어요.';
 
   @override
-  String get fullBackupShow => 'Show';
+  String get fullBackupShow => '보기';
 
   @override
   String fullBackupRowTitle(String when) {
-    return '$when · With songs';
+    return '$when · 곡 포함';
   }
+
+  @override
+  String songRestoreConfirmSongs(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count곡');
+    return '$_temp0';
+  }
+
+  @override
+  String songRestoreConfirmAdded(int count, String size) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count곡이 휴대전화에 추가돼요($size).',
+      zero: '휴대전화에 추가되는 곡은 없어요.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String songRestoreConfirmHere(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count곡은 이미 있어요.');
+    return '$_temp0';
+  }
+
+  @override
+  String songRestoreConfirmInTheWay(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count곡은 그 자리에 다른 파일이 있어요. 그 파일은 그대로 두고 곡은 제외해요.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String songRestoreConfirmToMusic(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count곡은 Music 폴더로 가요. Android가 앱이 원래 폴더에 쓰는 것을 허용하지 않기 때문이에요.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String songRestoreConfirmNotRestorable(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count곡은 복원할 수 없어요. 손상됐거나 곡이 아니에요.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String songRestoreConfirmNeverInBackup(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '그 밖에 $count곡은 백업에 빠져 있어요. 백업을 만들 때 Suzu가 읽지 못한 곡이에요.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get songRestoreConfirmDamagedParts => '이 백업은 일부가 손상되어, 곡 분석이나 코드가 돌아오지 않을 수 있어요.';
+
+  @override
+  String get songRestoreWarningRest => '음악 파일은 어느 것도 변경하거나 삭제하지 않아요. 앱이 먼저 지금 상태를 백업하므로 되돌릴 수 있어요.';
+
+  @override
+  String get songRestoreOldAndroidBody =>
+      '이 Android 버전에서는 Suzu가 곡을 추가할 수 없어요. 먼저 파일의 압축을 Music 폴더에 푼 다음 여기에서 복원하세요.';
+
+  @override
+  String get songRestoreCloudTitle => '먼저 이 파일을 휴대전화에 저장하세요';
+
+  @override
+  String get songRestoreCloudBody => 'Suzu는 곡이 포함된 백업을 클라우드 앱에서 바로 읽을 수 없어요.';
+
+  @override
+  String get songRestoreAccessTitle => '먼저 Suzu에 음악 액세스 권한이 필요해요';
+
+  @override
+  String get songRestoreAccessBody => '그러면 이 백업의 곡 중 어느 것이 이미 휴대전화에 있는지 확인할 수 있어요.';
+
+  @override
+  String get songRestoreNoRoomTitle => '곡을 담을 공간이 부족해요';
+
+  @override
+  String songRestoreNoRoomBody(String needed, String free) {
+    return '곡에는 $needed가 필요한데 휴대전화 여유 공간은 $free예요.';
+  }
+
+  @override
+  String songRestoreNoRoomUnknownBody(String needed) {
+    return '곡에는 $needed가 필요한데 휴대전화 여유 공간은 그보다 적어요.';
+  }
+
+  @override
+  String get songRestoreWithoutSongs => '곡 없이 복원';
+
+  @override
+  String get songRestoreBusySnack => '백업이나 복원이 아직 진행 중이에요. 끝난 뒤에 다시 시도하세요.';
+
+  @override
+  String get songRestoreRunningTitle => '곡 복원 중';
+
+  @override
+  String songRestoreRunningBody(int done, int total) {
+    return '$total곡 중 $done곡';
+  }
+
+  @override
+  String get songRestoreCheckingBody => 'Suzu가 어떤 곡이 여기에 있는지 확인하고 있어요.';
+
+  @override
+  String get songRestoreRunningNote => '이 창을 닫거나 앱을 나가도 돼요. Suzu가 계속 진행해요.';
+
+  @override
+  String get songRestoreFinishingTitle => '재생목록 복원 중…';
+
+  @override
+  String get songRestoreFinishingNote => '1분 정도 걸릴 수 있어요. Suzu를 열어 두세요.';
+
+  @override
+  String get songRestoreStoppedSnack => '복원을 중지했어요. 지금까지 추가한 곡은 휴대전화에 남아 있어요.';
+
+  @override
+  String get songRestoreStoppedNothingSnack => '복원을 중지했어요. 바뀐 것이 없어요.';
+
+  @override
+  String get songRestoreFileGoneTitle => 'Suzu가 더 이상 백업을 읽을 수 없어요';
+
+  @override
+  String get songRestoreFileGoneBody => '백업이 이동되었거나 삭제됐을 수 있고, SD 카드를 뺐을 수도 있어요.';
+
+  @override
+  String get songRestoreCutOffTitle => '복원이 중간에 끊겼어요';
+
+  @override
+  String get songRestoreCutOffBody => '모든 곡이 돌아오기 전에 Android가 Suzu를 종료했어요.';
+
+  @override
+  String get songRestoreFailedTitle => 'Suzu가 모든 곡을 되돌리지 못했어요';
+
+  @override
+  String get songRestoreFailedBody => '곡을 복사하는 중에 문제가 생겼어요.';
+
+  @override
+  String get songRestoreFilledUpBody => '휴대전화가 가득 찼어요. 먼저 공간을 비우세요.';
+
+  @override
+  String songRestoreAddedStay(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count곡이 추가되었고 휴대전화에 남아 있어요.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get songRestorePlaylistsSafeTitle => '재생목록은 바뀌지 않았어요';
+
+  @override
+  String get songRestoreAgainBody => '계속하려면 이 백업을 다시 복원하세요. 이미 있는 곡은 건너뛰어요.';
+
+  @override
+  String get songRestoreWaitTitle => '곡이 돌아왔어요. 재생목록도 복원할까요?';
+
+  @override
+  String songRestoreWaitFrom(String when) {
+    return '$when 백업에서';
+  }
+
+  @override
+  String get songRestoreNotNow => '지금은 안 함';
+
+  @override
+  String get songRestoreNotNowNote => '‘지금은 안 함’을 선택해도 나중에 백업을 다시 열 수 있어요.';
+
+  @override
+  String songRestoreMissingTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Suzu가 복원한 곡 중 $count곡을 아직 찾지 못해요',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get songRestoreMissingBody => '재생목록은 바뀌지 않았어요.';
+
+  @override
+  String get songRestoreMissingNote =>
+      'Android가 새 곡을 목록에 올리는 데 시간이 조금 더 걸릴 수 있어요. 곡을 삭제했다면 ‘그래도 복원’을 누르세요.';
+
+  @override
+  String get songRestoreAnyway => '그래도 복원';
+
+  @override
+  String get songRestoreNotFinishedTitle => '곡은 돌아왔어요. 재생목록은 바뀌지 않았어요';
+
+  @override
+  String get songRestoreNoAccessReason => 'Suzu에 음악을 볼 권한이 없어요. 계속하려면 음악 액세스를 허용하세요.';
+
+  @override
+  String get songRestoreScanReason => 'Suzu가 휴대전화의 음악을 확인하지 못했어요.';
+
+  @override
+  String get songRestoreUnreadableReason =>
+      'Suzu가 보관해 둔 재생목록을 읽지 못했어요. 다시 시도해도 안 되면 백업을 다시 여세요. 이미 있는 곡은 건너뛰어요.';
+
+  @override
+  String get songRestoreNotSavedReason => 'Suzu가 재생목록을 저장하지 못했어요. 휴대전화 저장공간이 가득 찼을 수 있어요.';
+
+  @override
+  String get songRestoreStillThereNote => '재생목록은 복원할 수 있게 보관돼요. ‘백업에서 복원’을 열면 Suzu가 다시 물어봐요.';
+
+  @override
+  String get songRestoreLater => '나중에';
+
+  @override
+  String songRestoreDoneFrom(String when) {
+    return '$when 백업에서';
+  }
+
+  @override
+  String get songRestoreSongsRow => '곡';
+
+  @override
+  String songRestoreSongsAdded(int count, int here) {
+    return '$count곡 추가, $here곡은 이미 있음';
+  }
+
+  @override
+  String get songRestoreFilesNotChanged => '음악 파일은 어느 것도 변경하지 않았어요.';
+
+  @override
+  String get songRestoreLeftOutHeader => '제외됨';
+
+  @override
+  String get songRestoreReasonDamaged => '백업 안에서 손상됨';
+
+  @override
+  String get songRestoreReasonNeverInBackup => '백업을 만들 때 Suzu가 읽지 못했어요';
+
+  @override
+  String get songRestoreReasonNoSong => '곡이 아니에요';
+
+  @override
+  String get songRestoreReasonNotSupported => '이 버전의 Suzu에서는 복원할 수 없어요';
+
+  @override
+  String get songRestoreReasonInTheWay => '그 자리에 다른 파일이 있어요';
+
+  @override
+  String get songRestoreReasonWriteFailed => 'Android가 저장하지 않았어요';
+
+  @override
+  String get songRestoreReasonNotFound => 'Suzu가 휴대전화에서 찾지 못했어요';
+
+  @override
+  String get songRestoreFoldersHeader => '켠 폴더';
+
+  @override
+  String songRestoreFoldersBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '복원한 곡이 이 폴더들에 있어 이제 Suzu가 그 폴더의 음악을 표시해요.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get songRestoreFolderWasOff => '꺼 두었던 폴더예요. 다시 켜졌어요.';
+
+  @override
+  String get songRestoreMovedHeader => 'Music 폴더로 옮긴 곡';
+
+  @override
+  String songRestoreMovedBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Android가 앱이 이 곡들의 원래 폴더에 쓰는 것을 허용하지 않아요.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String songRestoreHiddenNote(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count곡은 휴대전화에 있지만 라이브러리에는 없어요. Android가 해당 폴더(예: 벨소리)를 음악으로 치지 않아요.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String songRestoreFolderOffNote(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count곡은 꺼 둔 폴더에 있어 라이브러리에 없어요. 설정 › 음악 폴더에서 바꿀 수 있어요.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get songRestoreUndoneSnack => '이전 상태로 되돌렸어요. 추가된 곡은 휴대전화에 남아 있어요.';
 }

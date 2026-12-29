@@ -11027,49 +11027,38 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String backupSizeGb(String gigabytes) {
-    return '$gigabytes GB';
+    return '$gigabytes GB';
   }
 
   @override
-  String get fullBackupSwitch => 'Include your songs';
+  String get fullBackupSwitch => '曲も含める';
 
   @override
   String fullBackupSwitchSubtitle(String size) {
-    return '“Back up now” also saves every song in your library, in its folders. About $size. Automatic backups never hold songs.';
+    return '「今すぐバックアップ」で、ライブラリのすべての曲もフォルダ構成のまま保存します。約$size。自動バックアップに曲は含まれません。';
   }
 
   @override
-  String get fullBackupMusicCopied =>
-      'Your songs are copied into the backup. The files on your phone stay as they are.';
+  String get fullBackupMusicCopied => '曲はバックアップにコピーされます。スマホのファイルはそのままです。';
 
   @override
-  String get fullBackupRunningTitle => 'Backing up your songs';
+  String get fullBackupRunningTitle => '曲をバックアップ中';
 
   @override
   String fullBackupRunningBody(int done, int total, int percent) {
-    return '$done of $total songs · $percent%. You can close the app.';
+    return '$total曲中$done曲 · $percent%。アプリは閉じてもかまいません。';
   }
 
   @override
   String fullBackupSavedSnack(int count, String folder, String fileName) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count songs',
-      one: '1 song',
-    );
-    return 'Backed up with $_temp0 to $folder/$fileName';
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count曲');
+    return '$_temp0を含めて$folder/$fileNameにバックアップしました';
   }
 
   @override
   String fullBackupLeftOutTitle(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count songs are',
-      one: '1 song is',
-    );
-    return 'Backup saved, but $_temp0 missing from it';
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count曲');
+    return 'バックアップは保存しましたが、$_temp0が含まれていません';
   }
 
   @override
@@ -11077,68 +11066,383 @@ class AppLocalizationsJa extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Suzu couldn’t read these songs. Don’t delete them from your phone.',
-      one: 'Suzu couldn’t read this song. Don’t delete it from your phone.',
+      other: 'Suzuはこれらの曲を読み取れませんでした。スマホから削除しないでください。',
     );
     return '$_temp0';
   }
 
   @override
-  String get fullBackupNoRoomTitle => 'Not enough room';
+  String get fullBackupNoRoomTitle => '空き容量が足りません';
 
   @override
   String fullBackupNoRoomBody(String needed, String folder, String free) {
-    return 'The backup needs $needed. $folder has $free free. Nothing was saved.';
+    return 'バックアップには$needed必要ですが、$folderの空きは$freeです。何も保存されていません。';
   }
 
   @override
   String fullBackupNoRoomUnknownBody(String needed, String folder) {
-    return 'The backup needs $needed. $folder has less free. Nothing was saved.';
+    return 'バックアップには$needed必要ですが、$folderの空きはそれより少ないです。何も保存されていません。';
   }
 
   @override
-  String get fullBackupCardLimitTitle => 'This SD card can’t hold a file this big';
+  String get fullBackupCardLimitTitle => 'このSDカードにはこれほど大きいファイルを保存できません';
 
   @override
   String fullBackupCardLimitBody(String needed) {
-    return 'Its format allows files up to 4 GB; this backup needs $needed. Choose a folder on your phone.';
+    return 'このカードの形式で保存できるファイルは4 GBまでですが、このバックアップには$needed必要です。スマホ内のフォルダを選んでください。';
   }
 
   @override
-  String get fullBackupFailedTitle => 'The backup with your songs failed';
+  String get fullBackupFailedTitle => '曲を含むバックアップに失敗しました';
 
   @override
-  String get fullBackupFailedBody => 'Your earlier backups and your songs are fine.';
+  String get fullBackupFailedBody => '以前のバックアップと曲は無事です。';
 
   @override
   String fullBackupFolderGoneBody(String folder) {
-    return 'Suzu can’t save to $folder. The folder may have been deleted, or the SD card taken out. Your songs are fine.';
+    return 'Suzuは$folderに保存できません。フォルダが削除されたか、SDカードが抜かれた可能性があります。曲は無事です。';
   }
 
   @override
   String get fullBackupNoSongReadableBody =>
-      'Suzu couldn’t read any of your songs, so nothing was saved. If they are on an SD card, check that it is in your phone.';
+      'Suzuはどの曲も読み取れなかったため、何も保存されていません。曲がSDカードにある場合は、カードがスマホに入っているか確認してください。';
 
   @override
-  String get fullBackupCutOffTitle => 'The backup with your songs was cut off';
+  String get fullBackupCutOffTitle => '曲を含むバックアップが中断されました';
 
   @override
-  String get fullBackupCutOffBody => 'Make it again.';
+  String get fullBackupCutOffBody => 'もう一度作成してください。';
 
   @override
-  String get fullBackupCutOffSnack => 'The backup with your songs was cut off. Make it again.';
+  String get fullBackupCutOffSnack => '曲を含むバックアップが中断されました。もう一度作成してください。';
 
   @override
-  String get fullBackupStoppedSnack => 'Backup stopped. Nothing was saved.';
+  String get fullBackupStoppedSnack => 'バックアップを中止しました。何も保存されていません。';
 
   @override
-  String get fullBackupNoSongsSnack => 'No songs to back up yet. Your library is empty.';
+  String get fullBackupNoSongsSnack => 'バックアップする曲がまだありません。ライブラリが空です。';
 
   @override
-  String get fullBackupShow => 'Show';
+  String get fullBackupShow => '表示';
 
   @override
   String fullBackupRowTitle(String when) {
-    return '$when · With songs';
+    return '$when · 曲を含む';
   }
+
+  @override
+  String songRestoreConfirmSongs(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count曲');
+    return '$_temp0';
+  }
+
+  @override
+  String songRestoreConfirmAdded(int count, String size) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count曲がスマホに追加されます（$size）。',
+      zero: 'スマホに追加される曲はありません。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String songRestoreConfirmHere(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count曲はすでにあります。');
+    return '$_temp0';
+  }
+
+  @override
+  String songRestoreConfirmInTheWay(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count曲は、その場所に別のファイルがあります。そのファイルは残り、曲は除外されます。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String songRestoreConfirmToMusic(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count曲は「Music」フォルダに入ります。元のフォルダには、Androidがアプリの書き込みを許可していないためです。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String songRestoreConfirmNotRestorable(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count曲は復元できません。破損しているか、曲ではありません。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String songRestoreConfirmNeverInBackup(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'ほかに$count曲がバックアップに含まれていません。バックアップの作成時にSuzuが読み取れなかった曲です。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get songRestoreConfirmDamagedParts => 'このバックアップは一部が破損しているため、曲の解析結果やコードが戻らない可能性があります。';
+
+  @override
+  String get songRestoreWarningRest => '音楽ファイルは一切変更も削除もしません。先に現在の状態をバックアップするので、元に戻せます。';
+
+  @override
+  String get songRestoreOldAndroidBody =>
+      'このバージョンのAndroidでは、Suzuは曲を追加できません。先にファイルを「Music」フォルダに解凍してから、ここで復元してください。';
+
+  @override
+  String get songRestoreCloudTitle => '先にこのファイルをスマホに保存してください';
+
+  @override
+  String get songRestoreCloudBody => 'Suzuは、曲を含むバックアップをクラウドアプリから直接読み込めません。';
+
+  @override
+  String get songRestoreAccessTitle => 'Suzuには先に音楽へのアクセス許可が必要です';
+
+  @override
+  String get songRestoreAccessBody => '許可すると、このバックアップのどの曲がすでにスマホにあるかを確認できます。';
+
+  @override
+  String get songRestoreNoRoomTitle => '曲を入れる空き容量が足りません';
+
+  @override
+  String songRestoreNoRoomBody(String needed, String free) {
+    return '曲には$needed必要ですが、スマホの空きは$freeです。';
+  }
+
+  @override
+  String songRestoreNoRoomUnknownBody(String needed) {
+    return '曲には$needed必要ですが、スマホの空きはそれより少ないです。';
+  }
+
+  @override
+  String get songRestoreWithoutSongs => '曲なしで復元';
+
+  @override
+  String get songRestoreBusySnack => 'バックアップか復元がまだ実行中です。終わってからもう一度お試しください。';
+
+  @override
+  String get songRestoreRunningTitle => '曲を復元中';
+
+  @override
+  String songRestoreRunningBody(int done, int total) {
+    return '$total曲中$done曲';
+  }
+
+  @override
+  String get songRestoreCheckingBody => 'Suzuは、どの曲がこのスマホにあるかを確認しています。';
+
+  @override
+  String get songRestoreRunningNote => 'これを閉じたり、アプリを離れたりしてもかまいません。Suzuは処理を続けます。';
+
+  @override
+  String get songRestoreFinishingTitle => 'プレイリストを復元中…';
+
+  @override
+  String get songRestoreFinishingNote => '1分ほどかかることがあります。Suzuを開いたままにしてください。';
+
+  @override
+  String get songRestoreStoppedSnack => '復元を中止しました。ここまでに追加した曲はスマホに残ります。';
+
+  @override
+  String get songRestoreStoppedNothingSnack => '復元を中止しました。何も変更されていません。';
+
+  @override
+  String get songRestoreFileGoneTitle => 'Suzuはバックアップを読み込めなくなりました';
+
+  @override
+  String get songRestoreFileGoneBody => 'ファイルが移動または削除されたか、SDカードが抜かれた可能性があります。';
+
+  @override
+  String get songRestoreCutOffTitle => '復元が中断されました';
+
+  @override
+  String get songRestoreCutOffBody => 'すべての曲が戻る前に、AndroidがSuzuを終了しました。';
+
+  @override
+  String get songRestoreFailedTitle => 'Suzuはすべての曲を戻せませんでした';
+
+  @override
+  String get songRestoreFailedBody => '曲のコピー中に問題が発生しました。';
+
+  @override
+  String get songRestoreFilledUpBody => 'スマホがいっぱいになりました。先に空き容量を増やしてください。';
+
+  @override
+  String songRestoreAddedStay(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count曲が追加され、スマホに残ります。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get songRestorePlaylistsSafeTitle => 'プレイリストは変更されていません';
+
+  @override
+  String get songRestoreAgainBody => '続きを行うには、このバックアップをもう一度復元してください。すでにある曲はスキップされます。';
+
+  @override
+  String get songRestoreWaitTitle => '曲は戻りました。プレイリストも復元しますか？';
+
+  @override
+  String songRestoreWaitFrom(String when) {
+    return '$whenのバックアップから';
+  }
+
+  @override
+  String get songRestoreNotNow => '今はしない';
+
+  @override
+  String get songRestoreNotNowNote => '「今はしない」を選んでも、後でバックアップをもう一度開けます。';
+
+  @override
+  String songRestoreMissingTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '復元した曲のうち$count曲が、まだSuzuで見つかりません',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get songRestoreMissingBody => 'プレイリストは変更されていません。';
+
+  @override
+  String get songRestoreMissingNote =>
+      'Androidが新しい曲を一覧に反映するまで、少し時間がかかることがあります。曲を削除した場合は「このまま復元」をタップしてください。';
+
+  @override
+  String get songRestoreAnyway => 'このまま復元';
+
+  @override
+  String get songRestoreNotFinishedTitle => '曲は戻りました。プレイリストは変更されていません';
+
+  @override
+  String get songRestoreNoAccessReason => 'Suzuは音楽を表示する許可がありません。続けるには、音楽へのアクセスを許可してください。';
+
+  @override
+  String get songRestoreScanReason => 'Suzuはスマホの音楽を確認できませんでした。';
+
+  @override
+  String get songRestoreUnreadableReason =>
+      'Suzuは保管していたプレイリストを読み込めませんでした。再試行しても直らない場合は、バックアップをもう一度開いてください。すでにある曲はスキップされます。';
+
+  @override
+  String get songRestoreNotSavedReason => 'Suzuはプレイリストを保存できませんでした。スマホの空き容量がない可能性があります。';
+
+  @override
+  String get songRestoreStillThereNote =>
+      'プレイリストはいつでも復元できるように保管されます。「バックアップから復元」を開くと、Suzuがもう一度確認します。';
+
+  @override
+  String get songRestoreLater => '後で';
+
+  @override
+  String songRestoreDoneFrom(String when) {
+    return '$whenのバックアップから';
+  }
+
+  @override
+  String get songRestoreSongsRow => '曲';
+
+  @override
+  String songRestoreSongsAdded(int count, int here) {
+    return '$count曲を追加、$here曲はすでにあり';
+  }
+
+  @override
+  String get songRestoreFilesNotChanged => '音楽ファイルは一切変更していません。';
+
+  @override
+  String get songRestoreLeftOutHeader => '除外されたもの';
+
+  @override
+  String get songRestoreReasonDamaged => 'バックアップ内で破損しています';
+
+  @override
+  String get songRestoreReasonNeverInBackup => 'バックアップの作成時にSuzuが読み取れませんでした';
+
+  @override
+  String get songRestoreReasonNoSong => '曲ではありません';
+
+  @override
+  String get songRestoreReasonNotSupported => 'このバージョンのSuzuでは復元できません';
+
+  @override
+  String get songRestoreReasonInTheWay => 'その場所に別のファイルがあります';
+
+  @override
+  String get songRestoreReasonWriteFailed => 'Androidが保存しませんでした';
+
+  @override
+  String get songRestoreReasonNotFound => 'Suzuがスマホで見つけられませんでした';
+
+  @override
+  String get songRestoreFoldersHeader => 'オンにしたフォルダ';
+
+  @override
+  String songRestoreFoldersBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '復元した曲がこれらのフォルダにあるため、Suzuはフォルダ内の音楽を表示するようになりました。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get songRestoreFolderWasOff => 'オフにしていたフォルダです。再びオンになりました。';
+
+  @override
+  String get songRestoreMovedHeader => '「Music」フォルダに移動した曲';
+
+  @override
+  String songRestoreMovedBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'これらの曲の元のフォルダには、Androidがアプリの書き込みを許可していません。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String songRestoreHiddenNote(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count曲はスマホにありますが、ライブラリにはありません。Androidがそのフォルダ（着信音など）を音楽として扱わないためです。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String songRestoreFolderOffNote(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count曲はオフにしたフォルダにあるため、ライブラリにありません。「設定 › 音楽フォルダ」で変更できます。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get songRestoreUndoneSnack => '元の状態に戻しました。追加された曲はスマホに残ります。';
 }

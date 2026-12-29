@@ -12665,27 +12665,27 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String backupSizeGb(String gigabytes) {
-    return '$gigabytes GB';
+    return '$gigabytes ГБ';
   }
 
   @override
-  String get fullBackupSwitch => 'Include your songs';
+  String get fullBackupSwitch => 'Включить ваши песни';
 
   @override
   String fullBackupSwitchSubtitle(String size) {
-    return '“Back up now” also saves every song in your library, in its folders. About $size. Automatic backups never hold songs.';
+    return '«Сделать копию сейчас» сохранит и все песни из медиатеки, в их папках. Около $size. В автоматические копии песни никогда не входят.';
   }
 
   @override
   String get fullBackupMusicCopied =>
-      'Your songs are copied into the backup. The files on your phone stay as they are.';
+      'Ваши песни копируются в резервную копию. Файлы на телефоне остаются как есть.';
 
   @override
-  String get fullBackupRunningTitle => 'Backing up your songs';
+  String get fullBackupRunningTitle => 'Копируем ваши песни';
 
   @override
   String fullBackupRunningBody(int done, int total, int percent) {
-    return '$done of $total songs · $percent%. You can close the app.';
+    return 'Песни: $done из $total · $percent%. Приложение можно закрыть.';
   }
 
   @override
@@ -12693,10 +12693,12 @@ class AppLocalizationsRu extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count songs',
-      one: '1 song',
+      other: '$count песни',
+      many: '$count песен',
+      few: '$count песни',
+      one: '$count песня',
     );
-    return 'Backed up with $_temp0 to $folder/$fileName';
+    return 'Копия сохранена в $folder/$fileName, в ней $_temp0';
   }
 
   @override
@@ -12704,10 +12706,12 @@ class AppLocalizationsRu extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count songs are',
-      one: '1 song is',
+      other: '$count песни',
+      many: '$count песен',
+      few: '$count песен',
+      one: '$count песни',
     );
-    return 'Backup saved, but $_temp0 missing from it';
+    return 'Копия сохранена, но в ней нет $_temp0';
   }
 
   @override
@@ -12715,68 +12719,464 @@ class AppLocalizationsRu extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Suzu couldn’t read these songs. Don’t delete them from your phone.',
-      one: 'Suzu couldn’t read this song. Don’t delete it from your phone.',
+      other: 'Suzu не удалось прочитать эти песни. Не удаляйте их с телефона.',
+      many: 'Suzu не удалось прочитать эти песни. Не удаляйте их с телефона.',
+      few: 'Suzu не удалось прочитать эти песни. Не удаляйте их с телефона.',
+      one: 'Suzu не удалось прочитать $count песню. Не удаляйте её с телефона.',
     );
     return '$_temp0';
   }
 
   @override
-  String get fullBackupNoRoomTitle => 'Not enough room';
+  String get fullBackupNoRoomTitle => 'Не хватает места';
 
   @override
   String fullBackupNoRoomBody(String needed, String folder, String free) {
-    return 'The backup needs $needed. $folder has $free free. Nothing was saved.';
+    return 'Копии нужно $needed. В папке «$folder» свободно $free. Ничего не сохранено.';
   }
 
   @override
   String fullBackupNoRoomUnknownBody(String needed, String folder) {
-    return 'The backup needs $needed. $folder has less free. Nothing was saved.';
+    return 'Копии нужно $needed. В папке «$folder» свободно меньше. Ничего не сохранено.';
   }
 
   @override
-  String get fullBackupCardLimitTitle => 'This SD card can’t hold a file this big';
+  String get fullBackupCardLimitTitle => 'На эту SD-карту не поместится такой большой файл';
 
   @override
   String fullBackupCardLimitBody(String needed) {
-    return 'Its format allows files up to 4 GB; this backup needs $needed. Choose a folder on your phone.';
+    return 'Её формат допускает файлы до 4 ГБ, а этой копии нужно $needed. Выберите папку на телефоне.';
   }
 
   @override
-  String get fullBackupFailedTitle => 'The backup with your songs failed';
+  String get fullBackupFailedTitle => 'Не удалось сделать копию с песнями';
 
   @override
-  String get fullBackupFailedBody => 'Your earlier backups and your songs are fine.';
+  String get fullBackupFailedBody => 'Прежние копии и ваши песни в порядке.';
 
   @override
   String fullBackupFolderGoneBody(String folder) {
-    return 'Suzu can’t save to $folder. The folder may have been deleted, or the SD card taken out. Your songs are fine.';
+    return 'Suzu не может сохранить в папку «$folder». Возможно, папку удалили или вынули SD-карту. Ваши песни в порядке.';
   }
 
   @override
   String get fullBackupNoSongReadableBody =>
-      'Suzu couldn’t read any of your songs, so nothing was saved. If they are on an SD card, check that it is in your phone.';
+      'Suzu не удалось прочитать ни одной вашей песни, поэтому ничего не сохранено. Если они на SD-карте, проверьте, что она в телефоне.';
 
   @override
-  String get fullBackupCutOffTitle => 'The backup with your songs was cut off';
+  String get fullBackupCutOffTitle => 'Копирование с песнями прервалось';
 
   @override
-  String get fullBackupCutOffBody => 'Make it again.';
+  String get fullBackupCutOffBody => 'Сделайте копию заново.';
 
   @override
-  String get fullBackupCutOffSnack => 'The backup with your songs was cut off. Make it again.';
+  String get fullBackupCutOffSnack => 'Копирование с песнями прервалось. Сделайте копию заново.';
 
   @override
-  String get fullBackupStoppedSnack => 'Backup stopped. Nothing was saved.';
+  String get fullBackupStoppedSnack => 'Копирование остановлено. Ничего не сохранено.';
 
   @override
-  String get fullBackupNoSongsSnack => 'No songs to back up yet. Your library is empty.';
+  String get fullBackupNoSongsSnack => 'Копировать пока нечего: в медиатеке нет песен.';
 
   @override
-  String get fullBackupShow => 'Show';
+  String get fullBackupShow => 'Показать';
 
   @override
   String fullBackupRowTitle(String when) {
-    return '$when · With songs';
+    return '$when · С песнями';
   }
+
+  @override
+  String songRestoreConfirmSongs(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count песни',
+      many: '$count песен',
+      few: '$count песни',
+      one: '$count песня',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String songRestoreConfirmAdded(int count, String size) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count добавятся на телефон ($size).',
+      many: '$count добавятся на телефон ($size).',
+      few: '$count добавятся на телефон ($size).',
+      one: '$count добавится на телефон ($size).',
+      zero: 'На телефон не добавится ни одной песни.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String songRestoreConfirmHere(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count уже есть на телефоне.',
+      many: '$count уже есть на телефоне.',
+      few: '$count уже есть на телефоне.',
+      one: '$count уже есть на телефоне.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String songRestoreConfirmInTheWay(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'На месте $count песен лежат другие файлы. Эти файлы останутся, а песни будут пропущены.',
+      many:
+          'На месте $count песен лежат другие файлы. Эти файлы останутся, а песни будут пропущены.',
+      few:
+          'На месте $count песен лежат другие файлы. Эти файлы останутся, а песни будут пропущены.',
+      one: 'На месте $count песни лежит другой файл. Этот файл останется, а песня будет пропущена.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String songRestoreConfirmToMusic(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count попадут в папку Music, потому что Android не даёт приложениям записывать в их прежнюю папку.',
+      many:
+          '$count попадут в папку Music, потому что Android не даёт приложениям записывать в их прежнюю папку.',
+      few:
+          '$count попадут в папку Music, потому что Android не даёт приложениям записывать в их прежнюю папку.',
+      one:
+          '$count попадёт в папку Music, потому что Android не даёт приложениям записывать в её прежнюю папку.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String songRestoreConfirmNotRestorable(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count нельзя восстановить: файлы повреждены или это не песни.',
+      many: '$count нельзя восстановить: файлы повреждены или это не песни.',
+      few: '$count нельзя восстановить: файлы повреждены или это не песни.',
+      one: '$count нельзя восстановить: файл повреждён или это не песня.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String songRestoreConfirmNeverInBackup(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'В копии нет ещё $count песни: Suzu не удалось прочитать их, когда делалась копия.',
+      many: 'В копии нет ещё $count песен: Suzu не удалось прочитать их, когда делалась копия.',
+      few: 'В копии нет ещё $count песен: Suzu не удалось прочитать их, когда делалась копия.',
+      one: 'В копии нет ещё $count песни: Suzu не удалось прочитать её, когда делалась копия.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get songRestoreConfirmDamagedParts =>
+      'Часть этой копии повреждена, поэтому анализ песен или аккорды из неё могут не вернуться.';
+
+  @override
+  String get songRestoreWarningRest =>
+      'Ни один ваш музыкальный файл не изменяется и не удаляется. Сначала приложение сохранит копию текущего состояния, чтобы можно было вернуться.';
+
+  @override
+  String get songRestoreOldAndroidBody =>
+      'Эта версия Android не позволяет Suzu добавлять песни. Сначала распакуйте файл в папку Music, а затем восстановите его здесь.';
+
+  @override
+  String get songRestoreCloudTitle => 'Сначала сохраните этот файл на телефон';
+
+  @override
+  String get songRestoreCloudBody =>
+      'Suzu не может читать копию с песнями прямо из облачного приложения.';
+
+  @override
+  String get songRestoreAccessTitle => 'Сначала Suzu нужен доступ к музыке';
+
+  @override
+  String get songRestoreAccessBody =>
+      'Тогда приложение увидит, какие песни из этой копии уже есть на телефоне.';
+
+  @override
+  String get songRestoreNoRoomTitle => 'Для песен не хватает места';
+
+  @override
+  String songRestoreNoRoomBody(String needed, String free) {
+    return 'Им нужно $needed, а на телефоне свободно $free.';
+  }
+
+  @override
+  String songRestoreNoRoomUnknownBody(String needed) {
+    return 'Им нужно $needed, а на телефоне свободно меньше.';
+  }
+
+  @override
+  String get songRestoreWithoutSongs => 'Восстановить без песен';
+
+  @override
+  String get songRestoreBusySnack =>
+      'Копирование или восстановление ещё идёт. Повторите попытку, когда оно закончится.';
+
+  @override
+  String get songRestoreRunningTitle => 'Возвращаем ваши песни';
+
+  @override
+  String songRestoreRunningBody(int done, int total) {
+    return '$done из $total';
+  }
+
+  @override
+  String get songRestoreCheckingBody => 'Suzu проверяет, какие песни уже есть.';
+
+  @override
+  String get songRestoreRunningNote =>
+      'Можно закрыть это окно или выйти из приложения. Suzu продолжит.';
+
+  @override
+  String get songRestoreFinishingTitle => 'Восстанавливаем плейлисты…';
+
+  @override
+  String get songRestoreFinishingNote => 'Это может занять минуту. Не закрывайте Suzu.';
+
+  @override
+  String get songRestoreStoppedSnack =>
+      'Восстановление остановлено. Уже добавленные песни остаются на телефоне.';
+
+  @override
+  String get songRestoreStoppedNothingSnack => 'Восстановление остановлено. Ничего не изменено.';
+
+  @override
+  String get songRestoreFileGoneTitle => 'Suzu больше не может читать копию';
+
+  @override
+  String get songRestoreFileGoneBody =>
+      'Возможно, её переместили или удалили либо вынули SD-карту.';
+
+  @override
+  String get songRestoreCutOffTitle => 'Восстановление прервалось';
+
+  @override
+  String get songRestoreCutOffBody => 'Android закрыл Suzu до того, как вернулись все песни.';
+
+  @override
+  String get songRestoreFailedTitle => 'Suzu не удалось вернуть все песни';
+
+  @override
+  String get songRestoreFailedBody => 'Что-то пошло не так при копировании песен.';
+
+  @override
+  String get songRestoreFilledUpBody => 'Память телефона заполнена. Сначала освободите место.';
+
+  @override
+  String songRestoreAddedStay(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count песни добавлены и остаются на телефоне.',
+      many: '$count песен добавлено, они остаются на телефоне.',
+      few: '$count песни добавлены и остаются на телефоне.',
+      one: '$count песня добавлена и остаётся на телефоне.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get songRestorePlaylistsSafeTitle => 'Ваши плейлисты не изменены';
+
+  @override
+  String get songRestoreAgainBody =>
+      'Чтобы продолжить, восстановите эту копию ещё раз. Песни, которые уже есть, будут пропущены.';
+
+  @override
+  String get songRestoreWaitTitle => 'Ваши песни вернулись. Восстановить и плейлисты?';
+
+  @override
+  String songRestoreWaitFrom(String when) {
+    return 'Из копии: $when';
+  }
+
+  @override
+  String get songRestoreNotNow => 'Не сейчас';
+
+  @override
+  String get songRestoreNotNowNote =>
+      'Если нажать «Не сейчас», копию всё равно можно будет открыть позже.';
+
+  @override
+  String songRestoreMissingTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Suzu пока не находит $count из восстановленных песен',
+      many: 'Suzu пока не находит $count из восстановленных песен',
+      few: 'Suzu пока не находит $count из восстановленных песен',
+      one: 'Suzu пока не находит $count из восстановленных песен',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get songRestoreMissingBody => 'Ваши плейлисты не изменены.';
+
+  @override
+  String get songRestoreMissingNote =>
+      'Возможно, Android нужно чуть больше времени, чтобы увидеть новые песни. Если вы их удалили, нажмите «Всё равно восстановить».';
+
+  @override
+  String get songRestoreAnyway => 'Всё равно восстановить';
+
+  @override
+  String get songRestoreNotFinishedTitle => 'Ваши песни вернулись. Ваши плейлисты не изменены';
+
+  @override
+  String get songRestoreNoAccessReason =>
+      'У Suzu нет разрешения видеть вашу музыку. Чтобы продолжить, разрешите доступ к музыке.';
+
+  @override
+  String get songRestoreScanReason => 'Suzu не удалось проверить музыку на телефоне.';
+
+  @override
+  String get songRestoreUnreadableReason =>
+      'Suzu не удалось прочитать сохранённые плейлисты. Если повторная попытка не поможет, откройте копию ещё раз. Песни, которые уже есть, будут пропущены.';
+
+  @override
+  String get songRestoreNotSavedReason =>
+      'Suzu не удалось их сохранить. Возможно, память телефона заполнена.';
+
+  @override
+  String get songRestoreStillThereNote =>
+      'Плейлисты будут ждать. Suzu спросит снова, когда вы откроете «Восстановить из копии».';
+
+  @override
+  String get songRestoreLater => 'Позже';
+
+  @override
+  String songRestoreDoneFrom(String when) {
+    return 'Копия: $when';
+  }
+
+  @override
+  String get songRestoreSongsRow => 'Песни';
+
+  @override
+  String songRestoreSongsAdded(int count, int here) {
+    return 'Добавлено: $count, уже были: $here';
+  }
+
+  @override
+  String get songRestoreFilesNotChanged => 'Ни один ваш музыкальный файл не изменён.';
+
+  @override
+  String get songRestoreLeftOutHeader => 'Пропущено';
+
+  @override
+  String get songRestoreReasonDamaged => 'Она повреждена в копии';
+
+  @override
+  String get songRestoreReasonNeverInBackup => 'Suzu не удалось прочитать её, когда делалась копия';
+
+  @override
+  String get songRestoreReasonNoSong => 'Это не песня';
+
+  @override
+  String get songRestoreReasonNotSupported => 'Эта версия Suzu не может её восстановить';
+
+  @override
+  String get songRestoreReasonInTheWay => 'На её месте другой файл';
+
+  @override
+  String get songRestoreReasonWriteFailed => 'Android не сохранил её';
+
+  @override
+  String get songRestoreReasonNotFound => 'Suzu не удалось найти её на телефоне';
+
+  @override
+  String get songRestoreFoldersHeader => 'Включённые папки';
+
+  @override
+  String songRestoreFoldersBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Восстановленные песни лежат в этих папках, поэтому Suzu теперь показывает музыку из них.',
+      many:
+          'Восстановленные песни лежат в этих папках, поэтому Suzu теперь показывает музыку из них.',
+      few:
+          'Восстановленные песни лежат в этих папках, поэтому Suzu теперь показывает музыку из них.',
+      one:
+          'Восстановленные песни лежат в $count папке, поэтому Suzu теперь показывает музыку из неё.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get songRestoreFolderWasOff => 'Вы выключали эту папку. Теперь она снова включена.';
+
+  @override
+  String get songRestoreMovedHeader => 'Теперь в папке Music';
+
+  @override
+  String songRestoreMovedBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Android не даёт приложениям записывать в прежнюю папку этих песен.',
+      many: 'Android не даёт приложениям записывать в прежнюю папку этих песен.',
+      few: 'Android не даёт приложениям записывать в прежнюю папку этих песен.',
+      one: 'Android не даёт приложениям записывать в прежнюю папку $count песни.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String songRestoreHiddenNote(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count песни есть на телефоне, но не в медиатеке: Android не считает их папку музыкальной (например, Ringtones).',
+      many:
+          '$count песен есть на телефоне, но не в медиатеке: Android не считает их папку музыкальной (например, Ringtones).',
+      few:
+          '$count песни есть на телефоне, но не в медиатеке: Android не считает их папку музыкальной (например, Ringtones).',
+      one:
+          '$count песня есть на телефоне, но не в медиатеке: Android не считает её папку музыкальной (например, Ringtones).',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String songRestoreFolderOffNote(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count песни лежат в папках, которые вы выключили, поэтому их нет в медиатеке. Это можно изменить здесь: Настройки › Папки с музыкой.',
+      many:
+          '$count песен лежат в папках, которые вы выключили, поэтому их нет в медиатеке. Это можно изменить здесь: Настройки › Папки с музыкой.',
+      few:
+          '$count песни лежат в папках, которые вы выключили, поэтому их нет в медиатеке. Это можно изменить здесь: Настройки › Папки с музыкой.',
+      one:
+          '$count песня лежит в папке, которую вы выключили, поэтому её нет в медиатеке. Это можно изменить здесь: Настройки › Папки с музыкой.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get songRestoreUndoneSnack => 'Всё как раньше. Добавленные песни остаются на телефоне.';
 }

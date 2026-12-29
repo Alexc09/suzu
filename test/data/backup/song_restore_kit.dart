@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/data/backup/backup_document.dart';
 import 'package:music_player/data/backup/backup_providers.dart';
@@ -202,6 +203,9 @@ class RestorePhone {
   )..onCall = _onRestoreCall;
   late final FakeSoundService sound = _Sound(this);
 
+  /// What the screens need besides, from the next [startApp] on.
+  List<Override> screenOverrides = const [];
+
   late ProviderContainer app;
   SongRestores get restores => app.read(songRestoresProvider);
 
@@ -233,6 +237,7 @@ class RestorePhone {
           const Tuning(backup: BackupTuning(restoredSongsScans: 4, restoredSongsScanGapSeconds: 0)),
         ),
         restoreLibraryProvider.overrideWith(ScanningRestoreLibrary.new),
+        ...screenOverrides,
       ],
     );
   }

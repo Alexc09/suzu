@@ -50,6 +50,7 @@ import 'wiring/song_tempo_sync.dart';
 import 'wiring/start_page.dart';
 import 'wiring/start_screen_theme.dart';
 import 'wiring/start_up_scan.dart';
+import 'wiring/song_restore_messages.dart';
 
 /// What a widget's cover or title tap asks for (Kotlin extras/OpenRequests.NOW_PLAYING).
 const String openNowPlayingRequest = 'now_playing';
@@ -233,6 +234,7 @@ class _MainShellState extends ConsumerState<_MainShell> {
     ref.read(interruptedSaveMessagesProvider);
     // Says how a backup with all songs ended while the Backup page is closed, also in an earlier run.
     ref.read(fullBackupMessagesProvider);
+    ref.read(songRestoreMessagesProvider);
     // Says how the save of a new song file ended when its sheet is closed.
     ref.read(songFileEndMessagesProvider);
     // Songs the app's end broke while they were trimmed or their tags saved: asks to put them back.

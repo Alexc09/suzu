@@ -27,6 +27,7 @@ import 'full_backup_widgets.dart';
 import 'restore_actions.dart';
 import 'restore_flow.dart';
 import 'restore_page.dart';
+import 'song_restore_on_page.dart';
 
 /// Settings › Backup (design `renderBackup`): the status card, automatic backup, the folder,
 /// what a backup holds, Back up now, recent backups and the way to Restore from backup.
@@ -113,6 +114,7 @@ class _BackupPageState extends ConsumerState<BackupPage> {
       body: PageListView(
         children: [
           const SizedBox(height: AppSpacing.xs),
+          const SongRestoreCard(),
           if (full.hasCard)
             FullBackupCard(state: full, folderLabel: settings.folder?.label ?? '')
           else if (state.isLoaded)
@@ -400,8 +402,7 @@ class _StatusCard extends StatelessWidget {
   }
 }
 
-/// A backup in the folder: when · file name · size. Tapping it opens "Restore this backup?". One with
-/// songs can't be restored yet, so it is no button.
+/// A backup in the folder: when · file name · size. Tapping it opens "Restore this backup?".
 /// The copy saved just before a restore says so ("Today, 14:48 · Before restore").
 class BackupFileRow extends ConsumerWidget {
   const BackupFileRow({super.key, required this.file, required this.now});

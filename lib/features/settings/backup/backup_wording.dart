@@ -5,7 +5,7 @@ import 'package:intl/intl.dart';
 
 import '../../../core/format/clock_time_format.dart';
 import '../../../core/l10n/app_localizations.dart';
-import '../../../data/backup/backup_service.dart' show AddedResults;
+import '../../../data/backup/backup_service.dart' show AddedResults, RestoreOutcome;
 
 /// Bytes per KB in "14 KB".
 const int _bytesPerKilobyte = 1024;
@@ -46,6 +46,15 @@ String backupSize(AppLocalizations l10n, int sizeBytes) {
       ? l10n.backupSizeMb(format.format(kilobytes / _kilobytesPerMegabyte))
       : l10n.backupSizeGb(format.format(kilobytes / _kilobytesPerGigabyte));
 }
+
+/// The message after "Undo restore".
+String restoreUndoneMessage(AppLocalizations l10n, RestoreOutcome outcome) =>
+    switch ((outcome.addedAnalysisMediaStoreIds.isNotEmpty, outcome.addedChordSongs > 0)) {
+      (true, true) => l10n.backupUndoneAnalysisAndChordsStaySnack,
+      (true, false) => l10n.backupUndoneAnalysisStaysSnack,
+      (false, true) => l10n.backupUndoneChordsStaySnack,
+      (false, false) => l10n.backupUndoneSnack,
+    };
 
 /// The message after "Add results from your computer?".
 String addedResultsMessage(AppLocalizations l10n, AddedResults added) =>

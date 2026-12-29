@@ -9,16 +9,23 @@ import '../../../data/backup/backup_service.dart';
 import 'backup_wording.dart';
 import 'restore_actions.dart';
 import 'restore_sheets.dart';
+import 'song_restore_flow.dart';
+import 'song_restore_sheet.dart';
+import 'song_restore_stage.dart';
+import 'song_restore_view_model.dart';
 
 /// Opens a backup with [open] and walks the user through the sheets: "Restore this backup?",
 /// the wrong file sheet (with "Choose another"), and "Backup restored" with Undo. Nothing
 /// changes until the user taps Restore. A file with only results from the computer has its own
-/// question, and a message in place of "Backup restored".
+/// question, and a message in place of "Backup restored". A backup with songs goes on in
+/// [runSongRestoreFlow]. While one is being restored, its sheet opens in place of all this.
 Future<void> runRestoreFlow(
   BuildContext context,
   WidgetRef ref,
   Future<RestoreOpening?> Function() open,
 ) async {
+  final songRestore = ref.read(songRestoreViewModelProvider.notifier);
+  if (songRestore.stage?.isBusy ?? false) return showSongRestoreSheet(context, songRestore);
   final actions = ref.read(restoreActionsProvider);
   final clock = ref.read(clockProvider);
   final l10n = AppLocalizations.of(context);
@@ -42,6 +49,28 @@ Future<void> runRestoreFlow(
         );
         if (action != WrongFileAction.chooseAnother || !context.mounted) return;
         opener = actions.pickFile;
+      case RestoreNeedsMusicAccess(:final openAgain):
+        if (!await askForMusicAccess(context, songRestore) || !context.mounted) return;
+        opener = openAgain;
+      case RestoreSaveToPhoneFirst():
+        await showAppBottomSheet<void>(
+          context: context,
+          builder: (_) => const RestoreFromCloudSheet(),
+        );
+        return;
+      case RestoreWithSongs():
+        final navigator = Navigator.of(context, rootNavigator: true);
+        final restoring = await runSongRestoreFlow(context, ref, opening);
+        if (restoring == null) return;
+        await _tellOutcome(
+          navigator,
+          actions,
+          clock,
+          restoring.outcome,
+          opening.fileName,
+          opening.madeAt,
+        );
+        return;
       case RestoreReady(:final fileName, :final document, :final madeAt)
           when document.holdsOnlyResults:
         final navigator = Navigator.of(context, rootNavigator: true);
@@ -53,7 +82,7 @@ Future<void> runRestoreFlow(
             fileName: fileName,
             madeAt: madeAt,
             clock: clock,
-            onRestore: () => adding = _orNull(() => actions.addResults(document)),
+            onRestore: () => adding = restoreOrNull(() => actions.addResults(document)),
           ),
         );
         if (adding == null) return; // Cancelled.
@@ -75,46 +104,48 @@ Future<void> runRestoreFlow(
             fileName: fileName,
             madeAt: madeAt,
             clock: clock,
-            onRestore: () => restoring = _orNull(() => actions.restore(document)),
+            onRestore: () => restoring = restoreOrNull(() => actions.restore(document)),
           ),
         );
         if (restoring == null) return; // Cancelled.
         final outcome = await restoring;
-        if (!navigator.mounted) return;
-        if (outcome == null) {
-          showAppSnackBar(navigator.context, message: l10n.backupRestoreFailedSnack);
-          return;
-        }
-        final done = await showAppBottomSheet<RestoreDoneAction>(
-          context: navigator.context,
-          builder: (_) =>
-              RestoreDoneSheet(outcome: outcome, fileName: fileName, madeAt: madeAt, clock: clock),
-        );
-        if (done == RestoreDoneAction.undo) {
-          final isUndone = await _tryUndo(actions, outcome);
-          if (navigator.mounted) {
-            showAppSnackBar(
-              navigator.context,
-              message: switch ((
-                outcome.addedAnalysisMediaStoreIds.isNotEmpty,
-                outcome.addedChordSongs > 0,
-              )) {
-                _ when !isUndone => l10n.backupUndoFailedSnack,
-                (true, true) => l10n.backupUndoneAnalysisAndChordsStaySnack,
-                (true, false) => l10n.backupUndoneAnalysisStaysSnack,
-                (false, true) => l10n.backupUndoneChordsStaySnack,
-                (false, false) => l10n.backupUndoneSnack,
-              },
-            );
-          }
-        }
+        await _tellOutcome(navigator, actions, clock, outcome, fileName, madeAt);
         return;
     }
   }
 }
 
+/// "Backup restored" with Undo, or that it failed ([outcome] is null).
+Future<void> _tellOutcome(
+  NavigatorState navigator,
+  RestoreActions actions,
+  Clock clock,
+  RestoreOutcome? outcome,
+  String fileName,
+  DateTime madeAt,
+) async {
+  if (!navigator.mounted) return;
+  final l10n = AppLocalizations.of(navigator.context);
+  if (outcome == null) {
+    showAppSnackBar(navigator.context, message: l10n.backupRestoreFailedSnack);
+    return;
+  }
+  final done = await showAppBottomSheet<RestoreDoneAction>(
+    context: navigator.context,
+    builder: (_) =>
+        RestoreDoneSheet(outcome: outcome, fileName: fileName, madeAt: madeAt, clock: clock),
+  );
+  if (done != RestoreDoneAction.undo) return;
+  final isUndone = await _tryUndo(actions, outcome);
+  if (!navigator.mounted) return;
+  showAppSnackBar(
+    navigator.context,
+    message: isUndone ? restoreUndoneMessage(l10n, outcome) : l10n.backupUndoFailedSnack,
+  );
+}
+
 /// Null when [write] failed: everything is as before then (`BackupService.restore`, `addResults`).
-Future<T?> _orNull<T extends Object>(Future<T> Function() write) async {
+Future<T?> restoreOrNull<T extends Object>(Future<T> Function() write) async {
   try {
     return await write();
   } on Exception catch (error) {
