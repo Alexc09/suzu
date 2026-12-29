@@ -9954,6 +9954,22 @@ class AppLocalizationsEn extends AppLocalizations {
       'minorBlues': 'Minor blues',
       'eightBarBlues': '8-bar blues',
       'sixteenBarBlues': '16-bar blues',
+      'cityPopDescent': 'City pop descent',
+      'stepwiseDescent': 'Stepwise descent',
+      'plagalSigh': 'Plagal sigh',
+      'creep': 'Creep progression',
+      'lydianCadence': 'Lydian cadence',
+      'chromaticDescent': 'Chromatic descent',
+      'risingSun': 'House of the Rising Sun',
+      'hotelCalifornia': 'Hotel California',
+      'folia': 'La Folia',
+      'romanesca': 'Romanesca',
+      'passamezzoAntico': 'Passamezzo antico',
+      'neapolitanCadence': 'Neapolitan cadence',
+      'tritoneTwoFiveOne': 'Tritone substitution',
+      'tritoneTurnaround': 'Tritone turnaround',
+      'aTrain': 'Take the A Train',
+      'ipanema': 'Girl from Ipanema',
       'other': '',
     });
     return '$_temp0';
@@ -10691,9 +10707,11 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.selectLogic(group, {
       'pop': 'Pop',
       'japanesePop': 'Japanese pop',
+      'cityPop': 'City pop',
       'jazz': 'Jazz',
       'gospelSoul': 'Gospel and soul',
       'bluesRock': 'Blues and rock',
+      'classical': 'Classical and baroque',
       'other': '',
     });
     return '$_temp0';
