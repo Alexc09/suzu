@@ -2,7 +2,7 @@ part of 'progression_finder.dart';
 
 /// These say enough with their three chords. Any other phrase needs [_shortestPhrase] of them: three
 /// common chords in a row are in most songs.
-const Set<String> _shortPhrases = {'twoFiveOne', 'minorTwoFiveOne'};
+const Set<String> _shortPhrases = {'twoFiveOne', 'minorTwoFiveOne', 'tritoneTwoFiveOne'};
 const int _shortestPhrase = 4;
 
 /// A longer phrase wins against a shorter one that is a part of it, when it has more than this share of

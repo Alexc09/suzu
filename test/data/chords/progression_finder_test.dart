@@ -66,6 +66,24 @@ void main() {
       ('C G7 F7:8 C G7:2 F7:2 C G7', '1-5-4-1-5-4-1-5', 'eightBarBlues'),
       ('C7:32 F7:8 C7:8 G7 F7 C7:8', '1-4-1-5-4', 'sixteenBarBlues'),
       ('C7:16 F7:8 C7:8 F7:8 C7:8 G7 F7 C7:8', '1-4-1-4-1-5-4', 'sixteenBarBlues'),
+      ('FM7 Em7 Am7 Dm7', '4-3-6-2', 'cityPopDescent'),
+      ('FM7 Em7 Am7 Dm7 G7', '4-3-6-2-5', 'cityPopDescent'),
+      ('F Em Dm C', '4-3-2-1', 'stepwiseDescent'),
+      ('F Fm C', '4-4-1', 'plagalSigh'),
+      ('C E F Fm', '1-3-4-4', 'creep'),
+      ('D F C', '2-4-1', 'lydianCadence'),
+      ('C G B♭ F', '1-5-♭7-4', 'chromaticDescent'),
+      ('Am C D F', '6-1-2-4', 'risingSun'),
+      ('Am E G D F C Dm E', '6-3-5-2-4-1-2-3', 'hotelCalifornia'),
+      ('Am E Am G C G Am E', '6-3-6-5-1-5-6-3', 'folia'),
+      ('C G Am E', '1-5-6-3', 'romanesca'),
+      ('Am G Am E C G Am E', '6-5-6-3-1-5-6-3', 'passamezzoAntico'),
+      ('B♭ E Am', '♭7-3-6', 'neapolitanCadence'),
+      ('Dm7 D♭7 CM7', '2-♭2-1', 'tritoneTwoFiveOne'),
+      ('CM7 E♭7 D7 D♭7', '1-♭3-2-♭2', 'tritoneTurnaround'),
+      ('CM7 E♭7 Dm7 D♭7', '1-♭3-2-♭2', 'tritoneTurnaround'),
+      ('CM7 D7 Dm7 G7', '1-2-2-5', 'aTrain'),
+      ('CM7 D7 Dm7 D♭7', '1-2-2-♭2', 'ipanema'),
     ]) {
       final found = _find(times(8, chords));
       expect(_names(found), [(numbers, name)], reason: chords);
@@ -348,6 +366,12 @@ void main() {
     ]) {
       expect(_names(_find(chords)), [('2-5-1', 'twoFiveOne')], reason: chords);
     }
+  });
+
+  test('a 2-5-1 with a tritone substitution is a phrase too', () {
+    final found = _find(times(4, 'Dm7 D♭7 CM7 Am F Dm7 D♭7 CM7 Em Am'));
+    expect(_names(found), [('2-♭2-1', 'tritoneTwoFiveOne')]);
+    expect(found.single.isPhrase, isTrue);
   });
 
   group('a phrase that comes back with other chords in between', () {

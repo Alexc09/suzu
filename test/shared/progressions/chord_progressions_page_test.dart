@@ -28,7 +28,7 @@ final _evening = ownOf('Slow evening', const [
 ]);
 
 /// So tall that the lazy list builds every entry.
-const _wholePage = Size(412, 6000);
+const _wholePage = Size(412, 9000);
 
 void main() {
   setUpAll(loadAppFonts);
@@ -49,11 +49,13 @@ void main() {
     expect(
       {for (final group in ProgressionGroup.values) group: lists.named[group]!.length},
       {
-        ProgressionGroup.pop: 5,
+        ProgressionGroup.pop: 7,
         ProgressionGroup.japanesePop: 3,
-        ProgressionGroup.jazz: 7,
+        ProgressionGroup.cityPop: 1,
+        ProgressionGroup.jazz: 11,
         ProgressionGroup.gospelSoul: 2,
-        ProgressionGroup.bluesRock: 10,
+        ProgressionGroup.bluesRock: 15,
+        ProgressionGroup.classical: 4,
       },
     );
     expect(lists.loops.map((loop) => loop.numbers), [
@@ -65,7 +67,7 @@ void main() {
   for (final variant in themeVariants) {
     for (final width in [360.0, 412.0]) {
       testWidgets('shows everything (${variant.name}, $width wide)', (tester) async {
-        usePhoneWindow(tester, size: Size(width, variant.textScale > 1 ? 14000 : 6000));
+        usePhoneWindow(tester, size: Size(width, variant.textScale > 1 ? 20000 : 9000));
         await tester.pumpWidget(
           progressionsApp(
             const ChordProgressionsPage(),
@@ -75,15 +77,17 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
-        expect(find.byType(ProgressionEntry), findsNWidgets(1 + 27 + 13));
+        expect(find.byType(ProgressionEntry), findsNWidgets(1 + 43 + 13));
         for (final heading in [
           'Yours',
           'Pop',
           'Common pop loops',
           'Japanese pop',
+          'City pop',
           'Jazz',
           'Gospel and soul',
           'Blues and rock',
+          'Classical and baroque',
         ]) {
           expect(find.text(heading), findsOneWidget);
         }

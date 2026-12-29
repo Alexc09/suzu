@@ -283,7 +283,7 @@ The chord progressions the Chords view knows by name. Read by `lib/data/chords/k
 
 - `name`: the id of the name on screen. The words are in `chordProgressionName` in `lib/core/l10n/app_en.arb`; a new id needs its words there. Several entries can have the same name.
 - `id`, instead of `name`: a common loop that musicians have no usual name for (see "Common loops without a usual name" below). It starts with `loop-`. Never change an `id` or a `name`: the user's smart playlists and backups hold it.
-- `group`: where a list of all known progressions shows the name: `pop`, `japanesePop`, `jazz`, `gospelSoul` or `bluesRock`. All entries with one name have the same group. It decides no names, so another group does not make the app work out all songs again.
+- `group`: where a list of all known progressions shows the name: `pop`, `japanesePop`, `cityPop`, `jazz`, `gospelSoul`, `bluesRock` or `classical` (classical and baroque). All entries with one name have the same group. It decides no names, so another group does not make the app work out all songs again.
 - `steps`: the chords in the order to show, as steps of the major scale, 3 to 8 of them: `5` is major, `6m` is minor, `3*` is either, `b7` is a half step lower. Count a minor key from its relative major (A minor from C): Am–G–F–E is `6m 5 4 3`. All starting points of a loop are the same loop. Add a second entry of a name for more or other chords; the list then shows it after "Also". One that is only the same loop from another chord shows nowhere: the app writes the loop as the first such entry, and the second one only says that the name also counts when a song starts there.
 - `isChain` (optional): `true` when a stretch of at least 5 steps counts too, from any step, as in the circle of fifths.
 - `bars` (optional): how long each step lasts in relation to the others. Without it, any length fits. Two entries may have the same steps only with other `bars`.
@@ -321,6 +321,24 @@ Every name needs a published source that gives both the name and the chords. Add
 | `minorBlues` | 6m-2m-6m-4-3, also with 3 at the end; 6m-2m-6m-3m-2m | [FaChords](https://www.fachords.com/chord-progression/12-bar-minor-blues/), [Premier Guitar](https://www.premierguitar.com/lessons/beyond-blues-playing-the-right-minor-blues-changes) (with 3m-2m) |
 | `eightBarBlues` | 1-5-4-1-5-1-5, 1-5-4-1-5-4-1-5 | [Eight-bar blues](https://en.wikipedia.org/wiki/Eight-bar_blues) |
 | `sixteenBarBlues` | 1-4-1-5-4, 1-4-1-4-1-5-4 | [Sixteen-bar blues](https://en.wikipedia.org/wiki/Sixteen-bar_blues) |
+| `cityPopDescent` | 4-3m-6m-2m, also with 5 | [Chordprogressions.org](https://chordprogressions.org/progressions/ivmaj7-iii7-vi7-ii7/), [Tab-Logic](https://tab-logic.com/genres/city-pop) (with 5) |
+| `stepwiseDescent` | 4-3m-2m-1 | [FaChords](https://www.fachords.com/chord-progression/stepwise-descent-to-i/) |
+| `plagalSigh` | 4-4m-1 | [Open Music Theory, "Plagal"](https://viva.pressbooks.pub/openmusictheory/chapter/intro-to-pop-schemas/) |
+| `creep` | 1-3-4-4m | [FaChords](https://www.fachords.com/chord-progression/creep-progression/) |
+| `lydianCadence` | 2-4-1 | [Open Music Theory, "Lydian cadence"](https://viva.pressbooks.pub/openmusictheory/chapter/modal-schemas/) |
+| `chromaticDescent` | 1-5-♭7-4 | [List of chord progressions](https://en.wikipedia.org/wiki/List_of_chord_progressions), "Chromatic descending 5–6 sequence" |
+| `risingSun` | 6m-1-2-4 | [FaChords](https://www.fachords.com/chord-progression/house-of-the-rising-sun-progression/) |
+| `hotelCalifornia` | 6m-3-5-2-4-1-2m-3 | [FaChords](https://www.fachords.com/chord-progression/hotel-california-progression/) |
+| `folia` | 6m-3-6m-5-1-5-6m-3 (the later folia) | [Folia](https://en.wikipedia.org/wiki/Folia) |
+| `romanesca` | 1-5-6m-3 (with a minor 3 it is the start of the canon) | [Romanesca](https://en.wikipedia.org/wiki/Romanesca) |
+| `passamezzoAntico` | 6m-5-6m-3-1-5-6m-3 | [Passamezzo antico](https://en.wikipedia.org/wiki/Passamezzo_antico) |
+| `neapolitanCadence` | ♭7-3-6m; in a minor key ♭2-5-1 | [Neapolitan chord](https://en.wikipedia.org/wiki/Neapolitan_chord) |
+| `tritoneTwoFiveOne` | 2m-♭2-1 | [List of chord progressions](https://en.wikipedia.org/wiki/List_of_chord_progressions) |
+| `tritoneTurnaround` | 1-♭3-2-♭2; the source has a major 2 | [Turnaround](https://en.wikipedia.org/wiki/Turnaround_(music)) |
+| `aTrain` | 1-2-2m-5 | [FaChords](https://www.fachords.com/chord-progression/take-the-a-train-changes/) |
+| `ipanema` | 1-2-2m-♭2 (1-2-2m-5 with a tritone substitution) | [FaChords](https://www.fachords.com/chord-progression/girl-from-ipanema-changes/) |
+
+Not in the list: 1-4-2-5 (Montgomery-Ward bridge) took songs from the 2-5-1; 1-4-1-5 (passamezzo moderno) and 1-3m-4 (Puff) are common chords that many songs play by chance.
 
 ### Common loops without a usual name
 

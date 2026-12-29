@@ -31,7 +31,7 @@ String stepNumber(int semitones, {bool isMinor = false}) {
 typedef KnownStep = ({int semitones, bool? isMinor});
 
 /// Where a list of all known progressions shows one. The names are the ones in the file.
-enum ProgressionGroup { pop, japanesePop, jazz, gospelSoul, bluesRock }
+enum ProgressionGroup { pop, japanesePop, cityPop, jazz, gospelSoul, bluesRock, classical }
 
 /// One entry of `assets/config/chord_progressions.json`.
 class KnownProgression {
