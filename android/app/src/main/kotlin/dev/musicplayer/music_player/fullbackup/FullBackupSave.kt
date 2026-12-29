@@ -33,7 +33,14 @@ import java.util.concurrent.CancellationException
  * ([FullBackupNotes.newSmallZip]), which is deleted when the save ends. [songBytes] is the size of
  * the [songs] that the library does not miss.
  */
-class FullBackupRequest(val treeUri: Uri, val smallZip: File, val songs: List<BackupSong>, val songBytes: Long)
+class FullBackupRequest(
+    val treeUri: Uri,
+    val smallZip: File,
+    val songs: List<BackupSong>,
+    val songBytes: Long,
+    /** What a restore takes of [MusicList]. */
+    val maxMusicListBytes: Long,
+)
 
 /** How far a save is. [songCount] and [songBytes] are all that is copied, as far as the sizes are known. */
 data class FullBackupStep(val songsDone: Int, val songCount: Int, val copiedBytes: Long, val songBytes: Long)
@@ -126,7 +133,7 @@ class FullBackupSave(
                 true
             }
         }
-        return FullBackupRequest(asked.treeUri, asked.smallZip, songs, songBytes)
+        return FullBackupRequest(asked.treeUri, asked.smallZip, songs, songBytes, asked.maxMusicListBytes)
     }
 
     private fun write(
@@ -149,7 +156,7 @@ class FullBackupSave(
                 stopIfAsked()
                 onProgress(FullBackupStep(songsDone, request.songs.size, copiedBytes, request.songBytes))
             }
-            val bytes = check(file, written)
+            val bytes = check(file, written, request.maxMusicListBytes)
             stopIfAsked()
             val fileName = publish(target, file, note, baseName)
             isSaved = true
@@ -193,11 +200,11 @@ class FullBackupSave(
      * Returns the size of the zip. A folder that gives no file with places in it (some cloud folders) can't be checked,
      * so a backup there fails: nobody would know whether it is whole.
      */
-    private fun check(file: Uri, written: WrittenBackup): Long {
+    private fun check(file: Uri, written: WrittenBackup, maxMusicListBytes: Long): Long {
         val descriptor = resolver.openFileDescriptor(file, "r") ?: throw FileNotFoundException("Can't open the new backup again")
         return descriptor.use {
             FileInputStream(it.fileDescriptor).channel.use { zip ->
-                FullBackupCheck(limits).check(zip, written)
+                FullBackupCheck(limits, maxMusicListBytes).check(zip, written)
                 zip.size()
             }
         }

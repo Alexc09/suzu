@@ -65,7 +65,7 @@ class FullBackupWriterTest {
     private fun write(songs: List<BackupSong>, output: OutputStream = ByteArrayOutputStream(), open: (BackupSong) -> OpenBackupSong = { opened(it) }) =
         writer(open).write(output, smallZip(), songs) { _, _ -> }
 
-    private fun check(zip: ByteArray, written: WrittenBackup) = FullBackupCheck(DIRECTORY_LIMITS).check(BytesChannel(zip), written)
+    private fun check(zip: ByteArray, written: WrittenBackup) = FullBackupCheck(DIRECTORY_LIMITS, Long.MAX_VALUE).check(BytesChannel(zip), written)
 
     private fun assertOnlyAIsListed(open: (BackupSong) -> OpenBackupSong) {
         val output = ByteArrayOutputStream()
@@ -212,7 +212,7 @@ class FullBackupWriterTest {
         val bytes = 4L * 1024 * 1024 * 1024 + 12_345
         val zip = SparseFile()
         val written = write(songs("a", "b"), zip) { if (it.title == "a") opened(it, MadeUpStream(bytes), SongStamp(bytes, 1)) else opened(it) }
-        FullBackupCheck(DIRECTORY_LIMITS).check(zip.channel(), written)
+        FullBackupCheck(DIRECTORY_LIMITS, Long.MAX_VALUE).check(zip.channel(), written)
         assertEquals(listOf(bytes, content.size.toLong()), written.list.songs.map { it.sizeBytes })
         val directory = ZipDirectory.read(zip.channel(), DIRECTORY_LIMITS, FullBackupPlan.APP_FILES)
         // Size and checksum are compared while reading.

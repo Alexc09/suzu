@@ -233,6 +233,7 @@ void main() {
         songs: const [],
         songBytes: 0,
         limits: _limits.zip,
+        maxMusicListBytes: 5,
       ),
     );
 

@@ -54,6 +54,7 @@ class FullBackupRequest {
     required this.songs,
     required this.songBytes,
     required this.limits,
+    required this.maxMusicListBytes,
   });
 
   /// The usual backup, in the app's own storage.
@@ -66,6 +67,9 @@ class FullBackupRequest {
   /// All songs that are not missing together, as the library knows it.
   final int songBytes;
   final FullBackupLimits limits;
+
+  /// The list of songs: no restore reads a larger one.
+  final int maxMusicListBytes;
 }
 
 /// A song that is not in the backup.

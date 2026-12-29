@@ -46,6 +46,7 @@ class FullBackupSaveTest {
     private var asked = songs
     private var songCount: Int? = null
     private var phoneFree: Long? = null
+    private var maxMusicListBytes = MAX_LIST_BYTES
     private var cardFree: Long? = null
     private var nowMs = Calendar.getInstance(TimeZone.getDefault()).apply { clear(); set(2026, Calendar.DECEMBER, 29, 9, 5) }.timeInMillis
 
@@ -95,7 +96,7 @@ class FullBackupSaveTest {
                     onSync()
                 },
                 nowMs = { nowMs },
-            ).save(FullBackupRequest(treeUri, small, asked, songBytes = asked.count { !it.isMissing } * 300_000L), isStopped) { step ->
+            ).save(FullBackupRequest(treeUri, small, asked, songBytes = asked.count { !it.isMissing } * 300_000L, maxMusicListBytes), isStopped) { step ->
                 folder.steps.step()
                 songCount = step.songCount
                 onProgress(step.songsDone, step.copiedBytes)
@@ -145,6 +146,13 @@ class FullBackupSaveTest {
             step++
         }
         assertTrue("Only $step steps", step > MIN_STEPS)
+    }
+
+    @Test
+    fun `a list of songs that no restore reads leaves no backup`() {
+        maxMusicListBytes = 100
+        assertTrue(save() is FullBackupEnd.Failed)
+        assertNothingIsLeft()
     }
 
     @Test
@@ -382,7 +390,7 @@ class FullBackupSaveTest {
                 val content = madeUpBytes(3, songBytes)
                 val output = Counted()
                 FullBackupWriter(NAME_RULES, { PlainSong(content) }).write(output, small, songs) { _, _ -> }
-                val expected = FullBackupSave.expectedBytesOf(FullBackupRequest(PHONE, small, songs, count.toLong() * songBytes))
+                val expected = FullBackupSave.expectedBytesOf(FullBackupRequest(PHONE, small, songs, count.toLong() * songBytes, MAX_LIST_BYTES))
                 assertTrue("$count songs: ${output.bytes} of $expected", output.bytes in expected - count * 1_000L - songBytes.toLong() * count / 500..expected)
             }
         } finally {

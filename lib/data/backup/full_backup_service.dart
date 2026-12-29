@@ -76,6 +76,7 @@ class FullBackups {
           ],
           songBytes: songs.fold(0, (sum, song) => song.isMissing ? sum : sum + song.sizeBytes),
           limits: _limits,
+          maxMusicListBytes: _tuning.maxFullBackupMusicListBytes,
         ),
       ),
     );

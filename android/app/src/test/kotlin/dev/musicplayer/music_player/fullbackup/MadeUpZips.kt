@@ -11,6 +11,7 @@ import java.util.zip.ZipOutputStream
 
 internal val NAME_RULES = ZipNameRules(maxPartBytes = 255, maxParts = 32)
 internal val DIRECTORY_LIMITS = ZipDirectoryLimits(maxEntries = 200_000, maxListBytes = 64L * 1024 * 1024, names = NAME_RULES)
+internal const val MAX_LIST_BYTES = 100_000L
 
 /** The bytes of the made-up files; the zips in test/resources/fullbackup were made with the same rule. */
 internal fun madeUpBytes(seed: Int, size: Int) = ByteArray(size) { (it * 31 + it / 251 + seed).toByte() }

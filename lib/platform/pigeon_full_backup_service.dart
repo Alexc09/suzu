@@ -66,6 +66,7 @@ class PigeonFullBackupService implements FullBackupService, pg.FullBackupEvents 
             maxNamePartBytes: request.limits.maxNamePartBytes,
             maxNameParts: request.limits.maxNameParts,
           ),
+          maxMusicListBytes: request.maxMusicListBytes,
         ),
       );
     } on PlatformException catch (error) {

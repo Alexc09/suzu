@@ -76,6 +76,7 @@ FullBackupRequest _request(String smallZipPath, {String treeUri = _treeUri}) => 
     maxNamePartBytes: 3,
     maxNameParts: 4,
   ),
+  maxMusicListBytes: 5,
 );
 
 Future<void> _sendFromKotlin(pg.FullBackupStateData state) =>
@@ -117,6 +118,7 @@ void main() {
         (limits.maxEntries, limits.maxListBytes, limits.maxNamePartBytes, limits.maxNameParts),
         (1, 2, 3, 4),
       );
+      expect(sent.maxMusicListBytes, 5);
     });
 
     test('a start that Kotlin refuses is a FullBackupException, any other error stays', () async {

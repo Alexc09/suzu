@@ -2209,6 +2209,7 @@ class FullBackupRequestData {
     required this.songs,
     required this.songBytes,
     required this.limits,
+    required this.maxMusicListBytes,
   });
 
   /// The usual backup, in the app's own storage.
@@ -2219,6 +2220,9 @@ class FullBackupRequestData {
   /// All songs that are not missing together, as the library knows it.
   int songBytes;
   FullBackupLimitsData limits;
+
+  /// The list of songs, `music.json`: no restore reads a larger one.
+  int maxMusicListBytes;
 }
 
 /// How a full backup ended. Only after [saved] is there a new file in the folder.

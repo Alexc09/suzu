@@ -55,7 +55,8 @@ class FullBackupBridge(
             throw BridgeError(ERROR_CODE, "The small backup can't be taken over: ${e.message}", null)
         }
         val songs = request.songs.map { BackupSong(it.mediaStoreId, it.path, it.title, it.isMissing) }
-        jobs.start(FullBackupOrder(FullBackupRequest(treeUri, smallZip, songs, request.songBytes), limitsOf(request.limits)))
+        val order = FullBackupRequest(treeUri, smallZip, songs, request.songBytes, request.maxMusicListBytes)
+        jobs.start(FullBackupOrder(order, limitsOf(request.limits)))
     }
 
     override suspend fun stop() = teller.stop()

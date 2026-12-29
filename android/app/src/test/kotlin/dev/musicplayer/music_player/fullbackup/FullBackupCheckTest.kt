@@ -14,14 +14,20 @@ class FullBackupCheckTest {
     private val zip = javaZip(files)
     private val written = files.map { (name, bytes) -> WrittenFile(name, bytes.size.toLong(), crcOf(bytes)) }
 
-    private fun check(zip: ByteArray, files: List<WrittenFile> = written) =
-        FullBackupCheck(DIRECTORY_LIMITS).check(BytesChannel(zip), WrittenBackup(files, MusicList(emptyList(), emptyList())))
+    private fun check(zip: ByteArray, files: List<WrittenFile> = written, maxListBytes: Long = MAX_LIST_BYTES) =
+        FullBackupCheck(DIRECTORY_LIMITS, maxListBytes).check(BytesChannel(zip), WrittenBackup(files, MusicList(emptyList(), emptyList())))
 
     private fun problemOf(what: String, zip: ByteArray, files: List<WrittenFile> = written) =
         assertThrows(what, UnreadableZipException::class.java) { check(zip, files) }.problem
 
     @Test
     fun aWholeFileIsAccepted() = check(zip)
+
+    @Test
+    fun aListOfSongsThatNoRestoreReadsIsRefused() {
+        check(zip, maxListBytes = 200)
+        assertEquals(ZipProblem.TOO_LARGE, assertThrows(UnreadableZipException::class.java) { check(zip, maxListBytes = 199) }.problem)
+    }
 
     @Test
     fun aCutFileIsRefused() {

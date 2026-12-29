@@ -85,6 +85,7 @@ void main() {
         tuning.maxFullBackupNameParts,
       ),
     );
+    expect(request.maxMusicListBytes, tuning.maxFullBackupMusicListBytes);
     expect(temporaryFiles(), isEmpty);
     // The very file "Back up now" saves.
     final saved = (await phone.service.backUpNow()).written;

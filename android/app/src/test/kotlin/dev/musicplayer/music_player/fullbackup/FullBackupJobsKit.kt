@@ -67,7 +67,7 @@ class FullBackupJobsKit {
 
         fun order(): FullBackupOrder {
             val zip = notes.newSmallZip().apply { writeBytes(javaZip(mapOf("backup.json" to madeUpBytes(1, 3_000)))) }
-            return FullBackupOrder(FullBackupRequest(FakePickedFolder.TREE, zip, SONGS, SONGS.size * SONG_BYTES.toLong()), DIRECTORY_LIMITS)
+            return FullBackupOrder(FullBackupRequest(FakePickedFolder.TREE, zip, SONGS, SONGS.size * SONG_BYTES.toLong(), MAX_LIST_BYTES), DIRECTORY_LIMITS)
         }
 
         fun run() = jobs.runWaiting { false }

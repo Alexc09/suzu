@@ -63,6 +63,7 @@ class FullBackupBridgeTest {
         songs = FullBackupJobsKit.SONGS.map { FullBackupSongData(it.mediaStoreId, it.path, it.title, it.isMissing) },
         songBytes = 900_000,
         limits = FullBackupLimitsData(maxEntries = 100, maxListBytes = 100_000, maxNamePartBytes = 255, maxNameParts = 32),
+        maxMusicListBytes = 100_000,
     )
 
     @Test

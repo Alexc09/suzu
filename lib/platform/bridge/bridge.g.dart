@@ -4152,6 +4152,7 @@ class FullBackupRequestData {
     required this.songs,
     required this.songBytes,
     required this.limits,
+    required this.maxMusicListBytes,
   });
 
   /// The usual backup, in the app's own storage.
@@ -4166,6 +4167,9 @@ class FullBackupRequestData {
 
   FullBackupLimitsData limits;
 
+  /// The list of songs, `music.json`: no restore reads a larger one.
+  int maxMusicListBytes;
+
   List<Object?> _toList() {
     return <Object?>[
       smallZipPath,
@@ -4173,6 +4177,7 @@ class FullBackupRequestData {
       songs,
       songBytes,
       limits,
+      maxMusicListBytes,
     ];
   }
 
@@ -4187,6 +4192,7 @@ class FullBackupRequestData {
       songs: (result[2]! as List<Object?>).cast<FullBackupSongData>(),
       songBytes: result[3]! as int,
       limits: result[4]! as FullBackupLimitsData,
+      maxMusicListBytes: result[5]! as int,
     );
   }
 
@@ -4199,7 +4205,7 @@ class FullBackupRequestData {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(smallZipPath, other.smallZipPath) && _deepEquals(treeUri, other.treeUri) && _deepEquals(songs, other.songs) && _deepEquals(songBytes, other.songBytes) && _deepEquals(limits, other.limits);
+    return _deepEquals(smallZipPath, other.smallZipPath) && _deepEquals(treeUri, other.treeUri) && _deepEquals(songs, other.songs) && _deepEquals(songBytes, other.songBytes) && _deepEquals(limits, other.limits) && _deepEquals(maxMusicListBytes, other.maxMusicListBytes);
   }
 
   @override
@@ -4208,7 +4214,7 @@ class FullBackupRequestData {
 
   @override
   String toString() {
-    return 'FullBackupRequestData(smallZipPath: $smallZipPath, treeUri: $treeUri, songs: $songs, songBytes: $songBytes, limits: $limits)';
+    return 'FullBackupRequestData(smallZipPath: $smallZipPath, treeUri: $treeUri, songs: $songs, songBytes: $songBytes, limits: $limits, maxMusicListBytes: $maxMusicListBytes)';
   }
 }
 

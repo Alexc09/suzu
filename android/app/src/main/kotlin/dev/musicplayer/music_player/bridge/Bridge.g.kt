@@ -3949,7 +3949,9 @@ data class FullBackupRequestData (
   val songs: List<FullBackupSongData>,
   /** All songs that are not missing together, as the library knows it. */
   val songBytes: Long,
-  val limits: FullBackupLimitsData
+  val limits: FullBackupLimitsData,
+  /** The list of songs, `music.json`: no restore reads a larger one. */
+  val maxMusicListBytes: Long
 )
  {
   companion object {
@@ -3959,7 +3961,8 @@ data class FullBackupRequestData (
       val songs = pigeonVar_list[2] as List<FullBackupSongData>
       val songBytes = pigeonVar_list[3] as Long
       val limits = pigeonVar_list[4] as FullBackupLimitsData
-      return FullBackupRequestData(smallZipPath, treeUri, songs, songBytes, limits)
+      val maxMusicListBytes = pigeonVar_list[5] as Long
+      return FullBackupRequestData(smallZipPath, treeUri, songs, songBytes, limits, maxMusicListBytes)
     }
   }
   fun toList(): List<Any?> {
@@ -3969,6 +3972,7 @@ data class FullBackupRequestData (
       songs,
       songBytes,
       limits,
+      maxMusicListBytes,
     )
   }
   override fun equals(other: Any?): Boolean {
@@ -3979,7 +3983,7 @@ data class FullBackupRequestData (
       return true
     }
     val other = other as FullBackupRequestData
-    return BridgePigeonUtils.deepEquals(this.smallZipPath, other.smallZipPath) && BridgePigeonUtils.deepEquals(this.treeUri, other.treeUri) && BridgePigeonUtils.deepEquals(this.songs, other.songs) && BridgePigeonUtils.deepEquals(this.songBytes, other.songBytes) && BridgePigeonUtils.deepEquals(this.limits, other.limits)
+    return BridgePigeonUtils.deepEquals(this.smallZipPath, other.smallZipPath) && BridgePigeonUtils.deepEquals(this.treeUri, other.treeUri) && BridgePigeonUtils.deepEquals(this.songs, other.songs) && BridgePigeonUtils.deepEquals(this.songBytes, other.songBytes) && BridgePigeonUtils.deepEquals(this.limits, other.limits) && BridgePigeonUtils.deepEquals(this.maxMusicListBytes, other.maxMusicListBytes)
   }
 
   override fun hashCode(): Int {
@@ -3989,10 +3993,11 @@ data class FullBackupRequestData (
     result = 31 * result + BridgePigeonUtils.deepHash(this.songs)
     result = 31 * result + BridgePigeonUtils.deepHash(this.songBytes)
     result = 31 * result + BridgePigeonUtils.deepHash(this.limits)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.maxMusicListBytes)
     return result
   }
   override fun toString(): String {
-    return "FullBackupRequestData(smallZipPath=$smallZipPath, treeUri=$treeUri, songs=$songs, songBytes=$songBytes, limits=$limits)"
+    return "FullBackupRequestData(smallZipPath=$smallZipPath, treeUri=$treeUri, songs=$songs, songBytes=$songBytes, limits=$limits, maxMusicListBytes=$maxMusicListBytes)"
   }
 }
 
