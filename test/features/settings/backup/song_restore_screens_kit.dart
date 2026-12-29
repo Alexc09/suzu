@@ -177,6 +177,19 @@ class RestoreScreens {
     await settle();
   }
 
+  /// A restore of an earlier run of the app, which Android's side still runs.
+  Future<void> startEarlierRestore() async {
+    final smallZip = File('${_copies.path}/earlier.zip')
+      ..writeAsBytesSync(encodeBackupZip(phone.backup));
+    await phone.restore.start(
+      address: 'content://picked/earlier.zip',
+      smallZipPath: smallZip.path,
+      songCount: 3,
+      limits: _anyLimits,
+    );
+    await settle();
+  }
+
   /// A full backup is being made, started elsewhere.
   Future<void> startFullBackup() async {
     final smallZip = File('${_copies.path}/made.zip')..writeAsBytesSync(const []);

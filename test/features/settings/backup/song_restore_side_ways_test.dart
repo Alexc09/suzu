@@ -158,4 +158,47 @@ void main() {
     ]);
     await screens.close();
   });
+
+  for (final isBackupPage in [true, false]) {
+    final page = isBackupPage ? 'Backup' : 'Restore';
+    for (final isEndOnly in [true, false]) {
+      final what = isEndOnly ? 'an end' : 'playlists that wait';
+      testWidgets('on the $page page, $what of an earlier restore while another backup is asked '
+          'about: told once, when that sheet closes', (tester) async {
+        final title = isEndOnly
+            ? 'Suzu can’t read the backup any more'
+            : 'Your songs are back. Restore your playlists too?';
+        usePhoneWindow(tester);
+        final screens = await RestoreScreens.create(tester);
+        screens.useFolderWithBackup();
+        await screens.startApp();
+        await (isBackupPage ? screens.openBackupPage() : screens.openRestorePage());
+        await screens.tapBackupInFolder();
+        expect(find.text('Restore this backup?'), findsOneWidget);
+
+        await screens.startEarlierRestore();
+        if (isEndOnly) {
+          screens.phone.restore.end(const SongRestoreFileGone(addedSongs: 1));
+          await screens.settle();
+        } else {
+          await screens.songsBack();
+        }
+        expect(find.text(title), findsNothing);
+        expect(find.text('Restore this backup?'), findsOneWidget);
+
+        await screens.tap('Cancel');
+        await screens.settle();
+        expect(find.text('Restore this backup?'), findsNothing);
+        expect(find.text(title), findsOneWidget);
+        expect(find.byType(SnackBar), isBackupPage ? findsOneWidget : findsNothing);
+        if (isBackupPage) await screens.tap('Show');
+        expect(find.byType(SongRestoreSheet), findsOneWidget);
+        await screens.closeTop();
+        await screens.settle();
+        expect(find.text(title), findsNothing, reason: 'told once');
+        await screens.expectUntouched();
+        await screens.close();
+      });
+    }
+  }
 }

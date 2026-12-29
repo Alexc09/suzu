@@ -72,8 +72,8 @@ Future<void> whileSongRestoreSheetIsOpen(
     viewModel.isSheetOpen = false;
   }
   final stage = viewModel.stage;
-  // Not told: it came while another part of the sheet showed.
-  if (stage == null || !stage.hasSheetToShow || !viewModel.wasTold(stage)) return;
+  if (stage == null || !stage.hasSheetToShow) return;
+  if (!viewModel.wasTold(stage)) return viewModel.tellAfterSheet();
   await viewModel.seen(stage);
   if (action != RestoreDoneAction.undo || stage is! AllRestored) return;
   var isUndone = true;

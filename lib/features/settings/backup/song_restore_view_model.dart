@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../data/backup/backup_document.dart';
@@ -192,6 +192,13 @@ class SongRestoreViewModel extends Notifier<SongRestoreStage?> {
   void claim(SongRestoreStage stage) {
     _told = stage;
     if (stage is PlaylistsWait) _toldWaiting.add(stage.id);
+  }
+
+  /// The state came while the open sheet showed another backup, so nobody has told it yet.
+  Future<void> tellAfterSheet() async {
+    // The Restore page knows only in the next frame that it shows again; it comes before a message.
+    await WidgetsBinding.instance.endOfFrame;
+    if (ref.mounted && !isSheetOpen) ref.notifyListeners();
   }
 
   /// The user has seen [stage] and closed it. Playlists that wait still wait, but are only told again
