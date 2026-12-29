@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 
 import '../theme/app_dimensions.dart';
 import '../theme/app_motion.dart';
@@ -26,6 +27,10 @@ class ListScrollbar extends StatefulWidget {
   /// What floats over the list at its top and bottom: the bar runs between them.
   final EdgeInsets padding;
   final Widget child;
+
+  /// So much at the side, where the thumb is seen, always takes hold of it. Further in, a
+  /// [RowDragHandle] goes first.
+  static const double _edgeWidth = 16;
 
   /// Whether the list around [context] is being dragged past faster than anybody can look at it, so
   /// a row leaves its picture for later. Rebuilds [context] when that changes.
@@ -125,7 +130,20 @@ class _ListScrollbarState extends State<ListScrollbar> with SingleTickerProvider
     final thumb = _thumb.placeIn(strip.size.height);
     if (thumb == null) return false;
     final y = strip.globalToLocal(globalPosition).dy;
-    return y >= thumb.top && y <= thumb.top + thumb.length;
+    if (y < thumb.top || y > thumb.top + thumb.length) return false;
+    return _isAtEdge(globalPosition) || !_isOnHandle(globalPosition);
+  }
+
+  bool _isAtEdge(Offset globalPosition) {
+    final strip = _strip.currentContext!.findRenderObject()! as RenderBox;
+    return strip.globalToLocal(globalPosition).dx >= strip.size.width - ListScrollbar._edgeWidth;
+  }
+
+  bool _isOnHandle(Offset globalPosition) {
+    final box = context.findRenderObject()! as RenderBox;
+    final touched = BoxHitTestResult();
+    box.hitTest(touched, position: box.globalToLocal(globalPosition));
+    return touched.path.any((entry) => entry.target is _RenderRowDragHandle);
   }
 
   void _onDragStart(DragStartDetails details) {
@@ -197,7 +215,11 @@ class _ListScrollbarState extends State<ListScrollbar> with SingleTickerProvider
             excludeFromSemantics: true,
             gestures: {
               _ThumbDragRecognizer: GestureRecognizerFactoryWithHandlers<_ThumbDragRecognizer>(
-                () => _ThumbDragRecognizer(isOnThumb: _isOnThumb),
+                () => _ThumbDragRecognizer(
+                  isOnThumb: _isOnThumb,
+                  // The handle would take the touch before the thumb's short rest is over.
+                  isTakenAtOnce: _isOnHandle,
+                ),
                 (recognizer) => recognizer
                   ..onStart = _onDragStart
                   ..onUpdate = _onDragUpdate
@@ -221,6 +243,17 @@ class _ListScrollbarState extends State<ListScrollbar> with SingleTickerProvider
     );
   }
 }
+
+/// The drag handle at the side of a movable row. The thumb of a [ListScrollbar] leaves the touches on
+/// it alone, but for those at the very edge of the list.
+class RowDragHandle extends SingleChildRenderObjectWidget {
+  const RowDragHandle({super.key, required super.child});
+
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderRowDragHandle();
+}
+
+class _RenderRowDragHandle extends RenderProxyBox {}
 
 class _RushScope extends InheritedNotifier<ValueNotifier<bool>> {
   const _RushScope({required super.notifier, required super.child});
@@ -337,7 +370,7 @@ class _ThumbPainter extends CustomPainter {
 /// Takes hold of the thumb after a short rest or a small move, before the list, the row under it or
 /// a page that swipes can. A quick tap goes to the row, whose ⋮ button may lie there.
 class _ThumbDragRecognizer extends VerticalDragGestureRecognizer {
-  _ThumbDragRecognizer({required this.isOnThumb}) {
+  _ThumbDragRecognizer({required this.isOnThumb, required this.isTakenAtOnce}) {
     gestureSettings = const DeviceGestureSettings(touchSlop: _slop);
     dragStartBehavior = DragStartBehavior.down;
   }
@@ -346,6 +379,7 @@ class _ThumbDragRecognizer extends VerticalDragGestureRecognizer {
   static const Duration _rest = Duration(milliseconds: 150);
 
   final bool Function(Offset globalPosition) isOnThumb;
+  final bool Function(Offset globalPosition) isTakenAtOnce;
   Timer? _hold;
 
   @override
@@ -358,6 +392,7 @@ class _ThumbDragRecognizer extends VerticalDragGestureRecognizer {
   @override
   void addAllowedPointer(PointerDownEvent event) {
     super.addAllowedPointer(event);
+    if (isTakenAtOnce(event.position)) return resolve(GestureDisposition.accepted);
     _hold ??= Timer(_rest, () => resolve(GestureDisposition.accepted));
   }
 

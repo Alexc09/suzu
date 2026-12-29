@@ -19,8 +19,8 @@ import '../theme/app_typography.dart';
 import 'double_tap_guard.dart';
 import 'keeps_its_room.dart';
 import 'playing_indicator.dart';
-import 'list_scrollbar.dart';
 import 'pressable.dart';
+import 'row_cover.dart';
 import 'row_highlight.dart';
 import 'song_cover.dart';
 
@@ -137,7 +137,12 @@ class SongRow extends StatelessWidget {
         child: Row(
           children: [
             _CoverWithTick(
-              cover: _RowCover(art: cover, artwork: artwork),
+              cover: RowCover(
+                art: cover,
+                artwork: artwork,
+                size: AppSizes.rowCover,
+                radius: AppRadii.cover,
+              ),
               selection: selection,
             ),
             const SizedBox(width: _gap),
@@ -293,40 +298,6 @@ class _SelectableSongRowState extends ConsumerState<_SelectableSongRow> {
 
   // Design: the ticked row's background is primary at 14%, the whole width.
   static const double _selectedTintAlpha = 0.14;
-}
-
-/// The row's cover, which waits for its picture by itself. A row that rushes by under the scrollbar
-/// does not ask for it: the rows where the finger stops would wait behind hundreds of others.
-class _RowCover extends ConsumerStatefulWidget {
-  const _RowCover({required this.art, required this.artwork});
-
-  final CoverArt art;
-  final ProviderListenable<AsyncValue<Uint8List?>>? artwork;
-
-  @override
-  ConsumerState<_RowCover> createState() => _RowCoverState();
-}
-
-class _RowCoverState extends ConsumerState<_RowCover> {
-  bool _hasAsked = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final art = widget.art;
-    final artwork = widget.artwork;
-    _hasAsked = _hasAsked || !ListScrollbar.isRushing(context);
-    return SongCover(
-      art: artwork == null || !_hasAsked
-          ? art
-          : CoverArt(
-              seedKey: art.seedKey,
-              title: art.title,
-              artworkBytes: ref.watch(artwork).value,
-            ),
-      size: AppSizes.rowCover,
-      radius: AppRadii.cover,
-    );
-  }
 }
 
 /// The cover, with selection mode's tick: an empty ring in the corner while selecting, filling

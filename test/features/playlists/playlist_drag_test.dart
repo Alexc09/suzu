@@ -2,8 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music_player/core/theme/app_icons.dart';
 import 'package:music_player/core/widgets/song_row.dart';
 
+import '../../core/ui_test_kit.dart';
+import '../../core/widgets/scrollbar_kit.dart';
 import 'playlist_order_kit.dart';
 import 'playlist_test_kit.dart';
 
@@ -204,4 +207,41 @@ void main() {
     semantics.dispose();
     await page.close();
   });
+
+  for (final atEdge in [false, true]) {
+    testWidgets(
+      'under the thumb of the scrollbar, ${atEdge ? 'the edge takes the thumb' : 'a handle moves its song'}',
+      (tester) async {
+        final page = await OrderPage.open(tester, songCount: 60);
+        await page.drop(await page.hold(1));
+        expect(page.isOn, isTrue);
+        await page.scrollTo(800);
+        await tester.showThumb(find.byType(CustomScrollView));
+        final index = List.generate(
+          60,
+          (i) => i,
+        ).firstWhere((i) => page.row(i).evaluate().isNotEmpty && page.top(i) > 300);
+        Offset handle() => tester.getCenter(
+          find.descendant(of: page.row(index), matching: find.byIcon(AppIcons.dragIndicator)),
+        );
+        for (var i = 0; i < 3; i++) {
+          await page.scrollTo(page.position.pixels + handle().dy - tester.thumb!.center.dy);
+        }
+        final before = page.position.pixels;
+        final finger = await tester.startGesture(
+          atEdge ? Offset(phoneSize.width - 6, handle().dy) : handle(),
+        );
+        await tester.pump(const Duration(milliseconds: 200));
+        await page.drag(finger, 160);
+        await page.drop(finger);
+        final after = page.position.pixels;
+        await tester.tap(find.text('Done'));
+        await settle(tester);
+        final order = List.generate(60, (i) => i);
+        expect(await page.saved(), atEdge ? order : isNot(order));
+        expect(after, atEdge ? greaterThan(before + 300) : closeTo(before, 300));
+        await page.close();
+      },
+    );
+  }
 }
