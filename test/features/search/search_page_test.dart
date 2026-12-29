@@ -411,19 +411,13 @@ void main() {
   });
 
   group('a double tap plays no song that comes under the finger:', () {
-    late List<List<int>> played;
+    late List<int> played;
 
     Future<void> open(WidgetTester tester) async {
       played = [];
       await showBlocks(
         tester,
-        overrides: [
-          searchActionsProvider.overrideWithValue(
-            SearchActions(
-              onPlaySongs: (songIds, {startIndex = 0, listName}) => played.add(songIds),
-            ),
-          ),
-        ],
+        overrides: [searchActionsProvider.overrideWithValue(SearchActions(onPlaySong: played.add))],
       );
     }
 

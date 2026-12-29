@@ -7,7 +7,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/app/wiring/app_navigation.dart';
 import 'package:music_player/app/wiring/lyrics_wiring.dart';
 import 'package:music_player/core/l10n/app_localizations.dart';
-import 'package:music_player/core/shuffle/list_source.dart';
 import 'package:music_player/core/theme/app_theme_choice.dart';
 import 'package:music_player/core/theme/app_theme.dart';
 import 'package:music_player/data/database/app_database.dart';
@@ -134,16 +133,17 @@ void main() {
     final songId = h.songIds[1];
     final ref = h.container.read(_refProvider);
     // The pushed page stays open, so the call never ends here.
-    unawaited(playFromLyricLine(ref, songId, 42000, listName: 'Search'));
+    unawaited(playFromLyricLine(ref, songId, 42000));
     for (var i = 0; i < 6; i++) {
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 30)));
       await tester.pump(const Duration(milliseconds: 100));
     }
-    expect(h.queue, [songId]);
+    // As a Songs result: the whole library follows, by title.
+    expect(h.queue, unorderedEquals(h.songIds));
+    expect(h.player.state.currentSongId, songId);
     expect(h.player.state.positionMs, 42000);
-    expect(h.session.listName, 'Search');
-    // A later shuffle says "from your search results", as for a Songs result.
-    expect(h.session.source, ListSource.search);
+    expect(h.session.listName, 'Whole library');
+    expect(h.session.isWholeLibrary, isTrue);
     final page = tester.widget<NowPlayingPage>(find.byType(NowPlayingPage));
     expect(page.startsInLyrics, isTrue);
     expect(find.text('No lyrics for this song'), findsOneWidget);

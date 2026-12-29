@@ -70,7 +70,7 @@ import 'walk_playlist.dart';
 import '../../core/shuffle/list_source.dart';
 
 /// Plays [songIds] as a list named by the page's own list name ("Playing from" an album, a
-/// playlist or a label page), else by [defaultName] (the screen's name: Library, Search).
+/// playlist or a label page), else by [defaultName] (the screen's name: Library, Playlists).
 void Function(
   List<int> songIds, {
   int startIndex,
@@ -175,6 +175,7 @@ List<Override> featureActionOverrides() => [
             .read(playerControllerProvider.notifier)
             .playSongs(songIds, listName: listName, startIndex: startIndex, source: source),
   ),
+  statsPlayFromLibraryProvider.overrideWith((ref) => ref.read(playerHostsProvider).playFromLibrary),
   songActionsProvider.overrideWith(
     (ref) => SongActions(
       playNext: (ids) => queueSongsWithSnackBar(ref, ids, isPlayNext: true),
@@ -235,18 +236,8 @@ List<Override> featureActionOverrides() => [
   ),
   searchActionsProvider.overrideWith(
     (ref) => SearchActions(
-      onPlaySongs: (ids, {startIndex = 0, listName}) => _playAs(ref, (l10n) => l10n.navSearch)(
-        ids,
-        startIndex: startIndex,
-        listName: listName,
-        source: ListSource.search,
-      ),
-      onPlayFromLyricLine: (songId, startMs) => playFromLyricLine(
-        ref,
-        songId,
-        startMs,
-        listName: appL10nOf(ref.read(rootNavigatorKeyProvider)).navSearch,
-      ),
+      onPlaySong: ref.read(playerHostsProvider).playFromLibrary,
+      onPlayFromLyricLine: (songId, startMs) => playFromLyricLine(ref, songId, startMs),
       onOpenArtist: (context, artist) => openSongGroup(context, SongListKind.artist, artist),
       onOpenAlbum: (context, albumId, album) => openSongGroup(context, SongListKind.album, album),
       onOpenPlaylist: (context, playlistId) => openPlaylistPage(context, playlistId),

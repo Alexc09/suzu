@@ -138,6 +138,8 @@ class _App {
   EffectsController get controller => container.read(effectsProvider.notifier);
   SpeedPitch get speedPitch => container.read(speedPitchProvider);
   bool get areEffectsOn => container.read(effectsProvider).effects.isOn;
+  String get playingTitle => player.queue[player.state.currentIndex].title;
+
   bool get isEqualizerOn => sound.state.activeOutput!.sound.isEqOn;
 
   Future<void> start() async {
@@ -257,7 +259,7 @@ void main() {
       expect((app.areEffectsOn, app.speedPitch.isNormal, app.isEqualizerOn), (true, false, true));
 
       await app.play(hasEqualizer: true);
-      expect(app.player.queue.single.title, 'Paper Lanterns (Edited)');
+      expect(app.playingTitle, 'Paper Lanterns (Edited)');
       expect(app.atStart!.areEffectsOn, isFalse);
       expect((app.atStart!.speed, app.atStart!.pitch), (1, 0));
       expect(app.atStart!.isEqualizerOn, isFalse);
@@ -312,7 +314,7 @@ void main() {
     testWidgets('nothing to switch off: no message', (tester) async {
       final app = await startApp(tester, outputs: [_car], activeOutputId: _car.id);
       await app.play(hasEqualizer: true);
-      expect(app.player.queue, hasLength(1));
+      expect(app.playingTitle, 'Paper Lanterns (Edited)');
       expect(find.byType(SnackBar), findsNothing);
       expect(app.sound.saved, isEmpty, reason: 'a flat equalizer changes nothing');
     });
@@ -334,7 +336,7 @@ void main() {
       expect(app.controller.snapshot, before);
       expect(app.effects.effects.isOn, isTrue);
       expect(app.isEqualizerOn, isTrue);
-      expect(app.player.queue.single.title, 'Paper Lanterns (Edited)');
+      expect(app.playingTitle, 'Paper Lanterns (Edited)');
     });
 
     testWidgets('an own pitch of -3.86 comes back exactly', (tester) async {

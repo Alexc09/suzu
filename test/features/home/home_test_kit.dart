@@ -13,6 +13,7 @@ class FakeHomeHost implements HomeHost {
   final List<HomePlayCall> playCalls = [];
   final List<int> openedMixIndexes = [];
   final List<List<String>> namedTitles = [];
+  final List<int> fromLibrarySongIds = [];
   int openAllMixesCount = 0;
   int shuffleAllCount = 0;
 
@@ -27,6 +28,9 @@ class FakeHomeHost implements HomeHost {
     int? listId,
   }) async =>
       playCalls.add((songIds: songIds, listName: listName, startIndex: startIndex, source: source));
+
+  @override
+  Future<void> playFromLibrary(int songId) async => fromLibrarySongIds.add(songId);
 
   @override
   List<String> mixExampleNames(List<String> exampleTitles) {

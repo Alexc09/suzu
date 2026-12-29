@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/l10n/app_localizations.dart';
-import '../../core/shuffle/list_source.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_motion.dart';
 import '../../core/theme/app_theme.dart';
@@ -16,12 +15,12 @@ import 'stats_cover.dart';
 import 'stats_seams.dart';
 import 'stats_view_model.dart';
 
-/// The top song's cover with a play button. A tap plays the most played songs from this one.
+/// The top song's cover with a play button. A tap plays it and goes on through the whole
+/// library.
 class TopSongPicture extends ConsumerWidget {
-  const TopSongPicture({super.key, required this.song, required this.queue});
+  const TopSongPicture({super.key, required this.song});
 
   final StatsSong song;
-  final List<StatsSong> queue;
 
   static const double _largest = 290;
   static const double _radius = 24;
@@ -42,9 +41,9 @@ class TopSongPicture extends ConsumerWidget {
               button: true,
               label: l10n.homePlaySong(song.title),
               excludeSemantics: true,
-              onTap: () => _play(ref, l10n),
+              onTap: () => _play(ref),
               child: Pressable(
-                onTap: () => _play(ref, l10n),
+                onTap: () => _play(ref),
                 borderRadius: BorderRadius.circular(_radius),
                 child: Stack(
                   children: [
@@ -69,11 +68,7 @@ class TopSongPicture extends ConsumerWidget {
     );
   }
 
-  void _play(WidgetRef ref, AppLocalizations l10n) => ref.read(statsPlaySongsProvider)(
-    [for (final played in queue) played.id],
-    listName: l10n.homeMostPlayed,
-    source: ListSource.mostPlayed,
-  );
+  void _play(WidgetRef ref) => ref.read(statsPlayFromLibraryProvider)(song.id);
 }
 
 /// The top artist's most played cover, round, and up to four artists with a bar relative to the

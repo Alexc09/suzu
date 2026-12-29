@@ -344,15 +344,10 @@ class SearchViewModel extends Notifier<SearchState> {
   /// Undo of [clearRecent]. Its message outlives the page: then the searches are only saved.
   void restoreRecent(List<String> recent) => _recentSearches.replaceAll(recent);
 
-  /// Plays the song results from the tapped one, as [listName] ("Playing from"; Search when
-  /// null).
-  void playSongResult(String songKey, {String? listName}) {
-    final songs = state.groups[SearchKind.song] ?? const [];
-    final ids = [for (final hit in songs) int.parse(hit.doc.key)];
-    final startIndex = ids.indexOf(int.parse(songKey));
-    if (startIndex < 0) return;
+  /// Plays the song of a result, which goes on through the whole library.
+  void playSongResult(int songId) {
     rememberQuery();
-    ref.read(searchActionsProvider).onPlaySongs(ids, startIndex: startIndex, listName: listName);
+    ref.read(searchActionsProvider).onPlaySong(songId);
   }
 
   /// Plays a Lyrics result's song from its line.

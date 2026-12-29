@@ -16,4 +16,7 @@ void _ignorePlay(
   // No player wired in (tests, previews): playing does nothing.
 }
 
+/// Plays one song and goes on through the whole library.
+final statsPlayFromLibraryProvider = Provider<void Function(int songId)>((ref) => (_) {});
+
 final statsPlaySongsProvider = Provider<StatsPlaySongs>((ref) => _ignorePlay);

@@ -212,7 +212,7 @@ PictureCardContent _topSongCard(BuildContext context, StatsListening listening, 
   return PictureCardContent(
     name: l10n.statsTopSong,
     title: song.title,
-    builder: (_) => TopSongPicture(song: song, queue: listening.mostPlayed),
+    builder: (_) => TopSongPicture(song: song),
     sentence: l10n.statsTopSongPlays(song.playCount, listening.weekCount),
   );
 }

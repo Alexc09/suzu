@@ -99,12 +99,7 @@ class _ListeningSections extends ConsumerWidget {
         else
           HomeCarousel(
             songs: state.recentlyPlayed,
-            onPlay: (index) => viewModel.play(
-              state.recentlyPlayed,
-              index,
-              l10n.homeRecentlyPlayed,
-              source: ListSource.recentlyPlayed,
-            ),
+            onPlay: (index) => viewModel.playFromLibrary(state.recentlyPlayed[index]),
           ),
         const SizedBox(height: AppSpacing.sm),
         _SmallSection(
@@ -141,12 +136,7 @@ class _ListeningSections extends ConsumerWidget {
                     secondLines: [
                       for (final played in state.mostPlayed) l10n.homePlayCount(played.playCount),
                     ],
-                    onPlay: (index) => viewModel.play(
-                      mostPlayed,
-                      index,
-                      l10n.homeMostPlayed,
-                      source: ListSource.mostPlayed,
-                    ),
+                    onPlay: (index) => viewModel.playFromLibrary(mostPlayed[index]),
                   ),
                 ),
         ),

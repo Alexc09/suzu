@@ -17,7 +17,6 @@ import '../../platform/artwork_cache.dart';
 import '../../platform/providers.dart';
 import '../../shared/song_menu/song_menu.dart';
 import 'search_actions.dart';
-import 'search_block_words.dart';
 import 'search_engine.dart';
 import 'search_result_parts.dart';
 import 'search_view_model.dart';
@@ -73,7 +72,7 @@ class SearchResultTile extends ConsumerWidget {
     required this.provider,
     required this.hit,
     required this.pageContext,
-    required this.onMenuOpening,
+    required this.closeKeyboard,
   });
 
   final NotifierProvider<SearchViewModel, SearchState> provider;
@@ -83,8 +82,9 @@ class SearchResultTile extends ConsumerWidget {
   /// work even when this row leaves the list (a deleted song).
   final BuildContext pageContext;
 
-  /// Called before a song's menu opens (the field lets go of focus, review R2-F02).
-  final VoidCallback onMenuOpening;
+  /// Ends typing in the search box: before a song's menu opens, and when a song plays (user,
+  /// 2026-12-29).
+  final VoidCallback closeKeyboard;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -124,7 +124,10 @@ class SearchResultTile extends ConsumerWidget {
                   formatSongDuration(Duration(milliseconds: startMs)),
                 ),
           trailingIcon: AppIcons.playArrow,
-          onTap: () => viewModel.playLyricResult(hit),
+          onTap: () {
+            closeKeyboard();
+            viewModel.playLyricResult(hit);
+          },
         );
       case SearchKind.artist:
         final openArtist = actions.onOpenArtist;
@@ -258,19 +261,11 @@ class SearchResultTile extends ConsumerWidget {
       isNowPlaying: nowPlaying != null,
       isPlaying: nowPlaying ?? false,
       onTap: () {
-        final search = ref.read(provider);
-        ref
-            .read(provider.notifier)
-            .playSongResult(
-              hit.doc.key,
-              listName: l10n.searchPlayingFrom(
-                search.query,
-                search.hasBlocks ? search.blocks : const [],
-              ),
-            );
+        closeKeyboard();
+        ref.read(provider.notifier).playSongResult(song.id);
       },
       onMore: (rowContext) {
-        onMenuOpening();
+        closeKeyboard();
         showRowMenu(
           rowContext,
           // The page's context: the row may be gone when an item is picked. Search is not a song

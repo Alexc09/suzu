@@ -201,6 +201,47 @@ class PlayerController extends Notifier<PlaybackSession> with QueueSongEdits {
     );
   }
 
+  /// Plays [songId] (at [startPositionMs]) in the middle of the whole library, in the library's own
+  /// order, as [listName] (the whole library's name): for a song picked outside any list, in Search or
+  /// on Home (user, 2026-12-29). So the songs around it follow, and every shuffle takes all songs. A
+  /// song that the library list does not have, such as an opened file, comes before all others.
+  ///
+  /// When another list was asked for while the library was read, that one plays, and this does
+  /// nothing. Throws when the song is gone.
+  Future<void> playFromLibrary(
+    int songId, {
+    required String listName,
+    int startPositionMs = 0,
+  }) async {
+    final request = ++_listRequestCount;
+    final library = await _librarySongs();
+    final placeInLibrary = library.indexWhere((song) => song.id == songId);
+    final isInLibrary = placeInLibrary >= 0;
+    final songs = isInLibrary
+        ? library
+        : [
+            ...await _songsToPlay([songId]),
+            ...library,
+          ];
+    if (_isListReplaced(request)) return;
+    await _edits.run(() async {
+      if (_isListReplaced(request)) return;
+      await _reorder.startList(
+        PlaybackSession(
+          listName: listName,
+          isWholeLibrary: true,
+          listSongIds: [for (final song in songs) song.id],
+          source: ListSource.library,
+        ),
+        () => player.setQueue(
+          [for (final song in songs) queueItemForSong(song)],
+          startIndex: isInLibrary ? placeInLibrary : 0,
+          startPositionMs: startPositionMs,
+        ),
+      );
+    });
+  }
+
   /// Plays the song [songId] at once, as the list [listName], and adds the songs of [findRest] to
   /// that list when they are there. They are left out when the user changed the queue or the song
   /// meanwhile. When [findRest] fails or finds none, the song plays alone.
@@ -243,7 +284,7 @@ class PlayerController extends Notifier<PlaybackSession> with QueueSongEdits {
   }
 
   /// Plays [songId] from [positionMs]: its copy in the queue nearest to the song playing now, or, when
-  /// it is not in the queue, the song alone, as a list called [listName].
+  /// it is not in the queue, the song in the whole library, called [listName] ([playFromLibrary]).
   Future<void> playSongFrom(int songId, {required int positionMs, required String listName}) async {
     final isInQueue = await editQueue(() async {
       final PlayerState(:queueSongIds, :currentIndex) = player.state;
@@ -260,7 +301,7 @@ class PlayerController extends Notifier<PlaybackSession> with QueueSongEdits {
       return true;
     });
     if (!isInQueue) {
-      await playSongs([songId], listName: listName, startPositionMs: positionMs);
+      await playFromLibrary(songId, listName: listName, startPositionMs: positionMs);
     }
   }
 

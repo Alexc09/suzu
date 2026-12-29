@@ -252,11 +252,16 @@ class HomeViewModel extends AsyncNotifier<HomeState> {
     if (ref.mounted) ref.invalidateSelf();
   }
 
+  /// Plays [song] and goes on through the whole library ([HomeHost.playFromLibrary]).
+  Future<void> playFromLibrary(HomeSong song) =>
+      ref.read(homeHostProvider).playFromLibrary(song.id);
+
+  /// Plays a row that is a list of its own: Favourites, or a sound mix.
   Future<void> play(
     List<HomeSong> songs,
     int index,
     String listName, {
-    ListSource source = ListSource.other,
+    required ListSource source,
     int? listId,
   }) => ref
       .read(homeHostProvider)

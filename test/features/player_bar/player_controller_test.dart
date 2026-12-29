@@ -126,7 +126,7 @@ void main() {
       for (final (current, copy) in [(0, 1), (3, 4), (6, 4), (1, 1)]) {
         await h.controller.playSongs(list, listName: 'Road trip', startIndex: current);
         await h.player.pause();
-        await h.controller.playSongFrom(a, positionMs: 53000, listName: 'Chord progression');
+        await h.controller.playSongFrom(a, positionMs: 53000, listName: 'Whole library');
         expect(h.player.state.currentIndex, copy, reason: 'from song $current');
         expect(h.player.state.positionMs, 53000);
         expect(h.player.state.isPlaying, isTrue);
@@ -135,15 +135,16 @@ void main() {
       }
     });
 
-    test('a song that is not in the queue plays alone from there', () async {
+    test('a song that is not in the queue plays from there, in the whole library', () async {
       final [a, b, c, ...] = ids;
       await h.controller.playSongs([a, b], listName: 'Road trip');
       await h.player.pause();
-      await h.controller.playSongFrom(c, positionMs: 53000, listName: 'Chord progression');
-      expect(h.queue, [c]);
+      await h.controller.playSongFrom(c, positionMs: 53000, listName: 'Whole library');
+      expect(h.queue, unorderedEquals(ids));
+      expect(h.player.state.currentSongId, c);
       expect(h.player.state.positionMs, 53000);
       expect(h.player.state.isPlaying, isTrue);
-      expect(h.session.listName, 'Chord progression');
+      expect(h.session.listName, 'Whole library');
     });
   });
 

@@ -3,8 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/data/database/app_database.dart';
 import 'package:music_player/data/providers.dart';
+import 'package:music_player/features/search/search_actions.dart';
 import 'package:music_player/features/search/search_lyrics_source.dart';
 import 'package:music_player/features/search/search_page.dart';
+import 'package:music_player/features/search/search_widgets.dart';
 
 import '../../core/ui_test_kit.dart';
 import '../playlists/playlist_test_kit.dart';
@@ -16,7 +18,11 @@ void main() {
   setUpAll(loadAppFonts);
 
   /// Shows the Search page inside a TickerMode that [isTabShown] switches, like the app's tabs.
-  Future<ValueNotifier<bool>> showSearchTab(WidgetTester tester, {bool startsShown = true}) async {
+  Future<ValueNotifier<bool>> showSearchTab(
+    WidgetTester tester, {
+    bool startsShown = true,
+    SearchActions actions = const SearchActions(),
+  }) async {
     usePhoneWindow(tester);
     final (db, _) = await tester.runAsync(seededDatabase) as (AppDatabase, List<int>);
     addTearDown(() => closeDatabase(tester, db));
@@ -29,6 +35,7 @@ void main() {
           searchOnTestThread,
           searchFactsOnTestThread,
           searchLyricsSourceProvider.overrideWithValue(const FixedSearchLyrics([])),
+          searchActionsProvider.overrideWithValue(actions),
         ],
         child: themedApp(
           ValueListenableBuilder<bool>(
@@ -107,6 +114,23 @@ void main() {
     expect(find.text('glass'), findsNothing);
     expect(fieldHasFocus(tester), isTrue);
     expect(tester.testTextInput.isVisible, isTrue);
+  });
+
+  // User, 2026-12-29: "when I search for a song and I click one of the songs, the keyboard should
+  // close".
+  testWidgets('a tap on a song result plays it and closes the keyboard', (tester) async {
+    final played = <int>[];
+    await showSearchTab(tester, actions: SearchActions(onPlaySong: played.add));
+    await tester.enterText(find.byType(TextField), 'glass');
+    await settle(tester);
+    expect(tester.testTextInput.isVisible, isTrue);
+
+    await tester.tap(find.byType(SearchResultRow).first);
+    await settle(tester);
+    expect(played, hasLength(1));
+    expect(fieldHasFocus(tester), isFalse);
+    expect(tester.testTextInput.isVisible, isFalse);
+    expect(find.byType(SearchResultRow), findsWidgets, reason: 'the results stay');
   });
 
   testWidgets('Back from a page opened from the results does not focus the field again', (

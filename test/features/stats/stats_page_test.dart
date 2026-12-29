@@ -5,7 +5,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/core/l10n/app_localizations.dart';
 import 'package:music_player/core/settings/ai_enabled.dart';
-import 'package:music_player/core/shuffle/list_source.dart';
 import 'package:music_player/core/widgets/tab_page_scaffold.dart';
 import 'package:music_player/data/logic/listening_table.dart';
 import 'package:music_player/data/providers.dart';
@@ -29,8 +28,6 @@ import 'package:music_player/platform/providers.dart';
 import '../../core/ui_test_kit.dart';
 import '../../data/test_kit.dart';
 import 'memories_test_kit.dart';
-
-typedef _PlayCall = ({List<int> songIds, String listName, int startIndex, ListSource source});
 
 StatsSong _song(int id, String title, int plays, {String artist = 'Made-up Band'}) =>
     StatsSong(id: id, mediaStoreId: 1000 + id, title: title, artist: artist, playCount: plays);
@@ -102,7 +99,7 @@ void main() {
 
   Widget page(
     StatsListening listening, {
-    List<_PlayCall>? plays,
+    List<int>? playedSongIds,
     Brightness brightness = Brightness.light,
     double textScale = 1,
 
@@ -124,14 +121,7 @@ void main() {
         (ref) => Stream.fromFuture(Completer<List<NoteOnSong>>().future),
       ),
       aiEnabledProvider.overrideWithValue(isAiOn),
-      statsPlaySongsProvider.overrideWithValue(
-        (songIds, {required listName, startIndex = 0, source = ListSource.other}) => plays?.add((
-          songIds: songIds,
-          listName: listName,
-          startIndex: startIndex,
-          source: source,
-        )),
-      ),
+      statsPlayFromLibraryProvider.overrideWithValue((songId) => playedSongIds?.add(songId)),
       libraryServiceProvider.overrideWithValue(FakeLibraryService(isPermissionGranted: true)),
     ],
     child: themedApp(const StatsPage(), brightness: brightness, textScale: textScale),
@@ -264,17 +254,14 @@ void main() {
     expect(find.bySemanticsLabel(RegExp('3 weeks ago: 21 min')), findsWidgets);
   });
 
-  testWidgets('the top song plays the most played songs', (tester) async {
+  testWidgets('the top song plays, and all music follows', (tester) async {
     usePhoneWindow(tester);
-    final plays = <_PlayCall>[];
-    await tester.pumpWidget(page(_month, plays: plays));
+    final playedSongIds = <int>[];
+    await tester.pumpWidget(page(_month, playedSongIds: playedSongIds));
     await tester.pumpAndSettle();
     await openCard(tester, 4);
     await tester.tap(find.byType(TopSongPicture));
-    expect(plays.single.songIds, [1, 2, 3]);
-    expect(plays.single.startIndex, 0);
-    expect(plays.single.listName, 'Most played this month');
-    expect(plays.single.source, ListSource.mostPlayed, reason: 'names it in shuffle');
+    expect(playedSongIds, [1]);
   });
 
   test('the scale ends at the first round time that fits', () {

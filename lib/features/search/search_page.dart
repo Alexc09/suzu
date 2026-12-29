@@ -385,7 +385,7 @@ class _SearchPageState extends ConsumerState<SearchPage> with WidgetsBindingObse
           provider: _provider,
           hit: shown[index],
           pageContext: this.context,
-          onMenuOpening: _fieldFocus.unfocus,
+          closeKeyboard: _fieldFocus.unfocus,
         ),
       ),
     ];

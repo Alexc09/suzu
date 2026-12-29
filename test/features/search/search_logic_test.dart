@@ -261,7 +261,7 @@ void main() {
     late List<int> songIds;
     late ProviderContainer container;
     late FullPhone phone;
-    final played = <(List<int>, int)>[];
+    final played = <int>[];
 
     setUp(() async {
       phone = FullPhone();
@@ -273,12 +273,7 @@ void main() {
           databaseProvider.overrideWithValue(db),
           searchOnTestThread,
           searchFactsOnTestThread,
-          searchActionsProvider.overrideWithValue(
-            SearchActions(
-              onPlaySongs: (ids, {startIndex = 0, shuffle = false, listName}) =>
-                  played.add((ids, startIndex)),
-            ),
-          ),
+          searchActionsProvider.overrideWithValue(SearchActions(onPlaySong: played.add)),
         ],
       );
     });
@@ -306,7 +301,7 @@ void main() {
       expect(sub.read().browseBy!.isAnalysing, isFalse);
     });
 
-    test('groups results, plays from the tapped song, and remembers the search', () async {
+    test('groups results, plays only the tapped song, and remembers the search', () async {
       final provider = searchViewModelProvider('Favourites');
       final sub = container.listen(provider, (_, _) {});
       await _settle();
@@ -324,8 +319,8 @@ void main() {
       );
       expect(sub.read().groups[SearchKind.album]!.single.doc.mainText, 'Lantern Days');
 
-      viewModel.playSongResult('${songIds[0]}');
-      expect(played.single.$2, 1);
+      viewModel.playSongResult(songIds[0]);
+      expect(played, [songIds[0]]);
       expect(sub.read().recent, ['lantern']);
 
       viewModel.setQuery('favour');

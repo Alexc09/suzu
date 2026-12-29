@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/core/clock.dart' as core;
 import 'package:music_player/core/settings/ai_enabled.dart';
+import 'package:music_player/core/shuffle/list_source.dart';
 import 'package:music_player/data/config/tuning.dart';
 import 'package:music_player/data/database/app_database.dart';
 import 'package:music_player/data/providers.dart';
@@ -377,11 +378,13 @@ void main() {
     final c = container();
     final played = await seedHistory(c);
     final state = await load(c);
-    await c.read(homeViewModelProvider.notifier).play(state.recentlyPlayed, 1, 'Recently played');
+    await c
+        .read(homeViewModelProvider.notifier)
+        .play(state.recentlyPlayed, 1, 'Calm', source: ListSource.mix);
     expect(host.playCalls, hasLength(1));
     expect(host.playCalls.single.songIds, [played.untagged, played.c]);
     expect(host.playCalls.single.startIndex, 1);
-    expect(host.playCalls.single.listName, 'Recently played');
+    expect(host.playCalls.single.listName, 'Calm');
   });
 
   test('a new favourite reloads Home', () async {

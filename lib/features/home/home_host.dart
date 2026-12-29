@@ -18,6 +18,10 @@ abstract interface class HomeHost {
     int? listId,
   });
 
+  /// Plays a song of a row that is not a list of its own (Recently played, Most played), and goes on
+  /// through the whole library.
+  Future<void> playFromLibrary(int songId);
+
   /// Short names for a mix from its example song titles (the mixes feature's rule).
   List<String> mixExampleNames(List<String> exampleTitles);
 
@@ -43,6 +47,9 @@ class UnwiredHomeHost implements HomeHost {
     required ListSource source,
     int? listId,
   }) async => _unwired();
+
+  @override
+  Future<void> playFromLibrary(int songId) async => _unwired();
 
   @override
   List<String> mixExampleNames(List<String> exampleTitles) => _unwired();

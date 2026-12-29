@@ -4,7 +4,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 
-import '../../core/shuffle/list_source.dart';
 import '../../data/lyrics/lyrics_cache.dart';
 import '../../data/lyrics/lyrics_models.dart';
 import '../../data/lyrics/lyrics_providers.dart';
@@ -18,6 +17,7 @@ import '../../features/search/search_lyrics_source.dart';
 import '../../features/settings/lyrics_section.dart';
 import '../../platform/providers.dart';
 import 'app_navigation.dart';
+import 'player_wiring.dart';
 
 /// Search's lyric lines: every lyrics line saved from online lookups that the lyrics view shows too,
 /// sent again when a lookup saves new lyrics, or when other lines fit the songs' tags.
@@ -80,21 +80,12 @@ class RepositorySearchLyrics implements SearchLyricsSource {
 }
 
 /// A Lyrics result in Search: plays the song from that line (from the start when the lyrics
-/// have no times) and opens Now playing in lyrics mode. It plays from Search, as a Songs result.
-Future<void> playFromLyricLine(
-  Ref ref,
-  int songId,
-  int? startMs, {
-  required String listName,
-}) async {
+/// have no times) and opens Now playing in lyrics mode. It goes on through the whole library, as
+/// a Songs result.
+Future<void> playFromLyricLine(Ref ref, int songId, int? startMs) async {
   await ref
       .read(playerControllerProvider.notifier)
-      .playSongs(
-        [songId],
-        listName: listName,
-        startPositionMs: startMs ?? 0,
-        source: ListSource.search,
-      );
+      .playFromLibrary(songId, listName: wholeLibraryNameOf(ref), startPositionMs: startMs ?? 0);
   final navigator = ref.read(rootNavigatorKeyProvider).currentState;
   await navigator?.push(NowPlayingPage.route(startsInLyrics: true));
 }

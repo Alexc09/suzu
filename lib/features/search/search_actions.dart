@@ -3,13 +3,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/database/enums.dart';
 
-/// Plays [songIds] from [startIndex].
-/// [listName] says what the search was ("Search: J-pop or K-pop"); null says Search.
-typedef SearchPlaySongs = void Function(List<int> songIds, {int startIndex, String? listName});
+/// Plays [songId] and goes on through the whole library, not through the results.
+typedef SearchPlaySong = void Function(int songId);
 
-void _playNothing(List<int> songIds, {int startIndex = 0, String? listName}) {}
+void _playNothing(int songId) {}
 
-/// Plays [songId] from [startMs] (from the start when null) and opens its lyrics.
+/// Plays [songId] from [startMs] (from the start when null) and opens its lyrics. Goes on as
+/// [SearchPlaySong].
 typedef SearchPlayFromLyricLine = void Function(int songId, int? startMs);
 
 void _playNoLine(int songId, int? startMs) {}
@@ -39,12 +39,12 @@ class SearchListEntry {
 /// What Search needs from other features (features never import each other). The app fills
 /// this in at start by overriding [searchActionsProvider].
 ///
-/// [onPlaySongs] and [onPlayFromLyricLine] have no-op defaults. The open callbacks are null
+/// [onPlaySong] and [onPlayFromLyricLine] have no-op defaults. The open callbacks are null
 /// until wired; a result whose callback is null is shown but not tappable.
 @immutable
 class SearchActions {
   const SearchActions({
-    this.onPlaySongs = _playNothing,
+    this.onPlaySong = _playNothing,
     this.onPlayFromLyricLine = _playNoLine,
     this.onOpenArtist,
     this.onOpenAlbum,
@@ -58,7 +58,7 @@ class SearchActions {
   });
 
   /// The player (`PlayerController` in features/player_bar).
-  final SearchPlaySongs onPlaySongs;
+  final SearchPlaySong onPlaySong;
 
   /// A Lyrics result: play the song from that line and open its lyrics (spec §4.9). Wired when
   /// the lyrics feature lands.

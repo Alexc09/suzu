@@ -16,6 +16,7 @@ import 'package:music_player/data/chords/own_progressions_repository.dart';
 import 'package:music_player/data/providers.dart';
 import 'package:music_player/data/settings/settings_providers.dart';
 import 'package:music_player/features/home/home_host.dart';
+import 'package:music_player/features/home/home_carousel.dart';
 import 'package:music_player/features/home/home_library_links.dart';
 import 'package:music_player/features/home/home_library_tiles.dart';
 import 'package:music_player/features/home/home_page.dart';
@@ -405,6 +406,24 @@ void main() {
     expect(host.playCalls.single.startIndex, 1);
     expect(host.playCalls.single.listName, 'Favourites');
     expect(host.playCalls.single.source, ListSource.favourites, reason: 'names it in shuffle');
+  });
+
+  // User, 2026-12-29: "Same for recently played, etc... basically, unless I'm in a smart playlist /
+  // playlist / folder... If I shuffle it should shuffle from all the songs I have".
+  testWidgets('a song of Recently played, Most played or More like plays from the whole library', (
+    tester,
+  ) async {
+    await show(tester, _full);
+    tester.widget<HomeCarousel>(find.byType(HomeCarousel)).onPlay(1);
+    for (final title in ['Salt Window', 'Tin Garden']) {
+      await scrollTo(tester, find.text(title));
+      // Out from under the top bar.
+      await tester.drag(pageScroll.first, const Offset(0, 150));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(title));
+    }
+    expect(host.fromLibrarySongIds, [2, 7, 8]);
+    expect(host.playCalls, isEmpty);
   });
 
   testWidgets('AI row ⋮ › Hide this row hides it; Undo brings it back', (tester) async {

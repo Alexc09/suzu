@@ -1073,6 +1073,17 @@ The queue lives in the Kotlin playback service, so it outlives the Flutter scree
 about the queue ("Playing from", the kind of shuffle, the list's own order and the songs the user added) in its
 settings (`PlaybackSessionStore`, key `player.session`). This stays on the phone: a restore does not bring it.
 
+### A song picked outside a list
+
+A tap on a song in Search (also a line of lyrics), in Recently played, Most played or "More like what you played" on
+Home, or on the top song in Your stats plays that song in the middle of the whole library
+(`PlayerController.playFromLibrary`). So does Play on a song file you just saved, and a chord progression of a song
+that is not in the queue any more. "Playing from" says "Whole library", the next songs follow by title, and both kinds
+of shuffle take every song. The library is read once and goes to the player in one call. A list with a name of its own
+keeps its songs: a playlist, Favourites (also its row on Home), a sound mix, an album, an artist, a folder, a style, a
+filtered Library, a neighbourhood of the music map, Memories and Your notes. In the car, a song found by search still
+plays alone, and a song of Recently played goes on through that list.
+
 ### Lists started from the car
 
 Android Auto and the widget's Shuffle all fill the queue in the service, also while the app is closed. The service then
@@ -1130,7 +1141,7 @@ page's tab (`playingListPageProvider`). If that page is already the one under th
 | A playlist, a smart playlist or Favourites | Playlists |
 | An album, an artist, a folder, a style, a language, a mood or an instrument | Library |
 | A sound mix | Home |
-| Library, Search, Most played, or a file opened from another app | Nothing opens: these have no page of their own |
+| Library, the whole library, a voice search in the car, or a file opened from another app | Nothing opens: these have no page of their own |
 
 Styles, languages, moods, instruments and sound mixes need the AI features to be on. A list that is gone opens nothing.
 Each page's route carries which list it shows (`ListPlace`, or `PlaylistPlace` for playlists), so the app can see

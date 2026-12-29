@@ -30,6 +30,10 @@ import '../../core/shuffle/list_source.dart';
 void _push(BuildContext context, WidgetBuilder builder) =>
     Navigator.of(context).push(MaterialPageRoute<void>(builder: builder));
 
+/// What "Playing from" says when a song or a shuffle plays from all songs.
+String wholeLibraryNameOf(Ref ref) =>
+    appL10nOf(ref.read(rootNavigatorKeyProvider)).shuffleScopeWholeLibrary;
+
 /// Home, Sound mixes, Now playing and Queue, over the player bar's [PlayerController].
 class PlayerHosts implements HomeHost, MixesHost, NowPlayingHost, QueueHost {
   PlayerHosts(this._ref);
@@ -52,6 +56,10 @@ class PlayerHosts implements HomeHost, MixesHost, NowPlayingHost, QueueHost {
     source: source,
     listId: listId,
   );
+
+  @override
+  Future<void> playFromLibrary(int songId) =>
+      _controller.playFromLibrary(songId, listName: wholeLibraryNameOf(_ref));
 
   @override
   Future<void> shuffleSongs(
@@ -111,11 +119,8 @@ class PlayerHosts implements HomeHost, MixesHost, NowPlayingHost, QueueHost {
   Future<void> playAllNext(List<int> songIds) => _controller.playAllNext(songIds);
 
   @override
-  Future<void> playSongFrom(int songId, {required int positionMs}) => _controller.playSongFrom(
-    songId,
-    positionMs: positionMs,
-    listName: appL10nOf(_ref.read(rootNavigatorKeyProvider)).chordProgression,
-  );
+  Future<void> playSongFrom(int songId, {required int positionMs}) =>
+      _controller.playSongFrom(songId, positionMs: positionMs, listName: wholeLibraryNameOf(_ref));
 
   @override
   void openQueue(BuildContext context) => Navigator.of(context).push(QueuePage.route());

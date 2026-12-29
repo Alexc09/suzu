@@ -18,6 +18,7 @@ import '../../platform/models.dart';
 import '../../platform/providers.dart';
 import 'app_navigation.dart';
 import 'now_playing_front.dart';
+import 'player_wiring.dart';
 import 'song_file_wiring.dart';
 
 /// What Play switched off, and how it was before.
@@ -49,9 +50,9 @@ class SongFilePlay {
     // All of it before the file starts: not even its first moment has the old sound.
     final off = await _switchOff(hasEqualizer: saved.hasEqualizer);
     try {
-      await _ref.read(playerControllerProvider.notifier).playSongs([
-        songId,
-      ], listName: appL10nOf(_key).navLibrary);
+      await _ref
+          .read(playerControllerProvider.notifier)
+          .playFromLibrary(songId, listName: wholeLibraryNameOf(_ref));
     } on Object catch (error) {
       debugPrint('Could not play the new song file: $error');
       await _undo(off);

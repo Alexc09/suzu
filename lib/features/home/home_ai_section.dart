@@ -63,9 +63,7 @@ class HomeAiSection extends ConsumerWidget {
       required VoidCallback onHide,
       int titleMaxLines = 1,
       VoidCallback? onOpen,
-      ListSource source = ListSource.other,
-      int? listId,
-      String? playingFrom,
+      required void Function(int index) onPlay,
     }) => HomeAiRow(
       key: ValueKey(key),
       title: title,
@@ -75,8 +73,7 @@ class HomeAiSection extends ConsumerWidget {
       isCollapsed: visibility.collapsedRows.contains(key),
       onToggleCollapsed: () => toggleCollapsed(key),
       onHide: onHide,
-      onPlay: (index) =>
-          viewModel.play(songs, index, playingFrom ?? title, source: source, listId: listId),
+      onPlay: onPlay,
       onOpen: onOpen,
     );
 
@@ -93,6 +90,7 @@ class HomeAiSection extends ConsumerWidget {
             title: l10n.homeMoreLikeTitle,
             subtitle: l10n.homeMoreLikeSubtitle(moreLike.seed.title),
             songs: moreLike.songs,
+            onPlay: (index) => viewModel.playFromLibrary(moreLike.songs[index]),
             onHide: hideMoreLike,
           ),
         for (final mix in state.mixRows)
@@ -100,14 +98,18 @@ class HomeAiSection extends ConsumerWidget {
             child: aiRow(
               key: HomeRowKeys.mix(mix.mixIndex),
               title: homeMixTitle(l10n, mix),
-              playingFrom: homeMixMoodName(l10n, mix),
               subtitle: l10n.homeMixSubtitle(mix.songCount),
               songs: mix.songs,
               onHide: () => hideMix(mix),
               titleMaxLines: 2,
               onOpen: () => host.openSoundMix(context, mix.mixIndex),
-              source: ListSource.mix,
-              listId: mix.mixIndex,
+              onPlay: (index) => viewModel.play(
+                mix.songs,
+                index,
+                homeMixMoodName(l10n, mix),
+                source: ListSource.mix,
+                listId: mix.mixIndex,
+              ),
             ),
           ),
         // Also with every mix hidden: "See all mixes" is where they come back.
