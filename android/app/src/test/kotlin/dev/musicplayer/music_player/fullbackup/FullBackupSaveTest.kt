@@ -43,6 +43,8 @@ class FullBackupSaveTest {
     private var onSync: () -> Unit = {}
     private var unreadable = emptySet<String>()
     private var deleted = emptySet<String>()
+    private var lyrics = emptyMap<String, ByteArray>()
+    private var limits = DIRECTORY_LIMITS
     private var asked = songs
     private var songCount: Int? = null
     private var phoneFree: Long? = null
@@ -77,7 +79,7 @@ class FullBackupSaveTest {
             FullBackupSave(
                 app.contentResolver,
                 notes(),
-                DIRECTORY_LIMITS,
+                limits,
                 SongFileRoom(
                     File("/data/app/no_backup/full-backup"),
                     freeBytesIn = { if (it.path == "/storage/1234-ABCD") cardFree else phoneFree },
@@ -90,6 +92,7 @@ class FullBackupSaveTest {
                     MadeUpSong(contents.getValue(song.mediaStoreId))
                 },
                 isDeleted = { it.title in deleted },
+                lyricsOf = { lyrics[it.title] },
                 targetOf = { PickedFolderSongFileTarget(app.contentResolver, FakePickedFolder.TREE) },
                 syncToDisk = {
                     folder.steps.step()
@@ -153,6 +156,22 @@ class FullBackupSaveTest {
         maxMusicListBytes = 100
         assertTrue(save() is FullBackupEnd.Failed)
         assertNothingIsLeft()
+    }
+
+    @Test
+    fun `lyrics go into the backup, and only as many as the zip may hold`() {
+        lyrics = songs.associate { it.title to "[00:01.00]${it.title}".toByteArray() }
+        // The small backup's one file, three songs and their list, up to room for each lyrics file.
+        for ((maxEntries, expected) in listOf(5 to 0, 8 to 0, 9 to 1, 11 to 3)) {
+            limits = DIRECTORY_LIMITS.copy(maxEntries = maxEntries)
+            val end = save()
+            assertEquals("$maxEntries: $end", 3, (end as? FullBackupEnd.Saved)?.songCount)
+            val zip = folder.filesOnStorage().getValue(NAME)
+            assertWhole(zip)
+            val inZip = directoryOf(zip).entries.map { it.name }.filter { it.endsWith(".lrc") }
+            assertEquals(listOf("a", "b", "c").take(expected).map { "music/Music/$it.lrc" }, inZip)
+            folder.deleteFile(NAME)
+        }
     }
 
     @Test
@@ -391,7 +410,7 @@ class FullBackupSaveTest {
                 val output = Counted()
                 FullBackupWriter(NAME_RULES, { PlainSong(content) }).write(output, small, songs) { _, _ -> }
                 val expected = FullBackupSave.expectedBytesOf(FullBackupRequest(PHONE, small, songs, count.toLong() * songBytes, MAX_LIST_BYTES))
-                assertTrue("$count songs: ${output.bytes} of $expected", output.bytes in expected - count * 1_000L - songBytes.toLong() * count / 500..expected)
+                assertTrue("$count songs: ${output.bytes} of $expected", output.bytes in expected - count * 6_000L - songBytes.toLong() * count / 500..expected)
             }
         } finally {
             small.delete()

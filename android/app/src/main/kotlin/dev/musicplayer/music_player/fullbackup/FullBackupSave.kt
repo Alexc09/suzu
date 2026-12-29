@@ -7,6 +7,9 @@ import android.os.ParcelFileDescriptor
 import android.system.ErrnoException
 import android.system.Os
 import android.system.OsConstants
+import dev.musicplayer.music_player.lyrics.DirectLrcFileSource
+import dev.musicplayer.music_player.lyrics.LyricsFolderGrants
+import dev.musicplayer.music_player.lyrics.PickedFolderLrcFileSource
 import dev.musicplayer.music_player.songfile.HalfFile
 import dev.musicplayer.music_player.songfile.PickedFolderSongFileTarget
 import dev.musicplayer.music_player.songfile.SongFileFailedException
@@ -58,6 +61,8 @@ class FullBackupSave(
     private val openSong: (BackupSong, isStopped: () -> Boolean) -> OpenBackupSong,
     /** [BackupSongFiles.isDeleted]. */
     private val isDeleted: (BackupSong) -> Boolean,
+    /** [BackupLyrics.read]. */
+    private val lyricsOf: (BackupSong) -> ByteArray? = { null },
     private val targetOf: (Uri) -> SongFileTarget = { PickedFolderSongFileTarget(resolver, it) },
     private val syncToDisk: (FileDescriptor) -> Unit = Os::fsync,
     private val nowMs: () -> Long = System::currentTimeMillis,
@@ -71,6 +76,7 @@ class FullBackupSave(
         SongFileRoom(FullBackupNotes(context).smallZipFolder),
         songs::open,
         songs::isDeleted,
+        BackupLyrics(listOf(DirectLrcFileSource(), PickedFolderLrcFileSource(context.contentResolver, LyricsFolderGrants(context))))::read,
     )
 
     /**
@@ -176,9 +182,19 @@ class FullBackupSave(
         return ParcelFileDescriptor.AutoCloseOutputStream(descriptor).use { output ->
             // The zip comes in pieces of 512 bytes. The writer closes this only when everything is written.
             val zip = BufferedOutputStream(SyncedOutput(output), BUFFER_BYTES)
-            FullBackupWriter(limits.names, open).write(zip, request.smallZip, request.songs, onProgress)
+            FullBackupWriter(
+                limits.names,
+                open,
+                lyricsOf = lyricsOf,
+                maxLyricsFiles = maxLyricsFilesOf(request),
+                maxMusicListBytes = request.maxMusicListBytes,
+            ).write(zip, request.smallZip, request.songs, onProgress)
         }
     }
+
+    /** With more files than [limits] the zip would be refused, and the songs lost with it. */
+    private fun maxLyricsFilesOf(request: FullBackupRequest): Int =
+        (limits.maxEntries - request.songs.size - FullBackupPlan.APP_FILES.size).coerceIn(0, MAX_LYRICS_FILES)
 
     /** The bytes are on the disk before the file counts as whole. */
     private inner class SyncedOutput(private val output: FileOutputStream) : FilterOutputStream(output) {
@@ -266,9 +282,14 @@ class FullBackupSave(
         /** A song's name three times in the zip, its numbers, and its place in the list of songs. */
         private const val BYTES_PER_SONG = 1_000L
 
+        /** An estimate for the usual lyrics file. The real sizes would need a look into every folder first. */
+        private const val LYRICS_BYTES_PER_SONG = 5_000L
+        private const val MAX_LYRICS_FILES = 50_000
+
         /** The size of the whole zip, rather a little too large than too small. */
         internal fun expectedBytesOf(request: FullBackupRequest): Long =
-            request.songBytes + request.songBytes / SONG_BYTES_PER_ADDED_BYTE + request.songs.size * BYTES_PER_SONG + request.smallZip.length()
+            request.songBytes + request.songBytes / SONG_BYTES_PER_ADDED_BYTE +
+                request.songs.size * (BYTES_PER_SONG + LYRICS_BYTES_PER_SONG) + request.smallZip.length()
 
         /** "name.zip", or the first free one of "name-2.zip", "name-3.zip" and so on. */
         internal fun freeName(baseName: String, taken: List<String>): String {

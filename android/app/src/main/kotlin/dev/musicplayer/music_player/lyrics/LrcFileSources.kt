@@ -9,8 +9,11 @@ import java.io.IOException
 
 /** One way of reading the `.lrc` file next to a song. */
 fun interface LrcFileSource {
-    /** The file's text, or null when it is missing, unreadable, too big or empty. Blocking. */
-    fun readLrcText(song: SongFileLocation, songPath: String): String?
+    /** The file's bytes, or null when it is missing, unreadable or too big. Blocking. */
+    fun readLrcFile(song: SongFileLocation, songPath: String): ByteArray?
+
+    /** The file's text, or null when [readLrcFile] gives nothing or there is no text in it. Blocking. */
+    fun readLrcText(song: SongFileLocation, songPath: String): String? = readLrcFile(song, songPath)?.let(LyricsText::decodeFile)
 }
 
 /**
@@ -19,13 +22,12 @@ fun interface LrcFileSource {
  * counts `.lrc` as a subtitle file, which the music permission may read (see LyricsBridge).
  */
 class DirectLrcFileSource : LrcFileSource {
-    override fun readLrcText(song: SongFileLocation, songPath: String): String? {
+    override fun readLrcFile(song: SongFileLocation, songPath: String): ByteArray? {
         val folder = File(songPath).parentFile ?: return null
-        val lrcFile = folder.listFiles()?.firstOrNull { it.isFile && song.isLrcFileName(it.name) } ?: return null
+        val lrcFile = folder.listFiles()?.firstOrNull { song.isLrcFileName(it.name) && it.isFile } ?: return null
         if (lrcFile.length() > LyricsText.MAX_LYRICS_BYTES) return null
         return try {
             lrcFile.inputStream().use { LyricsText.readCapped(it, LyricsText.MAX_LYRICS_BYTES) }
-                ?.let(LyricsText::decodeFile)
         } catch (e: IOException) {
             Log.i(TAG, "Could not read the lyrics file: ${e.javaClass.simpleName}")
             null
@@ -48,7 +50,7 @@ class PickedFolderLrcFileSource(
     private val contentResolver: ContentResolver,
     private val folderGrants: LyricsFolderGrants,
 ) : LrcFileSource {
-    override fun readLrcText(song: SongFileLocation, songPath: String): String? {
+    override fun readLrcFile(song: SongFileLocation, songPath: String): ByteArray? {
         for (treeUri in folderGrants.readableTrees()) {
             val treeDocumentId = DocumentsContract.getTreeDocumentId(treeUri)
             val folderId = song.folderDocumentIdIn(treeDocumentId) ?: continue
@@ -57,7 +59,6 @@ class PickedFolderLrcFileSource(
                 if (lrcFile.sizeBytes != null && lrcFile.sizeBytes > LyricsText.MAX_LYRICS_BYTES) return null
                 return contentResolver.openInputStream(lrcFile.uri)
                     ?.use { LyricsText.readCapped(it, LyricsText.MAX_LYRICS_BYTES) }
-                    ?.let(LyricsText::decodeFile)
             } catch (e: IOException) {
                 Log.i(TAG, "Could not read the lyrics file: ${e.javaClass.simpleName}")
             } catch (e: SecurityException) {

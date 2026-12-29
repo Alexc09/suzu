@@ -2,7 +2,9 @@ package dev.musicplayer.music_player.lyrics
 
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.ByteArrayInputStream
 
@@ -37,5 +39,18 @@ class LyricsTextTest {
         val atCap = ByteArray(cap) { 'a'.code.toByte() }
         assertArrayEquals(atCap, LyricsText.readCapped(ByteArrayInputStream(atCap), cap))
         assertNull(LyricsText.readCapped(ByteArrayInputStream(atCap + 'b'.code.toByte()), cap))
+    }
+
+    @Test
+    fun aLyricsFileIsTextUpToTheCap() {
+        assertTrue(LyricsText.isText(lrc.toByteArray()))
+        assertTrue(LyricsText.isText(byteArrayOf(0xFF.toByte(), 0xFE.toByte()) + lrc.toByteArray(Charsets.UTF_16LE)))
+        assertTrue("Another encoding", LyricsText.isText("[00:01.00]歌".toByteArray(charset("Shift_JIS"))))
+        val largest = ByteArray(LyricsText.MAX_LYRICS_BYTES) { 'a'.code.toByte() }
+        assertTrue(LyricsText.isText(largest))
+        assertFalse(LyricsText.isText(largest + 'a'.code.toByte()))
+        assertFalse(LyricsText.isText(ByteArray(0)))
+        assertFalse(LyricsText.isText(" \r\n".toByteArray()))
+        assertFalse(LyricsText.isText("[00:01.00]a\u0000b".toByteArray()))
     }
 }

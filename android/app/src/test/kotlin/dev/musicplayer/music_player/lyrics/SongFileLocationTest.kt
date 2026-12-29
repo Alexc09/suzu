@@ -64,4 +64,13 @@ class SongFileLocationTest {
         assertNull(song.folderDocumentIdIn("msf:42"))
         assertNull(song.folderDocumentIdIn("no-separator"))
     }
+
+    @Test
+    fun theNameOfNewLyricsReplacesOnlyTheLastEnding() {
+        for ((song, lyrics) in listOf("a.mp3" to "a.lrc", "a.mp4.m4a" to "a.mp4.lrc", "Song (2).mp3" to "Song (2).lrc", "noext" to "noext.lrc")) {
+            val location = SongFileLocation("primary", "Music", song)
+            assertEquals(lyrics, location.lrcFileName)
+            assertTrue(location.isLrcFileName(lyrics))
+        }
+    }
 }

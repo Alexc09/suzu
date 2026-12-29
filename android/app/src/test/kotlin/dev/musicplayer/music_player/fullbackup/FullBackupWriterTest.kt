@@ -1,5 +1,6 @@
 package dev.musicplayer.music_player.fullbackup
 
+import dev.musicplayer.music_player.lyrics.LrcFileSource
 import dev.musicplayer.music_player.songfile.SongStamp
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
@@ -177,6 +178,99 @@ class FullBackupWriterTest {
         }
         assertEquals(2, steps)
         assertEquals(listOf("a"), closed)
+    }
+
+    /** Lyrics by the song's path, as the files on the phone. */
+    private fun writeWithLyrics(
+        paths: List<String>,
+        maxLyricsFiles: Int = 100,
+        maxMusicListBytes: Long = Long.MAX_VALUE,
+        open: (BackupSong) -> OpenBackupSong = { opened(it) },
+        lyricsOf: (path: String) -> ByteArray?,
+    ): Pair<ByteArray, WrittenBackup> {
+        val output = ByteArrayOutputStream()
+        val songs = paths.mapIndexed { index, path -> BackupSong(index.toLong(), path, path.substringAfterLast('/')) }
+        val source = LrcFileSource { _, path -> lyricsOf(path) }
+        val written = FullBackupWriter(NAME_RULES, open, lyricsOf = BackupLyrics(listOf(source))::read, maxLyricsFiles = maxLyricsFiles, maxMusicListBytes = maxMusicListBytes)
+            .write(output, smallZip(), songs) { _, _ -> }
+        val zip = output.toByteArray()
+        check(zip, written)
+        for (song in written.list.songs) {
+            val lyrics = song.lyrics ?: continue
+            val inZip = readEntry(zip, directoryOf(zip).find(lyrics.entry)!!)
+            assertArrayEquals(lyricsOf(song.path), inZip)
+            assertEquals(ListedLyrics(lyrics.entry, inZip.size.toLong(), crcOf(inZip)), lyrics)
+        }
+        return zip to written
+    }
+
+    private fun lyricsIn(zip: ByteArray) = directoryOf(zip).entries.map { it.name }.filter { it.endsWith(".lrc") }
+
+    private val music = "/storage/emulated/0/Music"
+
+    @Test
+    fun lyricsGoBesideTheirSong() {
+        val (zip, written) = writeWithLyrics(listOf("$music/a.mp3", "$music/b.mp3", "$music/c.mp4.m4a")) { if ("b.mp3" in it) null else "[00:01.00]$it".toByteArray() }
+        assertEquals(listOf("music/Music/a.lrc", null, "music/Music/c.mp4.lrc"), written.list.songs.map { it.lyrics?.entry })
+        assertEquals(
+            listOf("music/Music/a.mp3", "music/Music/a.lrc", "music/Music/b.mp3", "music/Music/c.mp4.m4a", "music/Music/c.mp4.lrc", MusicList.FILE_NAME),
+            directoryOf(zip).entries.map { it.name }.drop(smallFiles.size),
+        )
+    }
+
+    @Test
+    fun aSongThatIsLeftOutHasNoLyricsInTheZip() {
+        val (zip, written) = writeWithLyrics(listOf("$music/a.mp3", "$music/b.mp3"), open = { if (it.title == "b.mp3") opened(it, BreakingStream(content.copyOf(3_000))) else opened(it) }) { "[00:01.00]x".toByteArray() }
+        assertEquals(listOf("music/Music/a.lrc"), lyricsIn(zip))
+        assertEquals(1 to 1, written.list.songs.size to written.list.leftOut.size)
+    }
+
+    @Test
+    fun songsWithTheSameLyricsShareOneFile() {
+        val (zip, written) = writeWithLyrics(listOf("$music/one.mp3", "$music/one.flac"), maxLyricsFiles = 1) { "[00:01.00]x".toByteArray() }
+        assertEquals(listOf("music/Music/one.lrc"), lyricsIn(zip))
+        assertEquals(List(2) { "music/Music/one.lrc" }, written.list.songs.map { it.lyrics?.entry })
+    }
+
+    @Test
+    fun otherLyricsWithATakenNameGoToTheNextFolder() {
+        val paths = listOf("$music/one.mp3", "/storage/1A2B-3C4D/Music/One.flac", "/storage/1A2B-3C4D/Music/one.mp3", "/storage/5E6F-7A8B/Music/one.ogg")
+        val (zip, written) = writeWithLyrics(paths) { "[00:01.00]${it.substringBefore("/Music")}".toByteArray() }
+        assertEquals(
+            listOf("music/Music/one.lrc", "music (2)/Music/One.lrc", "music (2)/Music/One.lrc", "music (3)/Music/one.lrc"),
+            written.list.songs.map { it.lyrics?.entry },
+        )
+        assertEquals(listOf("music/Music/one.lrc", "music (2)/Music/One.lrc", "music (3)/Music/one.lrc"), lyricsIn(zip))
+    }
+
+    @Test
+    fun lyricsThatFailOrAreNoneNeverStopTheBackup() {
+        val good = "[00:01.00]x".toByteArray()
+        val bad: List<() -> ByteArray?> = listOf(
+            { throw IOException("gone") }, { throw SecurityException("no access") }, { throw IllegalStateException("card out") },
+            { good + 0 }, { "PK\u0003\u0004abc".toByteArray() }, { "PK\u0005\u0006".toByteArray() }, { "#!/bin/sh".toByteArray() }, { "<html>".toByteArray() },
+            { ByteArray(0) }, { " ".toByteArray() }, { ByteArray(512 * 1024 + 1) { 'a'.code.toByte() } },
+        )
+        bad.forEachIndexed { index, lyrics ->
+            val (zip, written) = writeWithLyrics(listOf("$music/a.mp3", "$music/b.mp3")) { if ("a.mp3" in it) lyrics() else good }
+            assertEquals("$index", listOf("music/Music/b.lrc"), lyricsIn(zip))
+            assertEquals("$index", listOf(null, "music/Music/b.lrc"), written.list.songs.map { it.lyrics?.entry })
+            assertEquals("$index", emptyList<LeftOutSong>(), written.list.leftOut)
+        }
+        assertThrows(CancellationException::class.java) { writeWithLyrics(listOf("$music/a.mp3")) { throw CancellationException() } }
+    }
+
+    @Test
+    fun noMoreLyricsThanTheZipCanHold() {
+        val paths = listOf("$music/a.mp3", "$music/b.mp3")
+        val (zip, written) = writeWithLyrics(paths, maxLyricsFiles = 1) { it.toByteArray() }
+        assertEquals(listOf("music/Music/a.lrc"), lyricsIn(zip))
+        assertEquals(listOf("music/Music/a.lrc", null), written.list.songs.map { it.lyrics?.entry })
+        // A list of songs that only the lyrics make too long.
+        val listBytes = writeWithLyrics(paths) { null }.second.files.last().sizeBytes
+        val without = writeWithLyrics(paths, maxMusicListBytes = listBytes) { it.toByteArray() }.second
+        assertEquals(listBytes, without.files.last().sizeBytes)
+        assertEquals(listOf(null, null), without.list.songs.map { it.lyrics })
     }
 
     @Test

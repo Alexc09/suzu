@@ -2,8 +2,10 @@ package dev.musicplayer.music_player.fullbackup
 
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -166,5 +168,38 @@ class MusicListTest {
             override fun read(): Int = throw failure
         }
         assertSame(failure, assertThrows(IOException::class.java) { MusicList.read(input, limits) })
+    }
+
+    @Test
+    fun readsTheLyricsItWrote() {
+        val plain = ListedSong("music/Music/one.mp3", "/storage/emulated/0/Music/one.mp3", "Music/", "one.mp3", 5, 7)
+        val list = MusicList(listOf(plain.copy(lyrics = ListedLyrics("music (2)/Music/one.lrc", 2_048, 12_345)), plain.copy("music/Music/two.mp3", fileName = "two.mp3")), emptyList())
+        val output = ByteArrayOutputStream()
+        list.write(output)
+        val json = output.toString("UTF-8")
+        assertTrue(json, """"crc32":7,"lyrics":{"entry":"music (2)/Music/one.lrc","sizeBytes":2048,"crc32":12345}},{"entry":"music/Music/two.mp3"""" in json)
+        assertTrue(json, json.endsWith(""""crc32":7}],"leftOut":[]}"""))
+        assertEquals(list, read(json))
+        assertEquals(list, list.withLyricsUpTo(output.size().toLong()))
+        assertEquals(list.copy(songs = list.songs.map { it.copy(lyrics = null) }), list.withLyricsUpTo(output.size() - 1L))
+    }
+
+    @Test
+    fun lyricsThatCantBeRightLeaveTheSongGood() {
+        fun lyricsOf(lyrics: String): ListedLyrics? {
+            val list = read(list(song("music/a.mp3", "", "a.mp3", """, "lyrics": $lyrics""")))
+            assertEquals(lyrics, listOf("music/a.mp3") to 0, list.songs.map { it.entry } to list.refused.size)
+            return list.songs.single().lyrics
+        }
+        fun lyrics(entry: String, size: Long = 5, crc: Long = 7) = """{"entry": ${JSONObject.quote(entry)}, "sizeBytes": $size, "crc32": $crc, "new": [1]}"""
+        val largest = 512L * 1024
+        assertEquals(ListedLyrics("music (2)/B.LRC", largest, 0xFFFFFFFFL), lyricsOf(lyrics("music (2)/B.LRC", largest, 0xFFFFFFFFL)))
+        val bad = listOf("music/../a.lrc", "/music/a.lrc", "music/a\\b.lrc", "other/a.lrc", "a.lrc", "music/a.txt", "music/a.lrc.apk", "music").map { lyrics(it) } +
+            listOf(lyrics("music/a.lrc", 0), lyrics("music/a.lrc", -1), lyrics("music/a.lrc", largest + 1)) +
+            listOf(lyrics("music/a.lrc", crc = -1), lyrics("music/a.lrc", crc = 0x100000000L), "{}", """{"entry": "music/a.lrc", "sizeBytes": 5}""")
+        for (json in bad) assertNull(json, lyricsOf(json))
+        for (json in listOf("[]", "\"a\"", """{"entry": "music/a.lrc", "sizeBytes": "5", "crc32": 7}""")) {
+            assertEquals(json, MusicListProblem.DAMAGED, problemOf(list(song("music/a.mp3", "", "a.mp3", """, "lyrics": $json"""))))
+        }
     }
 }

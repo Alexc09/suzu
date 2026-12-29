@@ -9,6 +9,9 @@ import dev.musicplayer.music_player.system.ExportFolderPaths
  * name.
  */
 data class SongFileLocation(val storageRoot: String, val folderPath: String, val fileName: String) {
+    /** The name of a new `.lrc` file for this song. */
+    val lrcFileName: String get() = baseName + LRC_ENDING
+
     /** Whether [candidate] is this song's `.lrc` file: the same base name, a `.lrc` ending in any case. */
     fun isLrcFileName(candidate: String): Boolean =
         candidate.length == baseName.length + LRC_ENDING.length &&

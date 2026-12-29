@@ -13,6 +13,7 @@ object LyricsText {
      */
     const val MAX_LYRICS_BYTES = 512 * 1024
 
+    private const val NUL = '\u0000'
     private const val READ_CHUNK_BYTES = 8 * 1024
 
     private val UTF8_BOM = byteArrayOf(0xEF.toByte(), 0xBB.toByte(), 0xBF.toByte())
@@ -32,6 +33,10 @@ object LyricsText {
         }
         return text.takeIf { it.isNotBlank() }
     }
+
+    /** Whether [bytes] can be a lyrics file that the app reads: not too big, and with text, which has no NUL characters. */
+    fun isText(bytes: ByteArray): Boolean =
+        bytes.size <= MAX_LYRICS_BYTES && decodeFile(bytes)?.contains(NUL) == false
 
     /** All of [input], or null when it holds more than [maxBytes]. Does not close [input]. */
     fun readCapped(input: InputStream, maxBytes: Int): ByteArray? {

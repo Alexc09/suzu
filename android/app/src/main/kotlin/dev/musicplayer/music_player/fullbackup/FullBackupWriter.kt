@@ -41,11 +41,17 @@ class NoSongReadableException(val leftOut: List<LeftOutSong>) : IOException("No 
  *
  * A song that can't be read, changes meanwhile, or would be refused by a restore, is left out and named; it never ends the backup. [open] opens a
  * song, after waiting for a write of the app itself.
+ *
+ * Behind a song that is whole goes its lyrics file, which [lyricsOf] gives ([BackupLyrics]). Without one, and with more than
+ * [maxLyricsFiles] of them or a list of songs over [maxMusicListBytes], the song is saved all the same.
  */
 class FullBackupWriter(
     private val names: ZipNameRules,
     private val open: (BackupSong) -> OpenBackupSong,
     private val bufferBytes: Int = BUFFER_BYTES,
+    private val lyricsOf: (BackupSong) -> ByteArray? = { null },
+    private val maxLyricsFiles: Int = Int.MAX_VALUE,
+    private val maxMusicListBytes: Long = Long.MAX_VALUE,
 ) {
     /**
      * [onProgress] gets the songs that are done and the song bytes copied, before each song and after every buffer. It
@@ -57,6 +63,7 @@ class FullBackupWriter(
         zip.stream.setLevel(Deflater.NO_COMPRESSION)
         val listed = ArrayList<ListedSong>()
         val leftOut = ArrayList<LeftOutSong>()
+        val lyricsEntries = LyricsEntries(names, maxLyricsFiles)
         val buffer = ByteArray(bufferBytes)
         var copiedBytes = 0L
         FullBackupPlan(names).plan(songs.map { it.path }).forEachIndexed { index, planned ->
@@ -68,12 +75,15 @@ class FullBackupWriter(
             if (file == null) {
                 leftOut += LeftOutSong(planned.path, songs[index].title, MusicList.UNREADABLE)
             } else {
-                listed += ListedSong(planned.entry, planned.path, planned.relativePath, planned.fileName, file.sizeBytes, file.crc32)
+                val lyrics = lyricsOf(songs[index])?.let { bytes ->
+                    lyricsEntries.add(planned, bytes) { entry -> zip.add(entry) { it.write(bytes) } }
+                }
+                listed += ListedSong(planned.entry, planned.path, planned.relativePath, planned.fileName, file.sizeBytes, file.crc32, lyrics)
             }
         }
         if (listed.isEmpty()) throw NoSongReadableException(leftOut)
         onProgress(songs.size, copiedBytes)
-        val list = MusicList(listed, leftOut)
+        val list = MusicList(listed, leftOut).withLyricsUpTo(maxMusicListBytes)
         zip.stream.setLevel(Deflater.DEFAULT_COMPRESSION)
         zip.add(MusicList.FILE_NAME) { list.write(it) }
         zip.stream.close()

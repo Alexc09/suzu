@@ -87,7 +87,7 @@ class FullBackupPlan(private val names: ZipNameRules) {
         /** Whether songs of a full backup lie below this top folder. */
         internal fun isMusicRoot(folder: String): Boolean = MUSIC_ROOT.matches(folder)
 
-        private fun musicRoot(number: Int): String = if (number == 1) MUSIC else "$MUSIC ($number)"
+        internal fun musicRoot(number: Int): String = if (number == 1) MUSIC else "$MUSIC ($number)"
 
         private const val PHONE_STORAGE = "/storage/emulated/"
         private const val REPLACEMENT = '_'

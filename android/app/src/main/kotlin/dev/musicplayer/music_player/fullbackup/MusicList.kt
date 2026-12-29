@@ -3,11 +3,16 @@ package dev.musicplayer.music_player.fullbackup
 import android.util.JsonReader
 import android.util.JsonToken
 import android.util.JsonWriter
+import dev.musicplayer.music_player.lyrics.LyricsText
+import dev.musicplayer.music_player.lyrics.SongFileLocation
 import dev.musicplayer.music_player.songfile.comparableFileName
 import java.io.FilterInputStream
 import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
+
+/** The lyrics file beside a song. Songs that differ only in their ending can have the same one. */
+data class ListedLyrics(val entry: String, val sizeBytes: Long, val crc32: Long)
 
 /** A song in a full backup: its file in the zip, and where it was on the phone. */
 data class ListedSong(
@@ -19,6 +24,8 @@ data class ListedSong(
     val fileName: String,
     val sizeBytes: Long,
     val crc32: Long,
+    /** Null too when the list names lyrics that can't be right. */
+    val lyrics: ListedLyrics? = null,
 )
 
 /** A song that the backup does not hold, and why ([MusicList.UNREADABLE]). */
@@ -42,6 +49,17 @@ data class MusicList(
     /** Only after reading: files that this version doesn't restore, by their place or kind. */
     val refused: List<ListedSong> = emptyList(),
 ) {
+    /** This list, or the same one without lyrics when they make it larger than [maxBytes], which no restore reads. */
+    fun withLyricsUpTo(maxBytes: Long): MusicList {
+        if (songs.all { it.lyrics == null }) return this
+        var bytes = 0L
+        write(object : OutputStream() {
+            override fun write(byte: Int) { bytes++ }
+            override fun write(from: ByteArray, at: Int, count: Int) { bytes += count }
+        })
+        return if (bytes <= maxBytes) this else copy(songs = songs.map { it.copy(lyrics = null) })
+    }
+
     /** Does not close [output]. */
     fun write(output: OutputStream) {
         val json = JsonWriter(output.writer(Charsets.UTF_8).buffered())
@@ -55,7 +73,14 @@ data class MusicList(
                 .name(FILE_NAME_KEY).value(song.fileName)
                 .name(SIZE_BYTES).value(song.sizeBytes)
                 .name(CRC32).value(song.crc32)
-                .endObject()
+            song.lyrics?.let {
+                json.name(LYRICS).beginObject()
+                    .name(ENTRY).value(it.entry)
+                    .name(SIZE_BYTES).value(it.sizeBytes)
+                    .name(CRC32).value(it.crc32)
+                    .endObject()
+            }
+            json.endObject()
         }
         json.endArray().name(LEFT_OUT).beginArray()
         for (song in leftOut) {
@@ -87,6 +112,7 @@ data class MusicList(
         private const val FILE_NAME_KEY = "fileName"
         private const val SIZE_BYTES = "sizeBytes"
         private const val CRC32 = "crc32"
+        private const val LYRICS = "lyrics"
         private const val KIND = "kind"
         private const val TITLE = "title"
         private const val REASON = "reason"
@@ -167,6 +193,7 @@ data class MusicList(
             val texts = HashMap<String, String>()
             var sizeBytes: Long? = null
             var crc32: Long? = null
+            var lyrics: ListedLyrics? = null
             var isOtherKind = false
             json.beginObject()
             while (json.hasNext()) {
@@ -174,6 +201,7 @@ data class MusicList(
                     ENTRY, PATH, RELATIVE_PATH, FILE_NAME_KEY -> texts[name] = text()
                     SIZE_BYTES -> sizeBytes = number()
                     CRC32 -> crc32 = number()
+                    LYRICS -> lyrics = readLyrics()
                     // Version 1 has only songs. A file of a later kind must not be taken for one.
                     KIND -> { isOtherKind = true; json.skipValue() }
                     else -> json.skipValue()
@@ -187,16 +215,43 @@ data class MusicList(
                 fileName = texts.need(FILE_NAME_KEY),
                 sizeBytes = checkNotNull(sizeBytes) { "No size" },
                 crc32 = checkNotNull(crc32) { "No checksum" },
+                lyrics = lyrics,
             )
             check(song.sizeBytes >= 0 && song.crc32 in 0..MAX_CRC32) { "A size or checksum that can't be" }
             val isGood = !isOtherKind && isSafe(song) && entries.add(comparableFileName(song.entry))
             (if (isGood) songs else refused) += song
         }
 
+        /** Null for lyrics that can't be right: the song is good without them. */
+        private fun readLyrics(): ListedLyrics? {
+            var entry: String? = null
+            var sizeBytes: Long? = null
+            var crc32: Long? = null
+            json.beginObject()
+            while (json.hasNext()) {
+                when (json.nextName()) {
+                    ENTRY -> entry = text()
+                    SIZE_BYTES -> sizeBytes = number()
+                    CRC32 -> crc32 = number()
+                    else -> json.skipValue()
+                }
+            }
+            json.endObject()
+            return ListedLyrics(entry ?: return null, sizeBytes ?: return null, crc32 ?: return null).takeIf(::isGood)
+        }
+
+        private fun isGood(lyrics: ListedLyrics): Boolean =
+            isBelowMusicRoot(lyrics.entry) &&
+                lyrics.entry.endsWith(SongFileLocation.LRC_ENDING, ignoreCase = true) &&
+                lyrics.sizeBytes in 1..LyricsText.MAX_LYRICS_BYTES &&
+                lyrics.crc32 in 0..MAX_CRC32
+
+        private fun isBelowMusicRoot(entry: String): Boolean =
+            limits.names.isSafePath(entry) && FullBackupPlan.isMusicRoot(entry.substringBefore(ZipNameRules.SEPARATOR))
+
         /** The place on the phone is checked with the entry, as it is the same text. */
         private fun isSafe(song: ListedSong): Boolean =
-            limits.names.isSafePath(song.entry) &&
-                FullBackupPlan.isMusicRoot(song.entry.substringBefore(ZipNameRules.SEPARATOR)) &&
+            isBelowMusicRoot(song.entry) &&
                 song.entry.substringAfter(ZipNameRules.SEPARATOR, "") == song.relativePath + song.fileName &&
                 limits.names.isSafePart(song.fileName) &&
                 (song.relativePath.isEmpty() || song.relativePath.endsWith(ZipNameRules.SEPARATOR))
