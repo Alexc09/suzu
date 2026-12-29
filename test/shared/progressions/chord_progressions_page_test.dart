@@ -52,9 +52,9 @@ void main() {
         ProgressionGroup.pop: 7,
         ProgressionGroup.japanesePop: 3,
         ProgressionGroup.cityPop: 1,
-        ProgressionGroup.jazz: 11,
+        ProgressionGroup.jazz: 10,
         ProgressionGroup.gospelSoul: 2,
-        ProgressionGroup.bluesRock: 15,
+        ProgressionGroup.bluesRock: 14,
         ProgressionGroup.classical: 4,
       },
     );
@@ -77,7 +77,7 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
-        expect(find.byType(ProgressionEntry), findsNWidgets(1 + 43 + 13));
+        expect(find.byType(ProgressionEntry), findsNWidgets(1 + 41 + 13));
         for (final heading in [
           'Yours',
           'Pop',

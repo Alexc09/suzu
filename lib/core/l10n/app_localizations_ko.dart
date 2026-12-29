@@ -9078,16 +9078,14 @@ class AppLocalizationsKo extends AppLocalizations {
       'creep': 'Creep 진행',
       'lydianCadence': '리디안 종지',
       'chromaticDescent': '반음 하행 진행',
-      'risingSun': '해 뜨는 집',
-      'hotelCalifornia': '호텔 캘리포니아',
+      'risingSun': 'Rising Sun 진행',
       'folia': '라 폴리아',
       'romanesca': '로마네스카',
       'passamezzoAntico': '파사메초 안티코',
       'neapolitanCadence': '나폴리 종지',
       'tritoneTwoFiveOne': '트라이톤 대리 코드',
       'tritoneTurnaround': '트라이톤 턴어라운드',
-      'aTrain': 'Take the A Train',
-      'ipanema': '이파네마의 소녀',
+      'aTrain': 'A Train 진행',
       'other': '',
     });
     return '$_temp0';

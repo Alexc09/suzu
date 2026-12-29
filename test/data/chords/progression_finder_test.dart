@@ -74,7 +74,6 @@ void main() {
       ('D F C', '2-4-1', 'lydianCadence'),
       ('C G B♭ F', '1-5-♭7-4', 'chromaticDescent'),
       ('Am C D F', '6-1-2-4', 'risingSun'),
-      ('Am E G D F C Dm E', '6-3-5-2-4-1-2-3', 'hotelCalifornia'),
       ('Am E Am G C G Am E', '6-3-6-5-1-5-6-3', 'folia'),
       ('C G Am E', '1-5-6-3', 'romanesca'),
       ('Am G Am E C G Am E', '6-5-6-3-1-5-6-3', 'passamezzoAntico'),
@@ -83,7 +82,6 @@ void main() {
       ('CM7 E♭7 D7 D♭7', '1-♭3-2-♭2', 'tritoneTurnaround'),
       ('CM7 E♭7 Dm7 D♭7', '1-♭3-2-♭2', 'tritoneTurnaround'),
       ('CM7 D7 Dm7 G7', '1-2-2-5', 'aTrain'),
-      ('CM7 D7 Dm7 D♭7', '1-2-2-♭2', 'ipanema'),
     ]) {
       final found = _find(times(8, chords));
       expect(_names(found), [(numbers, name)], reason: chords);

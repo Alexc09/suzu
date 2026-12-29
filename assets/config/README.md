@@ -328,7 +328,6 @@ Every name needs a published source that gives both the name and the chords. Add
 | `lydianCadence` | 2-4-1 | [Open Music Theory, "Lydian cadence"](https://viva.pressbooks.pub/openmusictheory/chapter/modal-schemas/) |
 | `chromaticDescent` | 1-5-♭7-4 | [List of chord progressions](https://en.wikipedia.org/wiki/List_of_chord_progressions), "Chromatic descending 5–6 sequence" |
 | `risingSun` | 6m-1-2-4 | [FaChords](https://www.fachords.com/chord-progression/house-of-the-rising-sun-progression/) |
-| `hotelCalifornia` | 6m-3-5-2-4-1-2m-3 | [FaChords](https://www.fachords.com/chord-progression/hotel-california-progression/) |
 | `folia` | 6m-3-6m-5-1-5-6m-3 (the later folia) | [Folia](https://en.wikipedia.org/wiki/Folia) |
 | `romanesca` | 1-5-6m-3 (with a minor 3 it is the start of the canon) | [Romanesca](https://en.wikipedia.org/wiki/Romanesca) |
 | `passamezzoAntico` | 6m-5-6m-3-1-5-6m-3 | [Passamezzo antico](https://en.wikipedia.org/wiki/Passamezzo_antico) |
@@ -336,7 +335,6 @@ Every name needs a published source that gives both the name and the chords. Add
 | `tritoneTwoFiveOne` | 2m-♭2-1 | [List of chord progressions](https://en.wikipedia.org/wiki/List_of_chord_progressions) |
 | `tritoneTurnaround` | 1-♭3-2-♭2; the source has a major 2 | [Turnaround](https://en.wikipedia.org/wiki/Turnaround_(music)) |
 | `aTrain` | 1-2-2m-5 | [FaChords](https://www.fachords.com/chord-progression/take-the-a-train-changes/) |
-| `ipanema` | 1-2-2m-♭2 (1-2-2m-5 with a tritone substitution) | [FaChords](https://www.fachords.com/chord-progression/girl-from-ipanema-changes/) |
 
 Not in the list: 1-4-2-5 (Montgomery-Ward bridge) took songs from the 2-5-1; 1-4-1-5 (passamezzo moderno) and 1-3m-4 (Puff) are common chords that many songs play by chance.
 

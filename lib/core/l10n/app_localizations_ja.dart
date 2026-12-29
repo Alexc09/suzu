@@ -9073,16 +9073,14 @@ class AppLocalizationsJa extends AppLocalizations {
       'creep': 'Creep進行',
       'lydianCadence': 'リディアン終止',
       'chromaticDescent': '半音下行進行',
-      'risingSun': '朝日のあたる家',
-      'hotelCalifornia': 'ホテル・カリフォルニア',
+      'risingSun': '朝日のあたる家進行',
       'folia': 'ラ・フォリア',
       'romanesca': 'ロマネスカ',
       'passamezzoAntico': 'パッサメッツォ・アンティーコ',
       'neapolitanCadence': 'ナポリの終止',
       'tritoneTwoFiveOne': '裏コード進行',
       'tritoneTurnaround': '裏コードの循環進行',
-      'aTrain': 'A列車で行こう',
-      'ipanema': 'イパネマの娘',
+      'aTrain': 'A列車進行',
       'other': '',
     });
     return '$_temp0';

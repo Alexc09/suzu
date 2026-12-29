@@ -405,7 +405,7 @@ purpose, because a wrong name is worse than none.
   enough of the time with chords: 10% for one of 4 or more chords (`longPhraseMinShare`), 20% for a 2-5-1
   (`phraseMinShare`). The one that covers most shows, but a longer one that contains it wins when it has more than half
   as many places: 6-2-5-1 with 9 places wins against 2-5-1 with 14. At most one shows, and each round has its own mark.
-- **Names.** `chord_progressions.json` has 43 names in 61 entries, for example the axis progression (1-5-6m-4), the
+- **Names.** `chord_progressions.json` has 41 names in 59 entries, for example the axis progression (1-5-6m-4), the
   turnaround, the canon, the 12-bar blues and stretches of the circle of fifths (at least 5 chords). One loop can have
   other names from other starting chords, so where the loop starts decides the name. When another start is about as
   likely, only the numbers show, as the list writes the likeliest name. Each name has a group, such as jazz, for a list of all of them; the group decides no
