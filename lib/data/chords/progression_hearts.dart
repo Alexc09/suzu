@@ -43,7 +43,7 @@ List<FoundProgression> _withHearts(
       for (final MapEntry(key: loop, value: other) in heartOf.entries)
         if (other.name != heart.name) ...loop.stretches,
     ]);
-    shown.add(_phraseFrom(_phraseOf(heart, rest, total: total)));
+    shown.add(_phraseFrom(_phraseOf(heart, rest, total: total), known));
   }
   return shown..sort((a, b) => b.share.compareTo(a.share));
 }

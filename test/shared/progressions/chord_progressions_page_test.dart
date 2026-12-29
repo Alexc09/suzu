@@ -123,7 +123,7 @@ void main() {
     expect(textIn(loop('1-3-6-4').last, 'The 3 is a minor chord.'), findsOneWidget);
   });
 
-  testWidgets('the other orders of a progression and those in a minor key are under it', (
+  testWidgets('a longer form of a progression and the one in a minor key are under it', (
     tester,
   ) async {
     usePhoneWindow(tester, size: _wholePage);
@@ -134,7 +134,8 @@ void main() {
     expect(
       find.bySemanticsLabel(
         RegExp(
-          r'^1, 6, 4, 5, 50s progression\..* Also 4, 5, 1, 6\. In a minor key 3, 1, 6, 7; 6, 7, 3, 1$',
+          r'^4, 5, 3, 6, Royal road\..* Also 4, 5, 3, 6, 2, 5, 1\. '
+          r'In a minor key 6, 7, 5, 1; 6, 7, 5, 1, 4, 7, 3$',
         ),
       ),
       findsOneWidget,
@@ -234,10 +235,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.semantics.byLabel('1, flat 7, 4, Mixolydian vamp. 2 songs'), findsOne);
     expect(
-      find.semantics.byLabel(
-        '1, 5, 6, 4, Axis progression. 17 songs. Also 6, 4, 1, 5; 4, 1, 5, 6; 5, 6, 4, 1. '
-        'In a minor key 1, 6, 3, 7; 3, 7, 1, 6; 6, 3, 7, 1; 7, 1, 6, 3',
-      ),
+      find.semantics.byLabel('1, 5, 6, 4, Axis progression. 17 songs. In a minor key 1, 6, 3, 7'),
       findsOne,
     );
     expect(find.byTooltip('Edit Slow evening'), findsOneWidget);

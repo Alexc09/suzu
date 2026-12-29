@@ -170,6 +170,19 @@ bool isSameLoop(List<KnownStep> a, List<KnownStep> b) =>
       (start) => a.indexed.every((item) => _canBeSame(item.$2, b[(start + item.$1) % b.length])),
     );
 
+/// How the list writes [progression]: the first entry of [known] with its name that is the same loop from
+/// another chord, or itself. With fixed bars the start matters, so such a one is always itself.
+KnownProgression mainFormOf(KnownProgression progression, List<KnownProgression> known) =>
+    known.firstWhere(
+      (entry) =>
+          entry.name == progression.name &&
+          entry.bars == null &&
+          progression.bars == null &&
+          entry.isChain == progression.isChain &&
+          isSameLoop(entry.steps, progression.steps),
+      orElse: () => progression,
+    );
+
 bool _isInChain(List<KnownStep> loop, List<KnownStep> chain) =>
     loop.length >= minChainSteps &&
     Iterable<int>.generate(chain.length).any(

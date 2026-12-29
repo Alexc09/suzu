@@ -21,15 +21,15 @@ void main() {
   test('every known progression is found by its name', () {
     for (final (chords, numbers, name) in [
       ('C G Am F', '1-5-6-4', 'axis'),
-      ('Am F C G', '6-4-1-5', 'axis'),
-      ('F C G Am', '4-1-5-6', 'axis'),
-      ('G Am F C', '5-6-4-1', 'axis'),
+      ('Am F C G', '1-5-6-4', 'axis'),
+      ('F C G Am', '1-5-6-4', 'axis'),
+      ('G Am F C', '1-5-6-4', 'axis'),
       ('C Am F G', '1-6-4-5', 'fifties'),
-      ('F G C Am', '4-5-1-6', 'fifties'),
+      ('F G C Am', '1-6-4-5', 'fifties'),
       ('Am F G C', '6-4-5-1', 'komuro'),
       ('C Am Dm G', '1-6-2-5', 'turnaround'),
       ('C A7 D7 G7', '1-6-2-5', 'turnaround'),
-      ('Dm G C Am', '2-5-1-6', 'turnaround'),
+      ('Dm G C Am', '1-6-2-5', 'turnaround'),
       ('Am Dm G C', '6-2-5-1', 'circleOfFifths'),
       ('Am7 Dm7 G7 CM7 FM7 Bm7-5 E7', '1-4-7-3-6-2-5', 'circleOfFifths'),
       ('Dm7 G7 CM7', '2-5-1', 'twoFiveOne'),
@@ -144,9 +144,33 @@ void main() {
     expect(_names(_find(times(5, 'C G Am F C G Am Dm'))), [('1-5-6-4', 'axis')]);
   });
 
-  test('the order shown is the one the song starts with, also after wrong first chords', () {
-    expect(_names(_find('E♭ B♭ ${times(8, 'Am F C G')}')), [('6-4-1-5', 'axis')]);
-    expect(_names(_find('E♭ F C G ${times(8, 'Am F C G')}')), [('6-4-1-5', 'axis')]);
+  test('a loop is written as in the list, and plays from where the song starts it', () {
+    final found = _find('E♭ B♭ ${times(8, 'Am F C G')}').single;
+    expect((found.numbers, found.name), ('1-5-6-4', 'axis'));
+    // From the first Am, not from the C that its numbers begin with.
+    expect(found.stretches, [(start: testBeat * 8, end: testBeat * (8 + 8 * 16))]);
+    expect(_names(_find('E♭ F C G ${times(8, 'Am F C G')}')), [('1-5-6-4', 'axis')]);
+  });
+
+  test('a chord that fits the end of the loop before it is still no part of it', () {
+    // The G ends the part before; the loop begins on the Am after the wrong chord.
+    final found = _find('${times(4, 'F G Em Am')} F E♭ ${times(6, 'Am F C G')}');
+    final axis = found.singleWhere((progression) => progression.name == 'axis');
+    expect(axis.numbers, '1-5-6-4');
+    expect(axis.stretches.single.start, testBeat * (4 * 16 + 8));
+  });
+
+  test('a phrase is written as in the list, and each round plays from its own first chord', () {
+    final found = _find(times(4, 'Em Dm Am F C G Dm Em F')).single;
+    expect((found.numbers, found.name, found.isPhrase), ('1-5-6-4', 'axis', true));
+    expect(found.stretches.first, (start: testBeat * 8, end: testBeat * 24));
+  });
+
+  test('without a sure name the numbers are still in the list', () {
+    final written = {for (final known in realKnownProgressions) known.numbers};
+    final found = _find('${times(4, 'F Dm Em C')} ${times(6, 'Am F G C')}').first;
+    expect((found.name, found.isWellKnown), (null, true));
+    expect(written, contains(found.numbers));
   });
 
   test('two starts that are as likely, with other names: the numbers only', () {

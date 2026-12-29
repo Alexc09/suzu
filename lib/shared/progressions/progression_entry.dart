@@ -9,7 +9,8 @@ import '../song_lists/progression_words.dart' show spokenProgression;
 import 'loop_numbers.dart';
 
 /// One progression of the page "Chord progressions" (prototype `.pi-entry`): the name, how many songs
-/// have it, the numbers in each order that songs can show, also in a minor key. The screen reader reads it as one.
+/// have it, and its numbers, also in a minor key: as every song shows them. The screen reader reads it as
+/// one.
 class ProgressionEntry extends StatelessWidget {
   const ProgressionEntry({
     super.key,
@@ -27,7 +28,7 @@ class ProgressionEntry extends StatelessWidget {
   final String? name;
   final List<String> numbers;
 
-  /// The same progression in the other orders that songs show.
+  /// The same progression with more or other chords.
   final List<List<String>> otherNumbers;
 
   /// Null: nobody knows yet.
@@ -187,7 +188,7 @@ class ProgressionEntry extends StatelessWidget {
   }
 }
 
-/// "Also 6-4-1-5, 4-1-5-6" or "In a minor key 1-6-3-7", the numbers bolder.
+/// "Also 1-4-7-3-6-2-5" or "In a minor key 1-6-3-7", the numbers bolder.
 class _FormsLine extends StatelessWidget {
   const _FormsLine(this.forms, {required this.sentence});
 

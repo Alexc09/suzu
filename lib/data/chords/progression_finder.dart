@@ -2,7 +2,7 @@ import '../config/tuning.dart';
 import 'chord_quality.dart';
 import 'chord_timeline.dart';
 import 'known_progressions.dart';
-import 'own_progression.dart' show isOwnProgressionId, isSameLoop;
+import 'own_progression.dart' show isOwnProgressionId, isSameLoop, mainFormOf;
 import 'progression_key.dart';
 import 'progression_steps.dart';
 
@@ -168,18 +168,14 @@ List<FoundProgression> _progressionsOf(
       name: shown.name,
       share: share,
       isWellKnown: shown.isKnown,
-      stretches: _stretchesOf(
-        parts,
-        best.runs,
-        first: best.isChain ? null : best.stepOf(shown.steps),
-      ),
+      stretches: _stretchesOf(parts, best.runs, first: best.isChain ? null : shown.start),
     ),
     rest: _without(parts, best.runs),
   );
 }
 
-/// [first]: the step of the loop that it is written from. Null for a chain: it can begin at any step, so
-/// a stretch starts where it is heard.
+/// [first]: the step that the song most likely starts the loop from, whatever step it is written from.
+/// Null for a chain: it can begin at any step, so a stretch starts where it is heard.
 List<SongStretch> _stretchesOf(
   List<List<SongStep>> parts,
   List<_Run> runs, {
@@ -229,6 +225,10 @@ bool _isStep(ProgressionStep heard, KnownStep wanted) =>
     heard.semitones == wanted.semitones &&
     (wanted.isMinor == null || heard.isMinor == wanted.isMinor);
 
+/// What a loop shows as. [start]: the step of the loop that the song most likely starts it from. Its
+/// [steps] can be written from another one, because a progression is always written in one way.
+typedef _Shown = ({List<ProgressionStep> steps, String? name, bool isKnown, int start});
+
 /// A loop laid over the song.
 class _Cover {
   _Cover(this.loop, this.runs, this._known)
@@ -253,17 +253,16 @@ class _Cover {
 
   /// Null: not a loop to show, because it has no name and does not fit the key. Often the key is wrong
   /// then, and so are the numbers.
-  late final ({List<ProgressionStep> steps, String? name, bool isKnown})? shown = _shown();
+  late final _Shown? shown = _shown();
 
   /// The loop without a name, also when it does not fit the key.
-  ({List<ProgressionStep> steps, String? name, bool isKnown}) get asHeard =>
-      (steps: _stepsFrom(0), name: null, isKnown: false);
+  _Shown get asHeard => (steps: _stepsFrom(0), name: null, isKnown: false, start: 0);
 
-  ({List<ProgressionStep> steps, String? name, bool isKnown})? _shown() {
+  _Shown? _shown() {
     final count = loop.length;
     final withName = _known.where((progression) => progression.hasUsualName);
     if (_chain case final chain?) {
-      return (steps: _stepsFrom(0), name: chain.name, isKnown: true);
+      return (steps: _stepsFrom(0), name: chain.name, isKnown: true, start: 0);
     }
     final starts = _startTimes();
     final names = {
@@ -282,14 +281,27 @@ class _Cover {
     if (named.isEmpty) {
       // Not known, so that such a short loop never wins against one with a name that it is part of.
       final common = _commonLoop;
-      return (steps: _stepsFrom(common?.start ?? likeliest(all)), name: common?.id, isKnown: false);
+      final start = common?.start ?? likeliest(all);
+      return (steps: _stepsFrom(start), name: common?.id, isKnown: false, start: start);
     }
     final best = likeliest(named);
     final isUnsure = named.any(
       (step) => names[step] != names[best] && starts[step] >= starts[best] * _aboutAsLikely,
     );
-    return (steps: _stepsFrom(best), name: isUnsure ? null : names[best], isKnown: true);
+    return (
+      steps: _stepsFrom(_writtenFrom(names[best]!)),
+      name: isUnsure ? null : names[best],
+      isKnown: true,
+      start: best,
+    );
   }
+
+  /// The step from which the list writes this loop as [name]: that of the first entry it fits.
+  int _writtenFrom(String name) => [
+    for (final progression in _known.where((progression) => progression.name == name))
+      for (var start = 0; start < loop.length; start++)
+        if (_isAt(progression, start)) start,
+  ].first;
 
   /// The common loop without a usual name that this is, and the step it is written from.
   ({String id, int start})? get _commonLoop {
@@ -303,13 +315,6 @@ class _Cover {
 
   List<ProgressionStep> _stepsFrom(int start) =>
       _asSteps([...loop.skip(start), ...loop.take(start)]);
-
-  /// The step of [loop] that [shown] begins with.
-  int stepOf(List<ProgressionStep> shown) =>
-      Iterable<int>.generate(loop.length).firstWhere((start) {
-        final steps = _stepsFrom(start);
-        return Iterable<int>.generate(loop.length).every((i) => steps[i] == shown[i]);
-      }, orElse: () => 0);
 
   /// For each step of the loop, how much of the song can go round from it. Only where the loop begins
   /// anew: a run that goes on after a few wrong chords says nothing about its start. A song's first

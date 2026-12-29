@@ -39,16 +39,16 @@ void main() {
       final timeline = timelineOf(times(8, 'Gm C F Dm'));
       final numbers = SongStepNumbers.of(timeline, songKey: songKey)!;
       final found = findIn(timeline).single;
-      // The chords themselves: G, C, F, D above the C of the song's key.
-      expect(found.steps.map((step) => step.semitones), [7, 0, 5, 2]);
+      // The chords themselves: F, D, G, C above the C of the song's key, from the 1 of F.
+      expect(found.steps.map((step) => step.semitones), [5, 2, 7, 0]);
       return (numbers.numbersOf(found).join('-'), found.name, numbers.keyOf(found));
     }
 
     final (numbers, name, key) = shown();
-    expect((numbers, name, key.root), ('2-5-1-6', 'turnaround', 5));
-    expect(shown(songKey: const ChordKey(0)).$1, '2-5-1-6');
-    expect(shown(songKey: const ChordKey(9, isMinor: true)).$1, '4-7-3-1');
+    expect((numbers, name, key.root), ('1-6-2-5', 'turnaround', 5));
+    expect(shown(songKey: const ChordKey(0)).$1, '1-6-2-5');
+    expect(shown(songKey: const ChordKey(9, isMinor: true)).$1, '3-1-4-7');
     // Another key in Song info counts as it is.
-    expect(shown(songKey: const ChordKey(7)).$1, '1-4-♭7-5');
+    expect(shown(songKey: const ChordKey(7)).$1, '♭7-5-1-4');
   });
 }

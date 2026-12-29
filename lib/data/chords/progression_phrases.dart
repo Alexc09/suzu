@@ -30,7 +30,7 @@ List<FoundProgression> _phrasesIn(
           when _isEnough(phrase, tuning))
         phrase,
   ]);
-  return best == null ? const [] : [_phraseFrom(best)];
+  return best == null ? const [] : [_phraseFrom(best, known)];
 }
 
 /// The whole rounds of [progression] in [parts], and their share of [total].
@@ -54,8 +54,9 @@ bool _isEnough(_Phrase phrase, ChordProgressionTuning tuning) {
       phrase.share >= (isShort ? tuning.phraseMinShare : tuning.longPhraseMinShare);
 }
 
-FoundProgression _phraseFrom(_Phrase phrase) => FoundProgression(
-  steps: _asSteps(phrase.progression.steps),
+/// Written as in the list, also when its rounds start from another chord.
+FoundProgression _phraseFrom(_Phrase phrase, List<KnownProgression> known) => FoundProgression(
+  steps: _asSteps(mainFormOf(phrase.progression, known).steps),
   name: phrase.progression.name,
   share: phrase.share,
   isWellKnown: true,
