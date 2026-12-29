@@ -16,6 +16,7 @@ class PigeonPlaybackSettingsService implements PlaybackSettingsService {
     required bool isResumeAfterCallOn,
     required bool isPlayOnHeadphonesOn,
     required bool isSkipSilenceOn,
+    required bool isKeepQueueOn,
   }) => _hostApi.setPlaybackSettings(
     pg.PlaybackSettings(
       isGapless: isGapless,
@@ -24,6 +25,7 @@ class PigeonPlaybackSettingsService implements PlaybackSettingsService {
       isResumeAfterCallOn: isResumeAfterCallOn,
       isPlayOnHeadphonesOn: isPlayOnHeadphonesOn,
       isSkipSilenceOn: isSkipSilenceOn,
+      isKeepQueueOn: isKeepQueueOn,
     ),
   );
 }

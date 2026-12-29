@@ -2816,6 +2816,7 @@ class PlaybackSettings {
     required this.isResumeAfterCallOn,
     required this.isPlayOnHeadphonesOn,
     required this.isSkipSilenceOn,
+    required this.isKeepQueueOn,
   });
 
   /// On: the encoder's silence at the start and end of each file is cut (Media3's gapless
@@ -2839,6 +2840,10 @@ class PlaybackSettings {
   /// Long quiet parts at the start and end of songs are skipped.
   bool isSkipSilenceOn;
 
+  /// The queue also comes back after the user closed the app or dismissed the media card. Only an
+  /// emptied queue is forgotten then.
+  bool isKeepQueueOn;
+
   List<Object?> _toList() {
     return <Object?>[
       isGapless,
@@ -2847,6 +2852,7 @@ class PlaybackSettings {
       isResumeAfterCallOn,
       isPlayOnHeadphonesOn,
       isSkipSilenceOn,
+      isKeepQueueOn,
     ];
   }
 
@@ -2862,6 +2868,7 @@ class PlaybackSettings {
       isResumeAfterCallOn: result[3]! as bool,
       isPlayOnHeadphonesOn: result[4]! as bool,
       isSkipSilenceOn: result[5]! as bool,
+      isKeepQueueOn: result[6]! as bool,
     );
   }
 
@@ -2874,7 +2881,7 @@ class PlaybackSettings {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(isGapless, other.isGapless) && _deepEquals(songFadeMs, other.songFadeMs) && _deepEquals(pauseFadeMs, other.pauseFadeMs) && _deepEquals(isResumeAfterCallOn, other.isResumeAfterCallOn) && _deepEquals(isPlayOnHeadphonesOn, other.isPlayOnHeadphonesOn) && _deepEquals(isSkipSilenceOn, other.isSkipSilenceOn);
+    return _deepEquals(isGapless, other.isGapless) && _deepEquals(songFadeMs, other.songFadeMs) && _deepEquals(pauseFadeMs, other.pauseFadeMs) && _deepEquals(isResumeAfterCallOn, other.isResumeAfterCallOn) && _deepEquals(isPlayOnHeadphonesOn, other.isPlayOnHeadphonesOn) && _deepEquals(isSkipSilenceOn, other.isSkipSilenceOn) && _deepEquals(isKeepQueueOn, other.isKeepQueueOn);
   }
 
   @override
@@ -2883,7 +2890,7 @@ class PlaybackSettings {
 
   @override
   String toString() {
-    return 'PlaybackSettings(isGapless: $isGapless, songFadeMs: $songFadeMs, pauseFadeMs: $pauseFadeMs, isResumeAfterCallOn: $isResumeAfterCallOn, isPlayOnHeadphonesOn: $isPlayOnHeadphonesOn, isSkipSilenceOn: $isSkipSilenceOn)';
+    return 'PlaybackSettings(isGapless: $isGapless, songFadeMs: $songFadeMs, pauseFadeMs: $pauseFadeMs, isResumeAfterCallOn: $isResumeAfterCallOn, isPlayOnHeadphonesOn: $isPlayOnHeadphonesOn, isSkipSilenceOn: $isSkipSilenceOn, isKeepQueueOn: $isKeepQueueOn)';
   }
 }
 

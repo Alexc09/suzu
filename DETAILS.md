@@ -1136,6 +1136,11 @@ hidden are never saved, and while one of them plays nothing is.
 - **Forgetting it.** The saved queue is deleted when the media card goes: the card is dismissed, the queue is
   emptied, or the app is closed from the recent apps while the music is paused (the service then ends). The next start
   does not bring it back.
+- **Keep the queue** (Settings › Playback, off by default) changes that: after a swipe out of the recent apps or a
+  dismissed media card, the app opens on the same song, place, repeat mode and queue, paused. Closing the app and turning
+  the phone off save the exact place, also in the middle of a song. If Android ends the app without a word while a song
+  plays (an app update), that song starts from its last saved place. A queue the user emptied stays empty, and a file
+  opened from another app does not come back.
 
 ### The row under the title in Now playing
 

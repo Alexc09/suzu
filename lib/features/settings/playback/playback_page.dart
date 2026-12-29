@@ -13,7 +13,7 @@ import 'playback_settings_view_model.dart';
 
 /// Settings › Playback (design tonal-settings.js `renderPlayback`): Between songs (gapless,
 /// fade between songs, fade on pause and play), Starting and stopping (start page, resume after
-/// a call, headphones) and Advanced (skip silence). Every change applies at once.
+/// a call, headphones, keep the queue) and Advanced (skip silence). Every change applies at once.
 class PlaybackPage extends ConsumerWidget {
   const PlaybackPage({super.key});
 
@@ -97,6 +97,13 @@ class PlaybackPage extends ConsumerWidget {
                       subtitle: l10n.playbackHeadphonesSubtitle,
                       value: settings.isPlayOnHeadphonesOn,
                       onChanged: viewModel.setPlayOnHeadphones,
+                    ),
+                    SettingsSwitchRow(
+                      icon: AppIcons.queueMusic,
+                      title: l10n.playbackKeepQueue,
+                      subtitle: l10n.playbackKeepQueueSubtitle,
+                      value: settings.isKeepQueueOn,
+                      onChanged: viewModel.setKeepQueue,
                     ),
                   ],
                 ),

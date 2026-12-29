@@ -84,6 +84,7 @@ class PlaybackService : MediaLibraryService() {
     private var pausedControls: PausedControls? = null
     private var queueKeeper: SavedQueueKeeper? = null
     private var savedQueueStarter: SavedQueueStarter? = null
+    private val shutdownListener = ShutdownListener(this) { queueKeeper?.onShutdown() }
     private val foregroundPromise = ForegroundPromise(this)
     @OptIn(UnstableApi::class) // triggerNotificationUpdate
     private val mediaCard = MediaCard(this, { session }, ::triggerNotificationUpdate)
@@ -174,7 +175,9 @@ class PlaybackService : MediaLibraryService() {
             player,
             isPrivate = { OpenedFiles.isOpenedFile(it) || openedFiles.hidesDetailsOf(it) },
             save = savedQueue::save,
+            isKeptAfterClose = { playbackChoices.choices().isKeepQueueOn },
         ).also(player::addListener)
+        shutdownListener.start()
         val queueStarter = SavedQueueStarter(
             this,
             savedQueue,
@@ -338,6 +341,7 @@ class PlaybackService : MediaLibraryService() {
         PausedControlsReceiver.running = null
         pausedControls?.end()
         pausedControls = null
+        shutdownListener.stop()
         queueKeeper?.end(SavedQueueRestoreLink.inThisProcess.isSwipedAway)
         queueKeeper = null
         savedQueueStarter?.let {

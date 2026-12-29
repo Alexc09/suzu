@@ -11476,4 +11476,11 @@ class AppLocalizationsKo extends AppLocalizations {
   String progressionsPageAlso(String numbers) {
     return 'Also $numbers';
   }
+
+  @override
+  String get playbackKeepQueue => 'Keep the queue';
+
+  @override
+  String get playbackKeepQueueSubtitle =>
+      'When you close Suzu or restart your phone, your song and queue are there again next time, paused.';
 }

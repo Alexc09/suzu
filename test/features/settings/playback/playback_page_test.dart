@@ -147,6 +147,23 @@ void main() {
     expect(player.last!['isGapless'], isFalse);
   });
 
+  testWidgets('"Keep the queue" is off until the user switches it on, which the player hears', (
+    tester,
+  ) async {
+    usePhoneWindow(tester);
+    await tester.pumpWidget(app());
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Keep the queue'), 200);
+    expect(switchOf(tester, 'Keep the queue').value, isFalse);
+
+    await tester.tap(find.text('Keep the queue'));
+    await tester.pumpAndSettle();
+
+    expect(switchOf(tester, 'Keep the queue').value, isTrue);
+    expect(player.last!['isKeepQueueOn'], isTrue);
+    expect((await store.read())[PlaybackSettings.keepQueueKey], isTrue);
+  });
+
   testWidgets('picking a start page says where the app opens next time', (tester) async {
     usePhoneWindow(tester);
     await tester.pumpWidget(app());
