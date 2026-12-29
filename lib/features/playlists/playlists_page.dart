@@ -9,6 +9,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/widgets/action_rows.dart';
 import '../../core/widgets/app_menu.dart';
 import '../../core/widgets/list_skeleton.dart';
+import '../../core/widgets/long_sliver_list.dart';
 import '../../core/widgets/pressable.dart';
 import '../../core/widgets/row_highlight.dart';
 import '../../core/widgets/tab_page_scaffold.dart';
@@ -124,7 +125,7 @@ class PlaylistsPage extends ConsumerWidget {
             ),
           )
         else
-          SliverList.builder(
+          LongSliverList.builder(
             itemCount: state.playlists.length,
             itemBuilder: (context, index) => _PlaylistRow(playlist: state.playlists[index]),
           ),

@@ -1,11 +1,12 @@
-import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
+
+import '../../../core/widgets/long_sliver_list.dart';
 
 /// A lazy list whose rows can slide to a new place, with one of them lifted: it follows the finger
 /// and lies over the others. Rows need keys, so that each keeps its own box when it moves.
 ///
 /// Only painting moves. A lifted row keeps its place in the list, which is the gap.
-class SongOrderSliver extends SliverList {
+class SongOrderSliver extends LongSliverList {
   const SongOrderSliver({super.key, required super.delegate});
 
   @override
@@ -16,7 +17,7 @@ class SongOrderSliver extends SliverList {
 /// A row on its way: it was seen [from] below its place.
 typedef _Slide = ({double from, Duration start});
 
-class RenderSongOrderSliver extends RenderSliverList {
+class RenderSongOrderSliver extends RenderLongSliverList {
   RenderSongOrderSliver({required super.childManager});
 
   static const Duration slideDuration = Duration(milliseconds: 220);

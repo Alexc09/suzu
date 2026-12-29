@@ -11,6 +11,7 @@ import '../theme/app_status_bar.dart';
 import '../theme/app_theme.dart';
 import 'app_menu.dart';
 import 'app_top_bar.dart';
+import 'list_scrollbar.dart';
 import 'overhang.dart';
 import 'route_opening_builder.dart';
 import 'tab_change.dart';
@@ -276,12 +277,20 @@ class _TabPageScaffoldState extends State<TabPageScaffold> with SingleTickerProv
         ),
       ),
     );
-    if (widget.contentKey == null) return list;
+    // Outside the picture of a tab that leaves.
+    return ListScrollbar(
+      padding: padding,
+      child: widget.contentKey == null ? list : _changing(list, barHeight: padding.top),
+    );
+  }
+
+  /// [list] over the content that leaves, under a bar of [barHeight].
+  Widget _changing(Widget list, {required double barHeight}) {
     final leaving = _leaving;
     return LayoutBuilder(
       builder: (context, constraints) {
         // The middle of what shows under the bar, not of the list.
-        final middle = Alignment(0, padding.top / constraints.maxHeight);
+        final middle = Alignment(0, barHeight / constraints.maxHeight);
         return Stack(
           fit: StackFit.expand,
           children: [

@@ -6,6 +6,7 @@ import 'package:music_player/core/theme/app_dimensions.dart';
 import 'package:music_player/core/theme/app_icons.dart';
 import 'package:music_player/core/theme/app_theme.dart';
 import 'package:music_player/core/widgets/min_touch_target.dart';
+import 'package:music_player/core/widgets/long_sliver_list.dart';
 import 'package:music_player/core/widgets/pill_button.dart';
 import 'package:music_player/core/widgets/tab_page_scaffold.dart';
 import 'package:music_player/core/widgets/whole_words.dart';
@@ -121,7 +122,7 @@ class _MoreStylesSectionState extends ConsumerState<MoreStylesSection> {
     return SliverMainAxisGroup(
       slivers: [
         if (isOpen) TabPagePinnedHeader(child: heading) else SliverToBoxAdapter(child: heading),
-        SliverList.builder(
+        LongSliverList.builder(
           itemCount: items.length,
           itemBuilder: (context, index) => switch (items[index]) {
             final String group => _GroupHeading(genreName(l10n, group)),

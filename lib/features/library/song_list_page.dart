@@ -8,6 +8,7 @@ import 'package:music_player/core/theme/app_icons.dart';
 import 'package:music_player/core/widgets/app_top_bar.dart';
 import 'package:music_player/core/widgets/empty_state.dart';
 import 'package:music_player/core/widgets/list_skeleton.dart';
+import 'package:music_player/core/widgets/long_sliver_list.dart';
 import 'package:music_player/core/widgets/pill_button.dart';
 import 'package:music_player/core/widgets/tab_page_scaffold.dart';
 
@@ -260,7 +261,7 @@ class SongListView extends ConsumerWidget {
       SelectableSongList(
         listKey: listKey,
         songIds: ids,
-        child: SliverList.builder(
+        child: LongSliverList.builder(
           itemCount: withStrip.itemCount,
           itemBuilder: (context, itemIndex) {
             if (withStrip.isStrip(itemIndex)) return InListUndoStrip(undo: undo!);

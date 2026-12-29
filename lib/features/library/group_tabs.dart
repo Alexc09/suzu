@@ -5,6 +5,7 @@ import 'package:music_player/core/theme/app_dimensions.dart';
 import 'package:music_player/core/theme/app_icons.dart';
 import 'package:music_player/core/theme/app_theme.dart';
 import 'package:music_player/core/widgets/album_card.dart';
+import 'package:music_player/core/widgets/long_sliver_list.dart';
 import 'package:music_player/core/widgets/pressable.dart';
 import 'package:music_player/core/widgets/song_cover.dart';
 import 'package:music_player/core/widgets/whole_words.dart';
@@ -49,7 +50,7 @@ class AlbumsTabSliver extends StatelessWidget {
         builder: (context, constraints) {
           final tileWidth =
               (constraints.crossAxisExtent - _gridGap * (_albumColumns - 1)) / _albumColumns;
-          return SliverList.builder(
+          return LongSliverList.builder(
             itemCount: rowCount,
             itemBuilder: (context, row) => _albumRow(context, row, rowCount, tileWidth),
           );
@@ -137,7 +138,7 @@ class ArtistsTabSliver extends StatelessWidget {
     // The tab panel's 8 dp above the first row.
     return SliverPadding(
       padding: const EdgeInsets.only(top: AppSpacing.sm),
-      sliver: SliverList.builder(
+      sliver: LongSliverList.builder(
         itemCount: artists.length,
         itemBuilder: (context, index) {
           final artist = artists[index];
@@ -185,7 +186,7 @@ class FoldersTabSliver extends StatelessWidget {
             ),
           ),
         ),
-        SliverList.builder(
+        LongSliverList.builder(
           itemCount: folders.length,
           itemBuilder: (context, index) {
             final folder = folders[index];

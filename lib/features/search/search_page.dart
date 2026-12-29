@@ -8,6 +8,7 @@ import '../../core/theme/app_icons.dart';
 import '../../core/widgets/double_tap_guard.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/list_skeleton.dart';
+import '../../core/widgets/long_sliver_list.dart';
 import '../../core/widgets/pill_button.dart';
 import '../../core/widgets/save_or_tell.dart';
 import '../../core/widgets/search_text_field.dart';
@@ -379,7 +380,7 @@ class _SearchPageState extends ConsumerState<SearchPage> with WidgetsBindingObse
           ),
         ),
       ),
-      SliverList.builder(
+      LongSliverList.builder(
         itemCount: shown.length,
         itemBuilder: (context, index) => SearchResultTile(
           provider: _provider,

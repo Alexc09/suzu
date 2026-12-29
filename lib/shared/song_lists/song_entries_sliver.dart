@@ -7,6 +7,7 @@ import '../../core/l10n/app_localizations.dart';
 import '../../core/selection/selectable_song_list.dart';
 import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/long_sliver_list.dart';
 import '../../data/logic/song_sort.dart';
 
 /// Where the In-list Undo strip goes among [entries] (songs and group headers): the index of the
@@ -52,7 +53,7 @@ class SongEntriesSliver extends ConsumerWidget {
   /// The list itself, for one that draws its rows in its own way.
   final Widget Function(SliverChildDelegate rows) sliverBuilder;
 
-  static Widget _plainList(SliverChildDelegate rows) => SliverList(delegate: rows);
+  static Widget _plainList(SliverChildDelegate rows) => LongSliverList(delegate: rows);
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {

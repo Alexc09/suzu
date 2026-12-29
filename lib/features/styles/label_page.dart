@@ -13,6 +13,7 @@ import 'package:music_player/core/widgets/empty_state.dart';
 import 'package:music_player/core/widgets/list_skeleton.dart';
 import 'package:music_player/core/widgets/pill_button.dart';
 import 'package:music_player/core/widgets/app_menu.dart';
+import 'package:music_player/core/widgets/long_sliver_list.dart';
 import 'package:music_player/core/widgets/save_or_tell.dart';
 import 'package:music_player/core/widgets/tab_page_scaffold.dart';
 import 'package:music_player/core/widgets/undo_snackbar.dart';
@@ -195,7 +196,7 @@ class LabelPage extends ConsumerWidget {
         SelectableSongList(
           listKey: listKey,
           songIds: shownIds,
-          child: SliverList.builder(
+          child: LongSliverList.builder(
             itemCount: withStrip.itemCount,
             itemBuilder: (context, itemIndex) {
               if (withStrip.isStrip(itemIndex)) return InListUndoStrip(undo: undo!);
@@ -219,7 +220,7 @@ class LabelPage extends ConsumerWidget {
         ),
       if (removedSongs.isNotEmpty) ...[
         SliverToBoxAdapter(child: _RemovedHeading(count: removedSongs.length)),
-        SliverList.builder(
+        LongSliverList.builder(
           itemCount: removedSongs.length,
           itemBuilder: (context, index) {
             final song = removedSongs[index];
