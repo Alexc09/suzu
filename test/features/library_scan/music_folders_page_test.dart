@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music_player/core/widgets/page_bar.dart';
 import 'package:music_player/data/database/app_database.dart';
 import 'package:music_player/data/providers.dart';
 import 'package:music_player/data/repositories/library_repository.dart';
@@ -14,6 +15,7 @@ import 'package:music_player/platform/providers.dart';
 
 import '../../core/double_tap.dart';
 import '../../core/ui_test_kit.dart';
+import '../../core/widgets/scrollbar_kit.dart';
 import '../../data/test_kit.dart';
 import 'scan_test_kit.dart';
 
@@ -269,5 +271,28 @@ void main() {
     await tester.tap(find.text('Turn it back on'));
     await tester.pumpAndSettle();
     expect(library.permissionRequestCount, 1);
+  });
+
+  testWidgets('the scrollbar goes to the last folder and stops above the button', (tester) async {
+    usePhoneWindow(tester);
+    library = FakeLibraryService(
+      songs: [for (var i = 0; i < 80; i++) songRecord(10 + i, folder: 'Music/Folder ${100 + i}/')],
+      isPermissionGranted: true,
+    );
+    await saveAllFolders(tester);
+    await tester.pumpWidget(app(const MusicFoldersPage()));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Show all 80 folders'), 200);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Show all 80 folders'));
+    await tester.pumpAndSettle();
+    await tester.showThumb(find.byType(CustomScrollView));
+    final finger = await tester.takeThumb();
+    await tester.moveThumb(finger, 900);
+    expect(find.text('Folder 179'), findsOneWidget);
+    final buttonsTop = tester.getTopLeft(find.byType(PageBottomBar)).dy;
+    expect(tester.thumb!.bottom, inInclusiveRange(buttonsTop - 8, buttonsTop));
+    await finger.up();
+    await tester.pumpAndSettle();
   });
 }

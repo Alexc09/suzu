@@ -65,27 +65,31 @@ class MusicFoldersPage extends ConsumerWidget {
           ),
           _ => null,
         },
-        body: CustomScrollView(
-          slivers: [
-            const SliverToBoxAdapter(child: PageTopSpace()),
-            const SliverToBoxAdapter(child: MusicAccessLostBanner()),
-            if (picker case final MusicFolderPickerLoaded loaded) ...[
-              // With Music off and no other folder, it says why the library is empty.
-              if (loaded.folders.isNotEmpty || loaded.isMusicOff)
-                SliverToBoxAdapter(child: _SummaryCard(loaded: loaded)),
-              SliverToBoxAdapter(child: MusicPlacesGroup(loaded: loaded)),
-              if (loaded.folders.isNotEmpty)
-                SliverToBoxAdapter(
-                  child: SectionHeader(title: l10n.libraryScanFoldersHeader(loaded.folders.length)),
+        body: PageScrollbar(
+          child: CustomScrollView(
+            slivers: [
+              const SliverToBoxAdapter(child: PageTopSpace()),
+              const SliverToBoxAdapter(child: MusicAccessLostBanner()),
+              if (picker case final MusicFolderPickerLoaded loaded) ...[
+                // With Music off and no other folder, it says why the library is empty.
+                if (loaded.folders.isNotEmpty || loaded.isMusicOff)
+                  SliverToBoxAdapter(child: _SummaryCard(loaded: loaded)),
+                SliverToBoxAdapter(child: MusicPlacesGroup(loaded: loaded)),
+                if (loaded.folders.isNotEmpty)
+                  SliverToBoxAdapter(
+                    child: SectionHeader(
+                      title: l10n.libraryScanFoldersHeader(loaded.folders.length),
+                    ),
+                  ),
+              ],
+              const MusicFolderChecklist(collapsedCount: collapsedFolderCount),
+              Builder(
+                builder: (context) => SliverToBoxAdapter(
+                  child: SizedBox(height: MediaQuery.paddingOf(context).bottom + AppSpacing.xl),
                 ),
-            ],
-            const MusicFolderChecklist(collapsedCount: collapsedFolderCount),
-            Builder(
-              builder: (context) => SliverToBoxAdapter(
-                child: SizedBox(height: MediaQuery.paddingOf(context).bottom + AppSpacing.xl),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

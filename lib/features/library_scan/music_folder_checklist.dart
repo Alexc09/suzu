@@ -7,6 +7,7 @@ import 'package:music_player/core/theme/app_dimensions.dart';
 import 'package:music_player/core/theme/app_icons.dart';
 import 'package:music_player/core/theme/app_theme.dart';
 import 'package:music_player/core/widgets/empty_state.dart';
+import 'package:music_player/core/widgets/long_sliver_list.dart';
 import 'package:music_player/core/widgets/pill_button.dart';
 import 'package:music_player/core/widgets/undo_snackbar.dart';
 import 'package:music_player/platform/models.dart';
@@ -116,7 +117,7 @@ class _MusicFolderChecklistState extends ConsumerState<MusicFolderChecklist> {
     final isCollapsed =
         !_isExpanded && collapsedCount != null && loaded.folders.length > collapsedCount;
     final shownCount = isCollapsed ? collapsedCount : loaded.folders.length;
-    return SliverList.builder(
+    return LongSliverList.builder(
       itemCount: shownCount + (isCollapsed ? 1 : 0),
       itemBuilder: (context, index) {
         if (index == shownCount) {

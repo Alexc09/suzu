@@ -73,8 +73,10 @@ class RenderLongSliverList extends RenderSliverList {
       firstChild!.layout(constraints.asBoxConstraints(), parentUsesSize: true);
     } else {
       if (!_hasPlaces) return;
+      // A list that is passed as a whole stays at its last row.
       final isFar =
-          wanted > _endOf(lastChild!) + screen * _jumpAfterScreens ||
+          (indexOf(lastChild!) < childManager.childCount - 1 &&
+              wanted > _endOf(lastChild!) + screen * _jumpAfterScreens) ||
           wanted < childScrollOffset(firstChild!)! - screen * _jumpAfterScreens;
       if (!isFar) return;
     }

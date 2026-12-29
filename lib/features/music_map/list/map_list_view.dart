@@ -9,7 +9,9 @@ import '../../../core/delete/in_list_undo.dart';
 import '../../../core/selection/selectable_song_list.dart';
 import '../../../core/theme/app_dimensions.dart';
 import '../../../core/widgets/app_top_bar.dart';
+import '../../../core/widgets/list_scrollbar.dart';
 import '../../../core/widgets/list_skeleton.dart';
+import '../../../core/widgets/long_sliver_list.dart';
 import '../../../core/widgets/song_row.dart';
 import '../../../data/music_map/map_kind.dart';
 import '../../../data/music_map/music_map.dart';
@@ -190,27 +192,32 @@ class _MapListViewState extends ConsumerState<MapListView> {
       songIds: [for (final section in sections) ...section.shownSongIds],
       child: Opacity(
         opacity: _opening == _Opening.shown ? 1 : 0,
-        child: CustomScrollView(
-          controller: _scroll,
-          scrollCacheExtent: _opening == _Opening.measuring ? _measuringExtent : null,
-          slivers: [
-            SliverPadding(
-              padding: EdgeInsets.only(top: padding.top),
-              sliver: SliverToBoxAdapter(child: MapListIntro(hasKinds: widget.map.onMapCount > 0)),
-            ),
-            if (widget.onWalk case final onWalk?)
-              SliverToBoxAdapter(child: MapListWalkRow(onTap: onWalk)),
-            for (final section in sections)
-              _section(
-                section,
-                songsById,
-                undo: section.place == undoPlace ? undo : null,
-                boxHeight: boxHeight,
+        child: ListScrollbar(
+          padding: padding,
+          child: CustomScrollView(
+            controller: _scroll,
+            scrollCacheExtent: _opening == _Opening.measuring ? _measuringExtent : null,
+            slivers: [
+              SliverPadding(
+                padding: EdgeInsets.only(top: padding.top),
+                sliver: SliverToBoxAdapter(
+                  child: MapListIntro(hasKinds: widget.map.onMapCount > 0),
+                ),
               ),
-            if (widget.map.mixSongIds.length case final count when count > 0)
-              SliverToBoxAdapter(child: MapListMixesLine(count: count)),
-            SliverToBoxAdapter(child: SizedBox(height: padding.bottom + AppSizes.scrollEndGap)),
-          ],
+              if (widget.onWalk case final onWalk?)
+                SliverToBoxAdapter(child: MapListWalkRow(onTap: onWalk)),
+              for (final section in sections)
+                _section(
+                  section,
+                  songsById,
+                  undo: section.place == undoPlace ? undo : null,
+                  boxHeight: boxHeight,
+                ),
+              if (widget.map.mixSongIds.length case final count when count > 0)
+                SliverToBoxAdapter(child: MapListMixesLine(count: count)),
+              SliverToBoxAdapter(child: SizedBox(height: padding.bottom + AppSizes.scrollEndGap)),
+            ],
+          ),
         ),
       ),
     );
@@ -240,7 +247,7 @@ class _MapListViewState extends ConsumerState<MapListView> {
     final firstRow = hasHeading ? 1 : 0;
     return SliverPadding(
       padding: EdgeInsets.only(bottom: hasHeading || rowCount > 0 ? _sectionGap : 0),
-      sliver: SliverList.builder(
+      sliver: LongSliverList.builder(
         key: _sliverKeys.putIfAbsent(place, GlobalKey.new),
         itemCount: firstRow + rowCount + (hasButton ? 1 : 0),
         itemBuilder: (context, itemIndex) {
