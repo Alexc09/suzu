@@ -8,6 +8,7 @@ import android.system.ErrnoException
 import android.system.Os
 import android.system.OsConstants
 import dev.musicplayer.music_player.lyrics.DirectLrcFileSource
+import dev.musicplayer.music_player.lyrics.LrcFolders
 import dev.musicplayer.music_player.lyrics.LyricsFolderGrants
 import dev.musicplayer.music_player.lyrics.PickedFolderLrcFileSource
 import dev.musicplayer.music_player.songfile.HalfFile
@@ -76,7 +77,12 @@ class FullBackupSave(
         SongFileRoom(FullBackupNotes(context).smallZipFolder),
         songs::open,
         songs::isDeleted,
-        BackupLyrics(listOf(DirectLrcFileSource(), PickedFolderLrcFileSource(context.contentResolver, LyricsFolderGrants(context))))::read,
+        BackupLyrics(
+            listOf(
+                DirectLrcFileSource(LrcFolders(isKept = true)),
+                PickedFolderLrcFileSource(context.contentResolver, LyricsFolderGrants(context), LrcFolders(isKept = true)),
+            ),
+        )::read,
     )
 
     /**

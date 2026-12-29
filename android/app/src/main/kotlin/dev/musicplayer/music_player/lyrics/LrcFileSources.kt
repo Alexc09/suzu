@@ -21,10 +21,14 @@ fun interface LrcFileSource {
  * read every file; Android 10 hides other apps' `.lrc` files; from Android 11 the media store
  * counts `.lrc` as a subtitle file, which the music permission may read (see LyricsBridge).
  */
-class DirectLrcFileSource : LrcFileSource {
+class DirectLrcFileSource(
+    private val folders: LrcFolders<File> = LrcFolders(isKept = false),
+    private val filesIn: (folder: File) -> Array<File>? = File::listFiles,
+) : LrcFileSource {
     override fun readLrcFile(song: SongFileLocation, songPath: String): ByteArray? {
         val folder = File(songPath).parentFile ?: return null
-        val lrcFile = folder.listFiles()?.firstOrNull { song.isLrcFileName(it.name) && it.isFile } ?: return null
+        val lrcFiles = folders.of(folder.path) { filesIn(folder).orEmpty().filter { SongFileLocation.isLrcFile(it.name) } }
+        val lrcFile = lrcFiles.firstOrNull { song.isLrcFileName(it.name) && it.isFile } ?: return null
         if (lrcFile.length() > LyricsText.MAX_LYRICS_BYTES) return null
         return try {
             lrcFile.inputStream().use { LyricsText.readCapped(it, LyricsText.MAX_LYRICS_BYTES) }
@@ -49,13 +53,15 @@ class DirectLrcFileSource : LrcFileSource {
 class PickedFolderLrcFileSource(
     private val contentResolver: ContentResolver,
     private val folderGrants: LyricsFolderGrants,
+    private val folders: LrcFolders<LrcDocument> = LrcFolders(isKept = false),
 ) : LrcFileSource {
     override fun readLrcFile(song: SongFileLocation, songPath: String): ByteArray? {
         for (treeUri in folderGrants.readableTrees()) {
             val treeDocumentId = DocumentsContract.getTreeDocumentId(treeUri)
             val folderId = song.folderDocumentIdIn(treeDocumentId) ?: continue
             try {
-                val lrcFile = findLrcFile(treeUri, folderId, song) ?: continue
+                val lrcFiles = folders.of("$treeUri $folderId") { lrcFilesIn(treeUri, folderId) }
+                val lrcFile = lrcFiles.firstOrNull { song.isLrcFileName(it.name) } ?: continue
                 if (lrcFile.sizeBytes != null && lrcFile.sizeBytes > LyricsText.MAX_LYRICS_BYTES) return null
                 return contentResolver.openInputStream(lrcFile.uri)
                     ?.use { LyricsText.readCapped(it, LyricsText.MAX_LYRICS_BYTES) }
@@ -72,9 +78,9 @@ class PickedFolderLrcFileSource(
         return null
     }
 
-    private data class LrcDocument(val uri: Uri, val sizeBytes: Long?)
+    data class LrcDocument(val name: String, val uri: Uri, val sizeBytes: Long?)
 
-    private fun findLrcFile(treeUri: Uri, folderDocumentId: String, song: SongFileLocation): LrcDocument? {
+    private fun lrcFilesIn(treeUri: Uri, folderDocumentId: String): List<LrcDocument> = buildList {
         val children = DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, folderDocumentId)
         val columns = arrayOf(
             DocumentsContract.Document.COLUMN_DOCUMENT_ID,
@@ -84,13 +90,12 @@ class PickedFolderLrcFileSource(
         contentResolver.query(children, columns, null, null, null)?.use { cursor ->
             while (cursor.moveToNext()) {
                 val name = cursor.getString(DISPLAY_NAME_COLUMN) ?: continue
-                if (!song.isLrcFileName(name)) continue
+                if (!SongFileLocation.isLrcFile(name)) continue
                 val sizeBytes = if (cursor.isNull(SIZE_COLUMN)) null else cursor.getLong(SIZE_COLUMN)
                 val documentId = cursor.getString(DOCUMENT_ID_COLUMN)
-                return LrcDocument(DocumentsContract.buildDocumentUriUsingTree(treeUri, documentId), sizeBytes)
+                add(LrcDocument(name, DocumentsContract.buildDocumentUriUsingTree(treeUri, documentId), sizeBytes))
             }
         }
-        return null
     }
 
     private companion object {

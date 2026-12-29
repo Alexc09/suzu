@@ -41,6 +41,10 @@ data class SongFileLocation(val storageRoot: String, val folderPath: String, val
 
     companion object {
         const val LRC_ENDING = ".lrc"
+
+        /** Whether a file is a lyrics file, of any song. */
+        fun isLrcFile(fileName: String): Boolean = fileName.endsWith(LRC_ENDING, ignoreCase = true)
+
         private const val PATH_SEPARATOR = '/'
         private const val ROOT_SEPARATOR = ':'
         private const val EXTENSION_SEPARATOR = '.'
