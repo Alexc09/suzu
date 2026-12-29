@@ -20,6 +20,7 @@ import org.json.JSONObject
 class WaitingRestoreNote(
     context: Context,
     private val appRun: String = SongRestoreNotes.THIS_APP_RUN,
+    private val writtenSongs: WrittenSongsNote = WrittenSongsNote(context),
     private val syncToDisk: (FileOutputStream) -> Unit = { it.fd.sync() },
 ) {
     private val preferences by lazy { context.getSharedPreferences(FILE, Context.MODE_PRIVATE) }
@@ -103,10 +104,15 @@ class WaitingRestoreNote(
         }
     }
 
-    /** The playlists of [id] are restored, or not wanted. Nothing happens to the note of another restore. */
+    /**
+     * The playlists of [id] are restored, or not wanted. Nothing happens to the note of another restore. Throws
+     * [IOException] when that is not on the disk; the playlists then still wait.
+     */
     @Synchronized
     fun forget(id: String) {
         if (id != notedId()) return
+        // First: when the rest fails, what the note itself says of each song still counts.
+        writtenSongs.forgetAll()
         if (preferences.edit().remove(NOTE).commit()) folderOf(id).deleteRecursively()
     }
 

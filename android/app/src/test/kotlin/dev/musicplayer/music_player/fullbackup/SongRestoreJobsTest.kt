@@ -77,20 +77,25 @@ class SongRestoreJobsTest {
             kit.restartSteps()
             val closed = kit.Process("closed $step")
             assertTrue(closed.jobs.start(closed.order()))
+            // The jobs log every error of their work, so one of this test must get past them.
+            var failure: Throwable? = null
             kit.storage.steps.stopAt(step) {
-                // What the next process finds: the closed one gets no further than this.
-                val next = kit.nextStart("after $step")
-                assertEquals("Step $step", SongRestoreState.Ended(SongRestoreEnding.CutOff, null), next.end)
-                assertNull("Step $step", next.waiting.read())
-                assertEquals("Step $step", 0, kit.folders().size)
-                val kept = kit.newSongs()
-                next.startAndRun()
-                assertEquals("Step $step", SongRestoreState.Ended(SongRestoreEnding.SongsBack, 2 - kept.size), next.end)
-                assertEquals("Step $step", both, kit.newSongs())
-                assertNotNull("Step $step", next.waiting.read())
+                failure = runCatching {
+                    // What the next process finds: the closed one gets no further than this.
+                    val next = kit.nextStart("after $step")
+                    assertEquals("Step $step", SongRestoreState.Ended(SongRestoreEnding.CutOff, null), next.end)
+                    assertNull("Step $step", next.waiting.read())
+                    assertEquals("Step $step", 0, kit.folders().size)
+                    kit.newSongs()
+                    next.startAndRun()
+                    assertEquals("Step $step", songsBack, next.end)
+                    assertEquals("Step $step", both, kit.newSongs())
+                    assertPlaylistsWait(next, "Step $step")
+                }.exceptionOrNull()
                 throw AppClosed()
             }
             closed.jobs.runWaiting { false }
+            failure?.let { throw it }
             if (!kit.storage.steps.wasReached) break
             step++
         }
@@ -121,7 +126,7 @@ class SongRestoreJobsTest {
     }
 
     @Test
-    fun `a stop keeps whole songs, leaves no note, and starting again skips them`() {
+    fun `a stop keeps whole songs, leaves no note, and starting again skips and still counts them`() {
         first.jobs.start(first.order())
         var isAsked = false
         // While the second song is written.
@@ -137,8 +142,12 @@ class SongRestoreJobsTest {
         assertNull(first.waiting.read())
         assertEquals(0, kit.folders().size)
         first.startAndRun()
-        assertEquals(SongRestoreState.Ended(SongRestoreEnding.SongsBack, 1), first.end)
-        assertEquals(both, kit.newSongs())
+        assertEquals(songsBack, first.end)
+        assertPlaylistsWait(first)
+        // The user's data is back, or not wanted: from now on they are songs of the user.
+        first.waiting.forget(first.waiting.read()!!.id)
+        first.startAndRun()
+        assertEquals(SongRestoreState.Ended(SongRestoreEnding.SongsBack, 0), first.end)
     }
 
     @Test

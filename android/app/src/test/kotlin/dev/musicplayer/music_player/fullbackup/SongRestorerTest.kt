@@ -65,6 +65,7 @@ class SongRestorerTest {
     @Before
     fun setUp() {
         app.getSharedPreferences("unfinished_restored_songs", 0).edit().clear().commit()
+        WrittenSongsNote(app).forgetAll()
         storage = Robolectric.setupContentProvider(FakePhoneStorage::class.java, "media")
         storage.addFile(here, songs[3].second)
         storage.addFile(blocked, old)
@@ -98,6 +99,7 @@ class SongRestorerTest {
     ) = SongRestorer(
         RESTORE_LIMITS,
         SongRestoreNotes(app, run),
+        WrittenSongsNote(app) { storage.steps.step() },
         target(),
         SongFileRoom(app.filesDir, freeBytesIn = { freeBytes }),
         openZip = { SteppedZip(BytesChannel(zip)) },
@@ -180,12 +182,12 @@ class SongRestorerTest {
     }
 
     @Test
-    fun `starting again skips what is here`() {
+    fun `starting again skips what is here, and still calls it new`() {
         restore()
         val files = storage.everything()
         val end = restore("second")
         assertEquals(files.keys, storage.everything().keys)
-        assertEquals(0, end.songs.count { (it.outcome as? SongOutcome.Here)?.isNew == true })
+        assertEquals(5, end.songs.count { (it.outcome as? SongOutcome.Here)?.isNew == true })
         assertEquals(6, end.songs.count { it.outcome is SongOutcome.Here })
         assertTrueEnd(end, "")
     }
@@ -283,7 +285,7 @@ class SongRestorerTest {
         freeBytes = SongFileRoom.SPARE_BYTES + 299_999
         val end = restore("second")
         assertEquals(RestoreStop.NoRoom(SongFileRoom.SPARE_BYTES + 300_000, freeBytes), end.stop)
-        assertEquals(SongOutcome.Here("$phone/Music/Pop/one.mp3", isNew = false), end.songs[0].outcome)
+        assertEquals(SongOutcome.Here("$phone/Music/Pop/one.mp3", isNew = true), end.songs[0].outcome)
         assertEquals(1, newSongsOn(storage.everything(), "").size)
         assertEquals(0, noteCount())
     }

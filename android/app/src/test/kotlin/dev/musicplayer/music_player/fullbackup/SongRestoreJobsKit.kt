@@ -36,6 +36,7 @@ internal class SongRestoreJobsKit {
             app.getSharedPreferences(name, 0).edit().clear().commit()
         }
         folders().forEach { it.deleteRecursively() }
+        WrittenSongsNote(app).forgetAll()
     }
 
     /** Of [WaitingRestoreNote]. */
@@ -58,7 +59,8 @@ internal class SongRestoreJobsKit {
     }
 
     inner class Process(val run: String, turn: FullBackupTurn = FullBackupTurn()) {
-        val waiting = WaitingRestoreNote(app, run) { storage.steps.around { it.fd.sync() } }
+        private val written = WrittenSongsNote(app) { storage.steps.around { it.fd.sync() } }
+        val waiting = WaitingRestoreNote(app, run, written) { storage.steps.around { it.fd.sync() } }
         private val notes = SongRestoreNotes(app, run)
         private val target get() = RestoredSongTarget(app.contentResolver, app.packageName)
         val opener = { limits: RestoreLimits ->
@@ -74,7 +76,7 @@ internal class SongRestoreJobsKit {
             schedule = { scheduled++ },
             restore = { order, isStopped, onProgress ->
                 restore?.invoke(isStopped, onProgress) ?: SongRestorer(
-                    order.limits, notes, target, room(), ::openZip, PhoneSongFiles(app.contentResolver)::read, ::placement,
+                    order.limits, notes, written, target, room(), ::openZip, PhoneSongFiles(app.contentResolver)::read, ::placement,
                     syncToDisk = { storage.steps.step() },
                 ).restore(order.zip, isStopped, onProgress)
             },

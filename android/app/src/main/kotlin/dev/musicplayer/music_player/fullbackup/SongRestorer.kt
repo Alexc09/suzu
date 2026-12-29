@@ -18,7 +18,7 @@ import java.util.concurrent.CancellationException
 
 /** Where a song of the backup is now. */
 sealed interface SongOutcome {
-    /** On this phone, at [path]. [isNew]: this restore put it there. */
+    /** On this phone, at [path]. [isNew]: this restore put it there, or an earlier one whose playlists never came. */
     data class Here(val path: String, val isNew: Boolean) : SongOutcome
 
     /** Not put back. It is still in the zip. [fileInTheWay]: for [SongProblem.IN_THE_WAY], the file that stays. */
@@ -58,6 +58,7 @@ data class SongRestoreProgress(val songsDone: Int, val songCount: Int, val copie
 class SongRestorer(
     private val limits: RestoreLimits,
     private val notes: SongRestoreNotes,
+    private val writtenSongs: WrittenSongsNote,
     private val target: RestoredSongTarget,
     private val room: SongFileRoom,
     private val openZip: (Uri) -> SeekableByteChannel,
@@ -68,6 +69,7 @@ class SongRestorer(
     constructor(context: Context, limits: RestoreLimits) : this(
         limits,
         SongRestoreNotes(context),
+        WrittenSongsNote(context),
         RestoredSongTarget(context.contentResolver, context.packageName),
         SongFileRoom(context.filesDir),
         { OpenBackupZip.channelOf(context.contentResolver, it) },
@@ -96,12 +98,15 @@ class SongRestorer(
             } catch (e: IOException) {
                 return SongRestoreEnd(emptyList(), RestoreStop.ZipGone(e.toString()))
             }
-            val present = try {
-                filesOnPhone()
+            val present: List<PresentFile>
+            val written: WrittenSongs
+            try {
+                present = filesOnPhone()
+                written = writtenSongs.songsAmong(present)
             } catch (e: IOException) {
                 return SongRestoreEnd(emptyList(), RestoreStop.Failed(e.toString()))
             }
-            Run(zip, songs, placementOf(present), isStopped, onProgress).run()
+            Run(zip, songs, placementOf(present), written, isStopped, onProgress).run()
         }
     }
 
@@ -109,6 +114,7 @@ class SongRestorer(
         private val zip: OpenBackupZip,
         private val songs: List<SongInZip>,
         placement: MusicPlacement,
+        private val written: WrittenSongs,
         private val isStopped: () -> Boolean,
         private val onProgress: (SongRestoreProgress) -> Unit,
     ) {
@@ -123,7 +129,7 @@ class SongRestorer(
 
         /** Null for a song that has to be written, or waits for its twin. */
         private fun outcomeAtOnce(place: SongPlace): SongOutcome? = when (place) {
-            is SongPlace.HereAlready -> SongOutcome.Here(place.path, isNew = false)
+            is SongPlace.HereAlready -> SongOutcome.Here(place.path, isNew = written.has(place.path))
             is SongPlace.InTheWay -> SongOutcome.Missing(SongProblem.IN_THE_WAY, place.path)
             is SongPlace.Add, is SongPlace.Twin -> null
         }
@@ -196,8 +202,10 @@ class SongRestorer(
                 val file = target.create(place, temporaryName)
                 copy(entry, file)
                 stopIfAsked()
+                writtenSongs.add(place.path, entry.sizeBytes)
                 val path = target.publish(file, place)
                 isNamed = true
+                if (path != null && path != place.path) noteOtherName(path, entry.sizeBytes)
                 return if (path == null) SongOutcome.Missing(SongProblem.IN_THE_WAY, place.path) else SongOutcome.Here(path, isNew = true)
             } finally {
                 // By its temporary name, never by its address: after a failure while naming it may be a whole song.
@@ -206,6 +214,15 @@ class SongRestorer(
                 } else {
                     notes.leaveForCleanup(temporaryName)
                 }
+            }
+        }
+
+        /** The song is whole and has its name, so a failure here must not count as one of the song. */
+        private fun noteOtherName(path: String, sizeBytes: Long) {
+            try {
+                writtenSongs.add(path, sizeBytes)
+            } catch (e: IOException) {
+                // Only a restore that is cut off after this one takes the song for the user's own.
             }
         }
 
