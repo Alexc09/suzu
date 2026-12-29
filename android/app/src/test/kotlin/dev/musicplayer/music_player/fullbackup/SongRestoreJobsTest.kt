@@ -1,12 +1,17 @@
 package dev.musicplayer.music_player.fullbackup
 
+import android.content.Context
+import android.content.ContextWrapper
+import android.content.SharedPreferences
 import dev.musicplayer.music_player.fullbackup.SongRestoreJobsKit.Companion.PHONE
 import dev.musicplayer.music_player.songfile.SongFileRoom
+import java.io.IOException
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -228,5 +233,32 @@ class SongRestoreJobsTest {
             SongRestoreStateNote(kit.app).write(state)
             assertEquals(state, SongRestoreStateNote(kit.app).read())
         }
+    }
+
+    /** Its settings can't be written, as on a full phone. */
+    private class FullPhone(base: Context) : ContextWrapper(base) {
+        override fun getSharedPreferences(name: String, mode: Int): SharedPreferences {
+            val real = super.getSharedPreferences(name, mode)
+            return object : SharedPreferences by real {
+                override fun edit(): SharedPreferences.Editor = Unwritten(real.edit())
+            }
+        }
+
+        /** In memory it counts, as with the real one. */
+        private class Unwritten(private val real: SharedPreferences.Editor) : SharedPreferences.Editor by real {
+            override fun putString(key: String, value: String?) = apply { real.putString(key, value) }
+            override fun remove(key: String) = apply { real.remove(key) }
+            override fun commit(): Boolean = false.also { real.commit() }
+        }
+    }
+
+    @Test
+    fun `a restore that could not be forgotten says so, and still waits`() {
+        first.startAndRun()
+        val note = WaitingRestoreNote(FullPhone(kit.app), "first")
+        val waiting = note.read()!!
+        assertThrows(IOException::class.java) { note.forget(waiting.id) }
+        assertEquals(waiting, note.read())
+        assertPlaylistsWait(first)
     }
 }

@@ -113,7 +113,13 @@ class WaitingRestoreNote(
         if (id != notedId()) return
         // First: when the rest fails, what the note itself says of each song still counts.
         writtenSongs.forgetAll()
-        if (preferences.edit().remove(NOTE).commit()) folderOf(id).deleteRecursively()
+        val note = preferences.getString(NOTE, null)
+        if (!preferences.edit().remove(NOTE).commit()) {
+            // In memory it is gone already.
+            preferences.edit().putString(NOTE, note).commit()
+            throw IOException("The note of the restore could not be removed")
+        }
+        folderOf(id).deleteRecursively()
     }
 
     /** For the app's start: deletes what restores of earlier runs left, except for what waits. */
