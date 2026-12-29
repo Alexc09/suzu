@@ -55,8 +55,8 @@ data class SongRestoreProgress(val songsDone: Int, val songCount: Int, val copie
 /**
  * Puts the songs of a full backup back on the phone, one after another. Each one gets its name only when it is whole
  * and compared with its checksum. No file that is here is opened, changed or deleted. Ending at any point leaves whole
- * songs, and a second restore goes on from there. Then the lyrics files of all songs that are here, where none is: they
- * change nothing in what is told of the songs. Blocking.
+ * songs, and a second restore goes on from there. Each new song gets its lyrics file right after it, and at the end so do
+ * all other songs that are here, where none is: they change nothing in what is told of the songs. Blocking.
  */
 @RequiresApi(Build.VERSION_CODES.Q)
 class SongRestorer(
@@ -178,23 +178,35 @@ class SongRestorer(
             for ((song, outcome) in restored) {
                 if (song.lyrics == null || outcome !is SongOutcome.Here) continue
                 if (isStopped()) return RestoreStop.Asked
-                val isThere = try {
-                    lyricsRestorer.add(outcome.path) { fromZip { zip.lyricsOf(song) } }
-                } catch (e: ZipGoneException) {
-                    break
-                } catch (e: SongFileFailedException) {
-                    break
-                } catch (e: IOException) {
-                    if (SongFileProblem.of(e) == SongFileProblem.NO_SPACE) break
-                    false
-                } catch (e: RuntimeException) {
-                    // What the media store throws for a folder or type that it doesn't take.
-                    false
+                when (addLyrics(song, outcome.path)) {
+                    LyricsOutcome.THERE -> Unit
+                    LyricsOutcome.NOT_ADDED -> notAdded++
+                    LyricsOutcome.NO_MORE -> break
                 }
-                if (!isThere) notAdded++
             }
             if (notAdded > 0) Log.i(TAG, "Lyrics files that could not be added: $notAdded")
             return null
+        }
+
+        private fun addLyrics(song: ListedSong, path: String): LyricsOutcome = try {
+            if (lyricsRestorer.add(path) { fromZip { zip.lyricsOf(song) } }) LyricsOutcome.THERE else LyricsOutcome.NOT_ADDED
+        } catch (e: ZipGoneException) {
+            LyricsOutcome.NO_MORE
+        } catch (e: SongFileFailedException) {
+            LyricsOutcome.NO_MORE
+        } catch (e: IOException) {
+            if (SongFileProblem.of(e) == SongFileProblem.NO_SPACE) LyricsOutcome.NO_MORE else LyricsOutcome.NOT_ADDED
+        } catch (e: RuntimeException) {
+            // What the media store throws for a folder or type that it doesn't take.
+            LyricsOutcome.NOT_ADDED
+        }
+
+        /** Before the song counts as done, so that the progress never stands still at the end. The end tries again. */
+        private fun addLyricsOfNew(index: Int) {
+            val song = good[index].song
+            val outcome = outcomes[index]
+            if (androidVersion < Build.VERSION_CODES.R || song.lyrics == null || outcome !is SongOutcome.Here) return
+            addLyrics(song, outcome.path)
         }
 
         /** Null after the last song. */
@@ -202,6 +214,7 @@ class SongRestorer(
             for ((index, place) in places.withIndex()) {
                 if (place !is SongPlace.Add) continue
                 write(index, place)?.let { return it }
+                addLyricsOfNew(index)
                 songsDone++
                 tellProgress()
             }
@@ -308,6 +321,9 @@ class SongRestorer(
             if (isStopped()) throw CancellationException("The restore was stopped")
         }
     }
+
+    /** [NO_MORE]: the next one would fail as well, as the phone is full or the zip is gone. */
+    private enum class LyricsOutcome { THERE, NOT_ADDED, NO_MORE }
 
     private companion object {
         const val TAG = "SongRestorer"

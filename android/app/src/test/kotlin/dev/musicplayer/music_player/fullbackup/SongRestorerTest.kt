@@ -480,6 +480,17 @@ class SongRestorerTest {
     }
 
     @Test
+    fun `the lyrics of a new song are there before it counts as done`() {
+        val paths = listOf("$phone/Music/a.mp3", "$phone/Music/b.mp3", "$phone/Music/c.mp3")
+        storage = Robolectric.setupContentProvider(FakePhoneStorage::class.java, "media")
+        WrittenSongsNote(app).forgetAll()
+        zip = fullBackup(paths.mapIndexed { index, path -> path to madeUpSong(index) }, lyrics = paths.associateWith(::lyricsOf))
+        val lyricsByDone = HashMap<Int, Int>()
+        assertNull(restore(onProgress = { lyricsByDone[it.songsDone] = lyricsFiles().size }).stop)
+        assertEquals(mapOf(0 to 0, 1 to 1, 2 to 2, 3 to 3), lyricsByDone)
+    }
+
+    @Test
     fun `a stop, no room or a lost zip among the lyrics ends only them`() {
         val paths = listOf("$phone/Music/a.mp3", "$phone/Music/b.mp3")
         val here = { paths.forEachIndexed { index, path -> storage.addFile(path, madeUpSong(index)) } }
