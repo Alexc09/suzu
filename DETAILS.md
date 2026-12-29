@@ -378,16 +378,20 @@ purpose, because a wrong name is worse than none.
   When a song has no progression in its own key and at least 10% more of the chord time fits that other key, a
   progression with a usual name there shows. The progressions, their numbers and the sentence "Each
   number is a step of the … scale" use it. Example: a song that repeats Gm–C–F–Dm and was detected as C major gets
-  2-5-1-6 in F major. The key is named in brackets ("2-5-1-6 · Turnaround (in F major)"), and the sheet says why. The key
+  1-6-2-5 in F major. The key is named in brackets ("1-6-2-5 · Turnaround (in F major)"), and the sheet says why. The key
   shown for the song stays C major, and a key with other notes in Song info always counts.
 - **Numbers on the screen** (`progression_numbers.dart`). They count from the key that Song info shows, also after the
   user corrected it; without one, from the key found with the chords. In a minor key 1 is its own first note and the
   steps are those of the natural minor scale: Cm–A♭–E♭–B♭ in C minor is 1-6-3-7, and an A major chord there is ♯6. In a
-  minor key a loop is written from 1 where its name allows that start; the circle of fifths and a loop without a usual
-  name always are, and a phrase keeps its order. The page "Chord progressions" lists every form that a song can show
-  (`progressionFormsOf`): the other orders after "Also", and those in a minor key. It leaves out minor forms that have
-  no 1 and need a ♭ or ♯, such as the Mixolydian vamp's. A corrected key changes neither the names nor which loops show. Lists that belong to no song (Filter
-  songs, smart playlist rules) keep the major numbers.
+  minor key a progression is written from 1 where its name allows that start; the circle of fifths and a loop without a
+  usual name always are. A corrected key changes neither the names nor which loops show. Lists that belong to no song
+  (Filter songs, smart playlist rules) keep the major numbers.
+- **One way to write each progression.** A song shows a progression as the page "Chord progressions" lists it, also when
+  it starts the loop from another chord: Am–F–C–G in C major is 1-5-6-4, "Axis progression". Its marks still begin where
+  the song starts the loop, on the Am. The written form is the first entry of the name in the file that is the same loop
+  (`mainFormOf`). The list (`progressionFormsOf`) has a second one, after "Also", only for more or other chords, such as
+  the royal road with 2-5-1 after it, and the same forms in a minor key. It leaves out minor forms that have no 1 and
+  need a ♭ or ♯, such as the Mixolydian vamp's. A loop of the song's own is written from where the song starts it.
 - **Loops.** A loop has 3 to 8 chords. It counts where it goes round at least twice in a row, with at most one wrong,
   missing or extra chord a round.
 - **Chains.** A stretch of a chain, such as the circle of fifths, has at least 5 chords. It is always
@@ -404,7 +408,7 @@ purpose, because a wrong name is worse than none.
 - **Names.** `chord_progressions.json` has 27 names in 44 entries, for example the axis progression (1-5-6m-4), the
   turnaround, the canon, the 12-bar blues and stretches of the circle of fifths (at least 5 chords). One loop can have
   other names from other starting chords, so where the loop starts decides the name. When another start is about as
-  likely, only the numbers show, in the order of the likeliest name. Each name has a group, such as jazz, for a list of all of them; the group decides no
+  likely, only the numbers show, as the list writes the likeliest name. Each name has a group, such as jazz, for a list of all of them; the group decides no
   names. The source of each name is in `assets/config/README.md`.
 - **The heart of a loop** (`progression_hearts.dart`). A loop of the song's own that has a whole progression with a usual
   name in it shows as that one: 4-1-2-5-1 as 2-5-1, "Two-five-one". Each whole round then has its own mark, as for a

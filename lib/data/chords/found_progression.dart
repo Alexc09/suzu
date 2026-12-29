@@ -16,7 +16,8 @@ class FoundProgression {
     this.keyMove = 0,
   });
 
-  /// Counted from the first note of the key found with the chords, also with a [keyMove].
+  /// Counted from the first note of the key found with the chords, also with a [keyMove]. In the order
+  /// of the list, so its [stretches] can start with another one of them.
   final List<ProgressionStep> steps;
 
   /// Its name and numbers count from a key this many semitones higher, because that one fits the song's

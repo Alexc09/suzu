@@ -41,6 +41,21 @@ SongChords _twoLoopsOutsideKey() => madeUpChords([
     ]) ...[for (var round = 0; round < 2; round++) ...loop, (null, '', 12.0)],
 ]);
 
+/// Two wrong chords, then Dm, B♭, F, C in F major from 0:04 to 0:52 and from 1:00 to 1:48.
+SongChords _axisFromItsSix() => madeUpChords([
+  (8, 'm', 4.0),
+  (6, '', 4.0),
+  for (var i = 0; i < 2; i++) ...[
+    for (var round = 0; round < 6; round++) ...[
+      (2, 'm', 4.0),
+      (10, '', 4.0),
+      (5, '', 4.0),
+      (0, '', 4.0),
+    ],
+    (null, '', 16.0),
+  ],
+]);
+
 /// Where the same cards show.
 enum _Place { sheet, songInfo }
 
@@ -222,6 +237,29 @@ void main() {
         expect(_hostOf(kit).playSongFromCalls, isEmpty);
         await kit.close();
       });
+
+      testWidgets(
+        'a loop that starts on its 6: numbers and chords as in the list, and a mark plays '
+        'from the 6',
+        (tester) async {
+          usePhoneWindow(tester);
+          final kit = ChordsKit(tester);
+          await kit.open(chords: _axisFromItsSix(), positionMs: 190000, opensChords: false);
+          await _open(tester, kit, place);
+          expect(
+            find.bySemanticsLabel(
+              RegExp('1, 5, 6, 4, Axis progression\nF major, C major, D minor, B flat major'),
+            ),
+            findsOneWidget,
+          );
+          for (final (tapped, playsFrom) in [(6.0, 4), (70.0, 60)]) {
+            await _tapAt(tester, kit, tapped);
+            expect(kit.player.state.positionMs, playsFrom * 1000, reason: 'a tap at $tapped s');
+            expect(find.text('Playing from ${playsFrom == 60 ? '1:00' : '0:04'}'), findsOneWidget);
+          }
+          await kit.close();
+        },
+      );
 
       testWidgets('a tap near a mark or between two plays the nearest one', (tester) async {
         usePhoneWindow(tester);

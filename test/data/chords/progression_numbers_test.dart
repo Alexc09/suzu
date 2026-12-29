@@ -45,9 +45,9 @@ void main() {
     }
   });
 
-  test('a chain goes from 1 in a minor key, a phrase keeps the start of its rounds', () {
+  test('a chain and a phrase go from 1 in a minor key too', () {
     expect(_shown('Fm B♭ E♭ A♭ Ddim G7 Cm', isMinor: true), ('1-4-7-3-6-2-5', 'circleOfFifths'));
-    expect(_shown('Fm Gm A♭ Fm E♭ B♭ Cm A♭ Gm', isMinor: true), ('3-7-1-6', 'axis'));
+    expect(_shown('Fm Gm A♭ Fm E♭ B♭ Cm A♭ Gm', isMinor: true), ('1-6-3-7', 'axis'));
   });
 
   test('a common loop without a usual name is written as in the list', () {
@@ -85,10 +85,13 @@ void main() {
     }
   });
 
-  test('all forms of a progression, the usual one first', () {
+  test('one form for each progression, and one more only for more or other chords', () {
     for (final (name, major, minor) in [
-      ('axis', '1-5-6-4 6-4-1-5 4-1-5-6 5-6-4-1', '1-6-3-7 3-7-1-6 6-3-7-1 7-1-6-3'),
-      ('fifties', '1-6-4-5 4-5-1-6', '3-1-6-7 6-7-3-1'),
+      ('axis', '1-5-6-4', '1-6-3-7'),
+      ('fifties', '1-6-4-5', '3-1-6-7'),
+      ('komuro', '6-4-5-1', '1-6-7-3'),
+      ('turnaround', '1-6-2-5 3-6-2-5', '3-1-4-7 5-1-4-7'),
+      ('royalRoad', '4-5-3-6 4-5-3-6-2-5-1', '6-7-5-1 6-7-5-1-4-7-3'),
       ('circleOfFifths', '6-2-5-1 1-4-7-3-6-2-5', '1-4-7-3 1-4-7-3-6-2-5'),
       ('twoFiveOne', '2-5-1', '4-7-3'),
       ('minorTwoFiveOne', '7-3-6', '2-5-1'),
@@ -98,6 +101,22 @@ void main() {
       final forms = progressionFormsOf(name, realKnownProgressions);
       String text(List<List<String>> forms) => forms.map((form) => form.join('-')).join(' ');
       expect((text(forms.major), text(forms.minor)), (major, minor), reason: name);
+    }
+  });
+
+  test('no progression is in the list a second time only from another chord', () {
+    for (final name in {for (final known in realKnownProgressions) known.name}) {
+      final (:major, :minor) = progressionFormsOf(name, realKnownProgressions);
+      for (final forms in [major, minor]) {
+        final loops = {
+          for (final form in forms)
+            ([
+              for (var start = 0; start < form.length; start++)
+                [...form.skip(start), ...form.take(start)].join('-'),
+            ]..sort()).first,
+        };
+        expect(loops, hasLength(forms.length), reason: '$name: $forms');
+      }
     }
   });
 

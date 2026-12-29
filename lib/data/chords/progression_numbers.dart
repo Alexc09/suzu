@@ -2,6 +2,7 @@ import 'chord_names.dart';
 import 'chord_quality.dart';
 import 'chord_timeline.dart';
 import 'known_progressions.dart';
+import 'own_progression.dart' show mainFormOf;
 import 'progression_finder.dart';
 import 'progression_key.dart';
 import 'progression_steps.dart';
@@ -68,12 +69,12 @@ class SongStepNumbers {
       numberOf((semitones: semitones - _moveOf(progression), isMinor: isMinor)),
   ];
 
-  /// In a minor key a loop is usually written from 1, as 1-6-3-7. [progression] starts there when it is
-  /// the same one from that start too; otherwise the start is what gives it its name. A loop that is not
-  /// in [known] stays as the song starts it, and a phrase as its rounds start.
+  /// In a minor key a progression is usually written from 1, as 1-6-3-7. [progression] starts there when
+  /// it is the same one from that start too; otherwise the start is what gives it its name. A loop that is
+  /// not in [known] stays as the song starts it.
   FoundProgression inUsualOrder(FoundProgression progression, List<KnownProgression> known) {
     final name = progression.name;
-    if (!_isMinor || name == null || progression.isPhrase) return progression;
+    if (!_isMinor || name == null) return progression;
     final steps = progression.steps;
     final start = _startInMinor(
       [for (final step in steps) pitchClass(step.semitones - progression.keyMove)],
@@ -87,7 +88,8 @@ class SongStepNumbers {
   }
 }
 
-/// The ways that songs write one progression: each in the order that a song can show it in.
+/// How one progression is written in a major and in a minor key: once for each of its entries that has
+/// more or other chords, never again for another starting chord.
 typedef ProgressionForms = ({List<List<String>> major, List<List<String>> minor});
 
 /// The 6 of the major scale is the 1 of its relative minor scale.
@@ -99,19 +101,18 @@ const int _minorHome = 9;
 ProgressionForms progressionFormsOf(String name, List<KnownProgression> known) {
   final major = <String, List<String>>{};
   final minor = <String, List<String>>{};
-  for (final entry in known.where((progression) => progression.name == name)) {
+  final entries = known.where((progression) => progression.name == name);
+  for (final entry in entries.where((entry) => identical(mainFormOf(entry, known), entry))) {
     major.putIfAbsent(entry.numbers, () => entry.numbers.split('-'));
     final steps = [for (final step in entry.steps) step.semitones];
     final start = _startInMinor(steps, name: name, known: known, home: _minorHome);
-    for (final from in {start, if (entry.hasUsualName && !entry.isChain) 0}) {
-      final numbers = [
-        for (final step in [...steps.skip(from), ...steps.take(from)])
-          stepNumber(pitchClass(step - _minorHome), isMinor: true),
-      ];
-      final hasSign = numbers.any((number) => number.length > 1);
-      if (!hasSign || steps.contains(_minorHome)) {
-        minor.putIfAbsent(numbers.join('-'), () => numbers);
-      }
+    final numbers = [
+      for (final step in [...steps.skip(start), ...steps.take(start)])
+        stepNumber(pitchClass(step - _minorHome), isMinor: true),
+    ];
+    final hasSign = numbers.any((number) => number.length > 1);
+    if (!hasSign || steps.contains(_minorHome)) {
+      minor.putIfAbsent(numbers.join('-'), () => numbers);
     }
   }
   return (major: major.values.toList(), minor: minor.values.toList());

@@ -13896,7 +13896,7 @@ abstract class AppLocalizations {
   /// **'Each number is a step of the {key} scale, so 1 is {note}.'**
   String chordProgressionText(String key, String note);
 
-  /// A progression whose numbers count from another key than the one shown for the song, because its chords fit that key better: under the seek bar, in the sheet 'Chord progression' and in Song info. {progression}: '2-5-1-6 · Turnaround', only the numbers, or only the name. {key} follows Pitch and the capo.
+  /// A progression whose numbers count from another key than the one shown for the song, because its chords fit that key better: under the seek bar, in the sheet 'Chord progression' and in Song info. {progression}: '1-6-2-5 · Turnaround', only the numbers, or only the name. {key} follows Pitch and the capo.
   ///
   /// In en, this message translates to:
   /// **'{progression} (in {key})'**
@@ -17136,7 +17136,7 @@ abstract class AppLocalizations {
   /// **'The same chords repeat, but not all of them fit the song’s key, {key}. The key may be wrong, so the numbers may be off.'**
   String chordProgressionKeyUnsure(String key);
 
-  /// Page Chord progressions, under the numbers of a progression: the other orders in which songs show the same one.
+  /// Page Chord progressions, under the numbers of a progression: the same one with more or other chords.
   ///
   /// In en, this message translates to:
   /// **'Also {numbers}'**

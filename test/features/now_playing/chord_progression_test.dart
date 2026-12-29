@@ -178,7 +178,7 @@ void main() {
     await kit.close();
   });
 
-  /// Gm, C, F, Dm with the key taken for C major: 2-5-1-6 in F.
+  /// Gm, C, F, Dm with the key taken for C major: a turnaround in F that starts on its 2.
   SongChords aFifthOff({int up = 0}) => madeUpChords([
     for (var round = 0; round < 12; round++)
       for (final (root, quality) in [(7, 'm'), (0, ''), (5, ''), (2, 'm')])
@@ -191,13 +191,13 @@ void main() {
     usePhoneWindow(tester);
     final kit = ChordsKit(tester);
     await kit.open(chords: aFifthOff());
-    expect(_shownLine(tester), '2-5-1-6 · Turnaround (in F major)');
+    expect(_shownLine(tester), '1-6-2-5 · Turnaround (in F major)');
     expect(
-      find.bySemanticsLabel('Chord progression: 2, 5, 1, 6, Turnaround (in F major)'),
+      find.bySemanticsLabel('Chord progression: 1, 6, 2, 5, Turnaround (in F major)'),
       findsOneWidget,
     );
     await _openSheet(tester, kit);
-    expect(_inSheet(tester).single, startsWith('2-5-1-6 Turnaround (in '));
+    expect(_inSheet(tester).single, startsWith('1-6-2-5 Turnaround (in '));
     // The name stands out, the key behind it is quiet.
     final name = tester
         .widgetList<RichText>(find.byType(RichText))
@@ -221,8 +221,8 @@ void main() {
     expect((styleAt(1).fontWeight, styleAt(1).color), (FontWeight.w400, colors.onSurfaceVariant));
     expect(
       find.bySemanticsLabel(
-        'Chord progression: 2, 5, 1, 6, Turnaround (in F major)\n'
-        'G minor, C major, F major, D minor',
+        'Chord progression: 1, 6, 2, 5, Turnaround (in F major)\n'
+        'F major, D minor, G minor, C major',
       ),
       findsOneWidget,
     );
@@ -247,7 +247,7 @@ void main() {
         .read(chordsSettingsProvider.notifier)
         .change((settings) => settings.withCapo(2));
     await kit.settle();
-    expect(_shownLine(tester), '2-5-1-6 · Turnaround (in B$_sign major)');
+    expect(_shownLine(tester), '1-6-2-5 · Turnaround (in B$_sign major)');
     expect(find.bySemanticsLabel(RegExp(r'Turnaround \(in B flat major\)$')), findsOneWidget);
     await _openSheet(tester, kit);
     expect(
@@ -261,7 +261,7 @@ void main() {
     usePhoneWindow(tester);
     final kit = ChordsKit(tester);
     await kit.open(chords: aFifthOff(), keyTag: 'F major');
-    expect(_shownLine(tester), '2-5-1-6 · Turnaround');
+    expect(_shownLine(tester), '1-6-2-5 · Turnaround');
     await _openSheet(tester, kit);
     expect(find.bySemanticsLabel(RegExp('fit this key better')), findsNothing);
     await kit.close();
@@ -276,9 +276,9 @@ void main() {
       expect(
         _shownLine(tester),
         anyOf(
-          '2-5-1-6 · Turnaround (in D$_sign major)',
-          '2-5-1-6 (in D$_sign major)',
-          '2-5-1-6',
+          '1-6-2-5 · Turnaround (in D$_sign major)',
+          '1-6-2-5 (in D$_sign major)',
+          '1-6-2-5',
           isNull,
         ),
       );
