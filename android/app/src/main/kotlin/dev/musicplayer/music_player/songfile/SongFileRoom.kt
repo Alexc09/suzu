@@ -41,13 +41,15 @@ class SongFileRoom(
     /** For a file that is written straight into the picked folder, so its storage holds it once and no other does. */
     fun checkWrittenOnce(expectedBytes: Long, treeUri: Uri): SongFileRoomCheck {
         val cardId = cardIdOf(treeUri)
+        val isOnPhone = cardId == null && (storageRootOf(treeUri) != null || treeUri.authority == DOWNLOADS_AUTHORITY)
         val freeBytes = when {
             cardId != null -> freeBytesIn(File(STORAGE, cardId))
-            storageRootOf(treeUri) != null || treeUri.authority == DOWNLOADS_AUTHORITY -> freeBytesIn(privateFolder.parentFile ?: privateFolder)
+            isOnPhone -> freeBytesIn(privateFolder.parentFile ?: privateFolder)
             // A cloud folder, or one on another computer: its size is not known.
             else -> null
         }
-        return answer(Room(expectedBytes + SPARE_BYTES, freeBytes), expectedBytes, cardId)
+        val spareBytes = if (isOnPhone) SPARE_BYTES_ON_PHONE else SPARE_BYTES
+        return answer(Room(expectedBytes + spareBytes, freeBytes), expectedBytes, cardId)
     }
 
     private fun answer(room: Room, expectedBytes: Long, cardId: String?): SongFileRoomCheck {
@@ -86,6 +88,12 @@ class SongFileRoom(
 
         /** Left free, as a phone without any room stops working well, and the size is an estimate. */
         const val SPARE_BYTES = 16L * 1024 * 1024
+
+        /**
+         * Left free on the phone's own storage by [checkWrittenOnce], for a file of many GB: after it the small automatic
+         * backups, the app's own notes and Android itself still need room.
+         */
+        const val SPARE_BYTES_ON_PHONE = 500L * 1024 * 1024
 
         private const val FAT = "vfat"
         private const val MOUNTS = "/proc/self/mounts"

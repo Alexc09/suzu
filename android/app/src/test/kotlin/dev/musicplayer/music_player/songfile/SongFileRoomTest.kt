@@ -67,8 +67,12 @@ class SongFileRoomTest {
         cardFree = needed
         phoneFree = 0
         assertEquals(SongFileRoomCheck(needed, needed, null), once(14 * MB, card))
+        val onPhone = 14 * MB + 500 * MB
         for (folder in listOf(tree("primary:Songs"), tree("home:"), tree("raw:1", DOWNLOADS))) {
-            assertEquals(SongFileRoomCheck(needed, 0, SongFileProblem.NO_SPACE), once(14 * MB, folder))
+            phoneFree = onPhone - 1
+            assertEquals(SongFileRoomCheck(onPhone, onPhone - 1, SongFileProblem.NO_SPACE), once(14 * MB, folder))
+            phoneFree = onPhone
+            assertEquals(SongFileRoomCheck(onPhone, onPhone, null), once(14 * MB, folder))
         }
         assertEquals("a cloud folder", SongFileRoomCheck(needed, null, null), once(14 * MB, tree("x", "com.cloud")))
         cardFree = Long.MAX_VALUE

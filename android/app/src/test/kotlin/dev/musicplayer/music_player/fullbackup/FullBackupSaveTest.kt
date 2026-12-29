@@ -277,7 +277,7 @@ class FullBackupSaveTest {
 
     @Test
     fun `a storage that gets full or takes no larger file is told apart`() {
-        phoneFree = 20L * 1024 * 1024
+        phoneFree = 600L * 1024 * 1024
         onSync = { throw ErrnoException("fsync", OsConstants.ENOSPC) }
         val end = save(treeUri = PHONE) as FullBackupEnd.NoRoom
         assertEquals(phoneFree, end.freeBytes)
@@ -294,10 +294,10 @@ class FullBackupSaveTest {
     fun `without room not one byte is written`() {
         phoneFree = 10L * 1024 * 1024
         cardFree = 10L * 1024 * 1024
-        for (place in listOf(PHONE, CARD)) {
+        for ((place, spare) in listOf(PHONE to 500L, CARD to 16L)) {
             val end = save(treeUri = place) { _, _ -> throw AssertionError("It began to write") } as FullBackupEnd.NoRoom
             assertEquals(10L * 1024 * 1024, end.freeBytes)
-            assertTrue("${end.neededBytes}", end.neededBytes in 16L * 1024 * 1024 + 900_000..18L * 1024 * 1024)
+            assertTrue("${end.neededBytes}", end.neededBytes in spare * 1024 * 1024 + 900_000..(spare + 2) * 1024 * 1024)
         }
         assertNothingIsLeft()
     }
