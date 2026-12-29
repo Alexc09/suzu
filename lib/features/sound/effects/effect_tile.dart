@@ -94,9 +94,7 @@ class _EffectTileState extends ConsumerState<EffectTile> {
   @override
   Widget build(BuildContext context) {
     final amount = ref.watch(effectsProvider.select((state) => state.amountOf(_effect)));
-    final hasOwnSettings = ref.watch(
-      effectsProvider.select((state) => state.hasOwnSettings(_effect)),
-    );
+    final areSettingsChanged = ref.watch(areEffectSettingsChangedProvider(_effect));
     final isOpen = ref.watch(openEffectSettingsProvider.select((open) => open == _effect));
     // The Filter tile shows where it cuts, which its Type changes.
     _filterType = _effect == SoundEffect.filter
@@ -124,10 +122,16 @@ class _EffectTileState extends ConsumerState<EffectTile> {
       child: Stack(
         fit: StackFit.passthrough,
         children: [
-          _ground(amount, at: at, middle: middle, isOpen: isOpen, hasOwnSettings: hasOwnSettings),
+          _ground(
+            amount,
+            at: at,
+            middle: middle,
+            isOpen: isOpen,
+            areSettingsChanged: areSettingsChanged,
+          ),
           EffectSettingsButton(
             key: _controlKey,
-            label: _controlLabel(hasOwnSettings: hasOwnSettings),
+            label: _controlLabel(areSettingsChanged: areSettingsChanged),
             isOpen: isOpen,
             onPressed: () => ref.read(openEffectSettingsProvider.notifier).toggle(_effect),
           ),
@@ -136,10 +140,10 @@ class _EffectTileState extends ConsumerState<EffectTile> {
     );
   }
 
-  String _controlLabel({required bool hasOwnSettings}) {
+  String _controlLabel({required bool areSettingsChanged}) {
     final l10n = AppLocalizations.of(context);
     final name = EffectsWording(l10n).nameOf(_effect);
-    return hasOwnSettings ? l10n.effectsSettingsChanged(name) : l10n.effectsSettingsOf(name);
+    return areSettingsChanged ? l10n.effectsSettingsChanged(name) : l10n.effectsSettingsOf(name);
   }
 
   Widget _ground(
@@ -147,17 +151,23 @@ class _EffectTileState extends ConsumerState<EffectTile> {
     required double at,
     required double middle,
     required bool isOpen,
-    required bool hasOwnSettings,
+    required bool areSettingsChanged,
   }) {
     return TileGround(
       filled: TileGround.between(at, middle),
       middle: _effect == SoundEffect.stereoWidth ? middle : null,
       isHeld: _isHeld,
-      builder: (filled) => _content(amount, filled, hasOwnSettings: hasOwnSettings, isOpen: isOpen),
+      builder: (filled) =>
+          _content(amount, filled, areSettingsChanged: areSettingsChanged, isOpen: isOpen),
     );
   }
 
-  Widget _content(int amount, Rect filled, {required bool hasOwnSettings, required bool isOpen}) {
+  Widget _content(
+    int amount,
+    Rect filled, {
+    required bool areSettingsChanged,
+    required bool isOpen,
+  }) {
     final wording = EffectsWording(AppLocalizations.of(context));
     _TileFace face(Color color, {required bool isOnFill}) => _TileFace(
       effect: _effect,
@@ -168,7 +178,7 @@ class _EffectTileState extends ConsumerState<EffectTile> {
       hasAmountBelowName: widget.hasAmountBelowName,
       mark: EffectSettingsMark(
         isOpen: isOpen,
-        isChanged: hasOwnSettings,
+        isChanged: areSettingsChanged,
         isOnFill: isOnFill,
         textColor: color,
       ),
@@ -177,7 +187,7 @@ class _EffectTileState extends ConsumerState<EffectTile> {
     final words = _slider(
       amount,
       wording,
-      hasOwnSettings: hasOwnSettings,
+      areSettingsChanged: areSettingsChanged,
       child: TwoToneWords(filled: filled, builder: face),
     );
     if (_effect != SoundEffect.reverb) return words;
@@ -193,13 +203,13 @@ class _EffectTileState extends ConsumerState<EffectTile> {
   Widget _slider(
     int amount,
     EffectsWording wording, {
-    required bool hasOwnSettings,
+    required bool areSettingsChanged,
     required Widget child,
   }) {
     final l10n = AppLocalizations.of(context);
     String valueOf(int amount) {
       final value = wording.amount(_effect, amount, filterType: _filterType);
-      return hasOwnSettings ? l10n.effectsOwnSettings(value) : value;
+      return areSettingsChanged ? l10n.effectsOwnSettings(value) : value;
     }
 
     final more = _tuning.snapped(_effect, amount + _tuning.step);

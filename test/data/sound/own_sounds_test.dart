@@ -75,6 +75,126 @@ void main() {
     return c;
   }
 
+  group('a change that is turned back leaves the sound picked again', () {
+    /// Each one there and back, by hand.
+    final changes = <String, (void Function(EffectsController), void Function(EffectsController))>{
+      'an amount': (
+        (e) => e.setAmount(SoundEffect.compressor, 40),
+        (e) => e.setAmount(SoundEffect.compressor, 60),
+      ),
+      'a drag of an amount': (
+        (e) => e.setAmount(SoundEffect.compressor, 0, amountBefore: 60),
+        (e) => e
+          ..setAmount(SoundEffect.compressor, 60, amountBefore: 60)
+          ..endDrag(),
+      ),
+      'an effect off and on': (
+        (e) => e.toggle(SoundEffect.compressor),
+        (e) => e.toggle(SoundEffect.compressor),
+      ),
+      'one more effect': (
+        (e) => e.setAmount(SoundEffect.delay, 30),
+        (e) => e.setAmount(SoundEffect.delay, 0),
+      ),
+      'a knob': (
+        (e) => e.setSetting(EffectSetting.compressorRatio, 3),
+        (e) => e.setSetting(EffectSetting.compressorRatio, 8),
+      ),
+      'a drag of a knob': (
+        (e) => e.setSetting(EffectSetting.compressorRatio, 3, isDragged: true),
+        (e) => e
+          ..setSetting(EffectSetting.compressorRatio, 8, isDragged: true)
+          ..endDrag(),
+      ),
+      'a knob the sound leaves alone': (
+        (e) => e.setSetting(EffectSetting.compressorAttack, 20),
+        (e) => e.setSetting(
+          EffectSetting.compressorAttack,
+          const EffectsTuning()
+              .settingOf(EffectSetting.compressorAttack)
+              .standardIn(ReverbRoom.stage),
+        ),
+      ),
+      'the speed': ((e) => e.setSoundSpeed(1.3), (e) => e.setSoundSpeed(1.1)),
+      'the speed out of it and in': ((e) => e.toggleSpeed(), (e) => e.toggleSpeed()),
+      'a pitch': ((e) => e.setSoundPitch(2), (e) => e.setSoundPitch(0)),
+      'the switch Pitch follows speed': (
+        (e) => e.setSoundPitchFollowsSpeed(isOn: true),
+        (e) => e
+          ..setSoundPitchFollowsSpeed(isOn: false)
+          ..setSoundPitch(0),
+      ),
+    };
+    for (final MapEntry(key: name, value: (change, back)) in changes.entries) {
+      test('$name, also after a restart', () async {
+        final c = await startWithGym();
+        final id = idOf(c, 'Gym');
+        change(effects(c));
+        expect((summary(c).pickedId, summary(c).startedFromId), (null, id));
+        back(effects(c));
+        expect((summary(c).pickedId, summary(c).startedFromId), (id, null));
+        await pumpEventQueue();
+        expect(summary(await start()).pickedId, id);
+      });
+    }
+
+    test('every ready-made sound: a room, an amount and the speed', () async {
+      final c = await start();
+      for (final sound in const EffectsTuning().readyMade) {
+        effects(c).pickSound(sound.id);
+        final before = c.read(effectsProvider).effects;
+        final speed = effects(c).content.speedPitch.speed;
+        effects(c)
+          ..setAmount(SoundEffect.chorus, before.chorus == 50 ? 60 : 50)
+          ..setSoundSpeed(speed == 1.5 ? 1.4 : 1.5);
+        expect(summary(c).startedFromId, sound.id);
+        effects(c)
+          ..setAmount(SoundEffect.chorus, before.chorus)
+          ..setSoundSpeed(speed ?? 1);
+        expect(summary(c).pickedId, sound.id, reason: sound.id);
+      }
+    });
+
+    test('a drag that only comes past the sound’s value does not pick it', () async {
+      final c = await startWithGym();
+      effects(c)
+        ..setAmount(SoundEffect.compressor, 50, amountBefore: 60)
+        ..setAmount(SoundEffect.compressor, 60, amountBefore: 60);
+      expect(summary(c).pickedId, isNull);
+      effects(c)
+        ..setAmount(SoundEffect.compressor, 70, amountBefore: 60)
+        ..endDrag();
+      expect(summary(c).startedFromId, idOf(c, 'Gym'));
+    });
+
+    test('a file of an older version that has it as changed', () async {
+      final c = await startWithGym();
+      final id = idOf(c, 'Gym');
+      final older = {...settings.saved, EffectsStore.startedFromKey: id};
+      older[EffectsStore.pickedKey] = null;
+      settings = InMemorySettingsStore(older);
+      expect(summary(await start()).pickedId, id);
+    });
+  });
+
+  test('the mark on a tile: its knobs are no longer those of the sound', () async {
+    final c = await startWithGym();
+    bool isMarked() => c.read(areEffectSettingsChangedProvider(SoundEffect.compressor));
+    c.listen(areEffectSettingsChangedProvider(SoundEffect.compressor), (_, _) {});
+    expect(isMarked(), isFalse);
+    effects(c).setSetting(EffectSetting.compressorRatio, 3);
+    expect(isMarked(), isTrue);
+    effects(c).resetSettings(SoundEffect.compressor);
+    expect(isMarked(), isTrue, reason: 'the standard is not what Gym has');
+    effects(c).setSetting(EffectSetting.compressorRatio, 8);
+    expect(isMarked(), isFalse);
+    effects(c).clear();
+    effects(c)
+      ..setAmount(SoundEffect.compressor, 60)
+      ..setSetting(EffectSetting.compressorRatio, 8);
+    expect(isMarked(), isTrue, reason: 'set by hand: against the standard');
+  });
+
   group('changed', () {
     test('names the sound it started from until it is picked, cleared or all off', () async {
       final c = await start();

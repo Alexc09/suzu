@@ -139,14 +139,15 @@ class EffectsController extends Notifier<EffectsState> {
     speedPitch: _speedPitch.snappedSound(content.speedPitch),
   );
 
-  /// [state] with its sound picked only while it plays just like that, and forgotten when it is gone.
-  /// What plays and what is picked are saved apart, so the app can have been closed between the two.
+  /// [state] with its sound picked while it plays just like that, also after a change was turned back,
+  /// and forgotten when it is gone. What plays and what is picked are saved apart, so the app can have
+  /// been closed between the two.
   EffectsState _withKnownSource(EffectsState state) {
     final id = state.sourceId;
     final saved = _contentOf(id);
     if (saved == null) return state.withSource();
-    final isAsSaved = state.pickedId != null && _isSame(saved, _contentIn(state.effects));
-    return isAsSaved ? state : state.withSource(startedFromId: id);
+    final isAsSaved = _isSame(saved, _contentIn(state.effects));
+    return isAsSaved ? state.withSource(pickedId: id) : state.withSource(startedFromId: id);
   }
 
   bool _isSame(SoundContent a, SoundContent b) => _fitted(a) == _fitted(b);
@@ -216,21 +217,41 @@ class EffectsController extends Notifier<EffectsState> {
         effects: state.effects.copyWith(room: room, settings: _without(SoundEffect.reverb)),
       ),
     );
+    _settle();
   }
+
+  /// Whether [effect]'s settings are no longer those of the sound in use, or while that does not set
+  /// them, the standard: the tile shows a mark.
+  bool areSettingsChanged(SoundEffect effect) {
+    final source = _contentOf(state.sourceId)?.effects;
+    final isSetBySource =
+        source != null &&
+        effect.amountIn(source) != 0 &&
+        (effect != SoundEffect.reverb || source.room == state.effects.room);
+    return !mapEquals(
+      _shownSettingsOf(effect, state.effects),
+      isSetBySource ? _shownSettingsOf(effect, source) : const {},
+    );
+  }
+
+  static Map<EffectSetting, double> _shownSettingsOf(SoundEffect effect, SoundEffects effects) => {
+    for (final MapEntry(key: setting, :value) in effects.settings.entries)
+      if (setting.effect == effect && !setting.isHidden) setting: value,
+  };
 
   /// The value [setting] plays with: its own, or the standard (the reverb's is its room's).
   double settingOf(EffectSetting setting) =>
       state.effects.settings[setting] ?? _tuning.settingOf(setting).standardIn(state.effects.room);
 
   /// Sets one of an effect's own settings to the nearest step, also while the effect is off (it waits
-  /// for it). The standard value is kept as no setting at all.
-  void setSetting(EffectSetting setting, num value) {
+  /// for it). The standard value is kept as no setting at all. A drag ends with [endDrag].
+  void setSetting(EffectSetting setting, num value, {bool isDragged = false}) {
     if (!_isLoaded) return;
     final tuning = _tuning.settingOf(setting);
     final next = tuning.snapped(value);
     final settings = {...state.effects.settings}..remove(setting);
     if (next != tuning.standardIn(state.effects.room)) settings[setting] = next;
-    _changeSettings(setting.effect, settings);
+    _changeSettings(setting.effect, settings, isDragged: isDragged);
   }
 
   /// "Standard sound": [effect]'s settings back to the standard; its amount stays.
@@ -243,13 +264,18 @@ class EffectsController extends Notifier<EffectsState> {
       {...state.effects.settings}..removeWhere((setting, _) => setting.effect == effect);
 
   /// A change to an effect that is on is no longer the picked sound.
-  void _changeSettings(SoundEffect effect, Map<EffectSetting, double> settings) {
+  void _changeSettings(
+    SoundEffect effect,
+    Map<EffectSetting, double> settings, {
+    bool isDragged = false,
+  }) {
     if (mapEquals(settings, state.effects.settings)) return _saveAgain();
     _change(
       _unpickedIf(
         state.amountOf(effect) != 0,
       ).copyWith(effects: state.effects.copyWith(settings: Map.unmodifiable(settings))),
     );
+    if (!isDragged) _settle();
   }
 
   EffectsState _unpickedIf(bool isSoundChanged) => isSoundChanged ? state.unpicked : state;
@@ -472,8 +498,15 @@ class EffectsController extends Notifier<EffectsState> {
 
   /// With nothing left of the sound, the bar with Clear is gone: a speed moved to 1× is then the
   /// user's own, not a loan that nothing could give back. And there is no sound left that it came from.
+  /// With everything back as the sound has it, that sound is the picked one again.
   void _settle({bool tells = true}) {
-    if (!_isLoaded || _isAnySet) return;
+    if (!_isLoaded) return;
+    if (_isAnySet) {
+      if (state.startedFromId == null) return;
+      final known = _withKnownSource(state);
+      if (known != state) _change(known, tells: tells);
+      return;
+    }
     _deletedSourceId = null;
     if (state.startedFromId != null) _change(state.withSource(), tells: tells);
     final value = ref.read(speedPitchProvider);
@@ -554,6 +587,22 @@ class EffectsController extends Notifier<EffectsState> {
 }
 
 final effectsProvider = NotifierProvider<EffectsController, EffectsState>(EffectsController.new);
+
+/// See [EffectsController.areSettingsChanged].
+final areEffectSettingsChangedProvider = Provider.autoDispose.family<bool, SoundEffect>((
+  ref,
+  effect,
+) {
+  ref
+    ..watch(ownSoundsProvider)
+    // Not the amounts: they change all the time during a drag.
+    ..watch(
+      effectsProvider.select(
+        (state) => (state.effects.settings, state.effects.room, state.sourceId),
+      ),
+    );
+  return ref.read(effectsProvider.notifier).areSettingsChanged(effect);
+});
 
 final effectsSummaryProvider = Provider<EffectsSummary>(
   (ref) => EffectsSummary.of(

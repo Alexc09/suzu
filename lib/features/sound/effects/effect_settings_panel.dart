@@ -318,12 +318,12 @@ class _SettingSliderState extends ConsumerState<_SettingSlider> {
     if (_setting.isAppliedOnRelease) {
       setState(() => _held = snapped);
     } else {
-      ref.read(effectsProvider.notifier).setSetting(_setting, snapped);
+      ref.read(effectsProvider.notifier).setSetting(_setting, snapped, isDragged: true);
     }
   }
 
   void _letGo(SettingTuning tuning, double value) {
-    if (!_setting.isAppliedOnRelease) return;
+    if (!_setting.isAppliedOnRelease) return ref.read(effectsProvider.notifier).endDrag();
     ref.read(effectsProvider.notifier).setSetting(_setting, tuning.snapped(value));
     setState(() => _held = null);
   }
