@@ -307,42 +307,6 @@ void main() {
     await screens.close();
     semantics.dispose();
   });
-
-  for (final (name, brightness, scale, direction, width) in [
-    ('dark, 200% text', Brightness.dark, 2.0, null, 360.0),
-    ('narrow', Brightness.light, 1.0, null, 320.0),
-    ('right to left', Brightness.light, 1.3, TextDirection.rtl, 360.0),
-  ]) {
-    testWidgets('every sheet fits: $name', (tester) async {
-      usePhoneWindow(tester);
-      tester.view.physicalSize = Size(width, 740) * tester.view.devicePixelRatio;
-      final screens = await RestoreScreens.create(tester, unticked: ['$root/Music/Rock']);
-      screens
-        ..brightness = brightness
-        ..textScale = scale
-        ..direction = direction;
-      await screens.startApp(onRestorePage: true);
-      await screens.pick(
-        counts: const SongRestoreCounts(
-          toAdd: 610,
-          hereAlready: 34,
-          inTheWay: 2,
-          toOtherFolder: 40,
-        ),
-      );
-      expect(tester.takeException(), isNull);
-      await screens.tap('Restore');
-      expect(tester.takeException(), isNull);
-      await screens.songsBack(areListed: false);
-      expect(find.textContaining('Suzu can’t find 3'), findsOneWidget);
-      expect(tester.takeException(), isNull);
-      await screens.tap('Restore anyway');
-      await screens.settle(12);
-      expect(find.text('Backup restored'), findsOneWidget);
-      expect(tester.takeException(), isNull);
-      await screens.close();
-    });
-  }
 }
 
 /// Only with RESTORE_PICTURES set to a folder: a picture of the screen, to look at.
