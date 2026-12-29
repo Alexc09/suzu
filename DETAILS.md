@@ -403,9 +403,10 @@ purpose, because a wrong name is worse than none.
   (`hasUsualName` is false), and the screen shows only their numbers. The finder looks at them last, when the loop it
   picked has no name, and from any starting chord. So they never take a song from a name; they only make such a loop
   one that Filter songs and smart playlists can find.
-- **Outside the key.** A loop without a name shows only when all its chords fit the song's key. When they don't, the key
-  is often wrong, and so would the numbers be. The sheet "Chord progression" then shows the chords without numbers, and
-  says that not all of them fit the key. A phrase shows instead of these chords.
+- **Outside the key.** A loop without a name shows under the seek bar only when all its chords fit the song's key. When
+  they don't, the key is often wrong. The sheet "Chord progression" and Song info then still show the loop with its
+  numbers, counted from the song's key with flats and sharps, and say that the key may be wrong, so the numbers may be
+  off. That sentence goes once the user has corrected the key to one that all the chords fit. A phrase shows instead.
 
 The progression shows on one line between the two times under the seek bar, where nothing else moves for it. A tap on
 the line opens the sheet "Chord progression", and Song info has a card with the same content: of two loops, the one

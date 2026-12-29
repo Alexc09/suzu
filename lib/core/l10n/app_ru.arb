@@ -2299,7 +2299,6 @@
   "chordProgressionInKey": "{progression} ({key})",
   "chordProgressionOtherKey": "Аккорды лучше подходят к этой тональности, чем к тональности песни ({key}).",
   "chordProgressionNone": "В этой песне не обнаружено повторяющихся аккордов.",
-  "chordProgressionOutsideKey": "Повторяются одни и те же аккорды, но не все укладываются в тональность, определённую Suzu ({key}), поэтому без номеров.",
   "chordProgressionNotAnalysed": "Аккорды этой песни ещё не проанализированы. Последовательность появится после анализа.",
   "chordProgressionOpenChords": "Открыть «Аккорды»",
   "progressionSongsWithChords": "{count, plural, one{Подойти могут только ваши песни с аккордами ({count}).} few{Подойти могут только ваши {count} песни с аккордами.} many{Подойти могут только ваши {count} песен с аккордами.} other{Подойти могут только ваши {count} песни с аккордами.}}",

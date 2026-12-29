@@ -80,4 +80,14 @@ void main() {
       expect(ChordKey.ofTag(tag), isNull);
     }
   });
+
+  test('says which chords are in the key that the numbers count from', () {
+    final timeline = timelineOf(times(6, 'Am G D'), key: 2);
+    const steps = [(semitones: 7, isMinor: true), (semitones: 5, isMinor: false)];
+    List<bool> inKey(ChordKey? songKey) =>
+        steps.map(SongStepNumbers.of(timeline, songKey: songKey)!.isInKey).toList();
+    expect(inKey(null), [false, true]);
+    expect(inKey(const ChordKey(7, isMinor: false)), [true, true]);
+    expect(inKey(const ChordKey(4, isMinor: true)), [true, true]);
+  });
 }

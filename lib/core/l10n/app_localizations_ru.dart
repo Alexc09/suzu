@@ -10504,11 +10504,6 @@ class AppLocalizationsRu extends AppLocalizations {
   String get chordProgressionNone => 'В этой песне не обнаружено повторяющихся аккордов.';
 
   @override
-  String chordProgressionOutsideKey(String key) {
-    return 'Повторяются одни и те же аккорды, но не все укладываются в тональность, определённую Suzu ($key), поэтому без номеров.';
-  }
-
-  @override
   String get chordProgressionNotAnalysed =>
       'Аккорды этой песни ещё не проанализированы. Последовательность появится после анализа.';
 
@@ -13179,4 +13174,9 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get songRestoreUndoneSnack => 'Всё как раньше. Добавленные песни остаются на телефоне.';
+
+  @override
+  String chordProgressionKeyUnsure(String key) {
+    return 'The same chords repeat, but not all of them fit the song’s key, $key. The key may be wrong, so the numbers may be off.';
+  }
 }

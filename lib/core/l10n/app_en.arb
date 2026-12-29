@@ -3794,8 +3794,6 @@
   "@chordProgressionOtherKey": {"description": "The same sheet and card, after chordProgressionText ('this key' is the one that sentence names). {key}: the key shown for the song.", "placeholders": {"key": {"type": "String", "example": "C major"}}},
   "chordProgressionNone": "No repeating chords detected in this song.",
   "@chordProgressionNone": {"description": "The same place: no chord progression covers enough of the song. Never 'found': it sounds like a search."},
-  "chordProgressionOutsideKey": "The same chords repeat, but not all of them fit the key Suzu detected ({key}), so they get no numbers.",
-  "@chordProgressionOutsideKey": {"description": "The same place, above the chords, when they repeat but are not named because the key does not fit them. {key} follows Pitch and the capo, as the chords do.", "placeholders": {"key": {"type": "String", "example": "D major"}}},
   "chordProgressionNotAnalysed": "The chords of this song aren’t analysed yet. Its chord progression shows once they are.",
   "@chordProgressionNotAnalysed": {"description": "Song info, card 'Chord progression', for a song without chords. The button chordProgressionOpenChords is under it."},
   "chordProgressionOpenChords": "Open Chords",
@@ -4905,5 +4903,7 @@
   "songRestoreFolderOffNote": "{count, plural, =1{1 song is in a folder that you switched off, so it isn’t in your library. You can change that in Settings › Music folders.} other{{count} songs are in folders that you switched off, so they aren’t in your library. You can change that in Settings › Music folders.}}",
   "@songRestoreFolderOffNote": {"description": "Note in “Backup restored”.", "placeholders": {"count": {"type": "int"}}},
   "songRestoreUndoneSnack": "Back to how things were. The songs that were added stay on your phone.",
-  "@songRestoreUndoneSnack": {"description": "Message after “Undo restore”."}
+  "@songRestoreUndoneSnack": {"description": "Message after “Undo restore”."},
+  "chordProgressionKeyUnsure": "The same chords repeat, but not all of them fit the song’s key, {key}. The key may be wrong, so the numbers may be off.",
+  "@chordProgressionKeyUnsure": {"description": "Sheet 'Chord progression' and its card in Song info, above the progressions, when they repeat but do not fit the key. {key}: the key that the numbers count from; it follows Pitch and the capo, as the chords do.", "placeholders": {"key": {"type": "String", "example": "D major"}}}
 }

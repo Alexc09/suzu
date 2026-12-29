@@ -107,7 +107,7 @@ void main() {
       await kit.open(chords: chords, positionMs: positionMs, opensChords: false);
       if (!isPlayingSong) await kit.player.skipToNext();
       await _open(tester, kit, _Place.sheet);
-      expect(find.textContaining('get no numbers'), findsOneWidget);
+      expect(find.textContaining('the numbers may be off'), findsOneWidget);
       final card = find.ancestor(of: _line(), matching: find.byType(DecoratedBox)).first;
       final height = tester.getRect(_line()).top - tester.getRect(card).top;
       await kit.close();

@@ -2299,7 +2299,6 @@
   "chordProgressionInKey": "{progression} (en {key})",
   "chordProgressionOtherKey": "Los acordes encajan mejor en esta tonalidad que en la de la canción ({key}).",
   "chordProgressionNone": "No se detectaron acordes repetidos en esta canción.",
-  "chordProgressionOutsideKey": "Los mismos acordes se repiten, pero no todos encajan en la tonalidad que detectó Suzu ({key}), así que no llevan números.",
   "chordProgressionNotAnalysed": "Los acordes de esta canción aún no están analizados. Su progresión aparece cuando lo estén.",
   "chordProgressionOpenChords": "Abrir Acordes",
   "progressionSongsWithChords": "{count, plural, =1{Solo puede coincidir tu canción con acordes.} other{Solo pueden coincidir tus {count} canciones con acordes.}}",

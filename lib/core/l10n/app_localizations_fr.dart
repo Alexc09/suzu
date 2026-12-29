@@ -10119,11 +10119,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get chordProgressionNone => 'Aucun accord répété détecté dans ce morceau.';
 
   @override
-  String chordProgressionOutsideKey(String key) {
-    return 'Les mêmes accords se répètent, mais pas tous dans la tonalité détectée par Suzu ($key), donc pas de chiffres.';
-  }
-
-  @override
   String get chordProgressionNotAnalysed =>
       'Les accords de ce morceau ne sont pas encore analysés. La suite d’accords s’affichera ensuite.';
 
@@ -12665,4 +12660,9 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get songRestoreUndoneSnack =>
       'État précédent rétabli. Les morceaux ajoutés restent sur votre téléphone.';
+
+  @override
+  String chordProgressionKeyUnsure(String key) {
+    return 'The same chords repeat, but not all of them fit the song’s key, $key. The key may be wrong, so the numbers may be off.';
+  }
 }

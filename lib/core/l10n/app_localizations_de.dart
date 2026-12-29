@@ -10132,11 +10132,6 @@ class AppLocalizationsDe extends AppLocalizations {
       'In diesem Song wurden keine sich wiederholenden Akkorde erkannt.';
 
   @override
-  String chordProgressionOutsideKey(String key) {
-    return 'Dieselben Akkorde wiederholen sich, aber nicht alle passen zur von Suzu erkannten Tonart ($key), daher bekommen sie keine Zahlen.';
-  }
-
-  @override
   String get chordProgressionNotAnalysed =>
       'Die Akkorde dieses Songs sind noch nicht analysiert. Die Akkordfolge erscheint, sobald sie es sind.';
 
@@ -12684,4 +12679,9 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get songRestoreUndoneSnack =>
       'Alter Stand ist zurück. Die hinzugefügten Songs bleiben auf deinem Handy.';
+
+  @override
+  String chordProgressionKeyUnsure(String key) {
+    return 'The same chords repeat, but not all of them fit the song’s key, $key. The key may be wrong, so the numbers may be off.';
+  }
 }

@@ -3,6 +3,7 @@ import 'chord_quality.dart';
 import 'chord_timeline.dart';
 import 'known_progressions.dart';
 import 'own_progression.dart' show isOwnProgressionId, isSameLoop;
+import 'progression_key.dart';
 import 'progression_steps.dart';
 
 part 'found_progression.dart';
@@ -279,7 +280,7 @@ class _Cover {
         for (var start = 0; start < count; start++)
           if (_isAt(progression, start)) start,
     ];
-    if (named.isEmpty && !loop.every(_fitsKey)) return null;
+    if (named.isEmpty && !loop.every((step) => fitsKey(step.semitones, step.isMinor))) return null;
     int likeliest(Iterable<int> steps) =>
         steps.reduce((best, step) => starts[step] > starts[best] ? step : best);
     final all = Iterable<int>.generate(count);
@@ -339,13 +340,6 @@ class _Cover {
     }
     return starts;
   }
-
-  /// 3 is major too: it leads to 6, the first note of the minor key.
-  static bool _fitsKey(KnownStep step) =>
-      majorScale.contains(step.semitones) &&
-      (step.isMinor == null ||
-          step.isMinor == isMinorInScale(step.semitones) ||
-          step.semitones == 4);
 
   bool _isAt(KnownProgression progression, int start) {
     final count = loop.length;

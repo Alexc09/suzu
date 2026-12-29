@@ -9510,11 +9510,6 @@ class AppLocalizationsId extends AppLocalizations {
   String get chordProgressionNone => 'Tidak ada chord berulang yang terdeteksi di lagu ini.';
 
   @override
-  String chordProgressionOutsideKey(String key) {
-    return 'Chord yang sama berulang, tetapi tidak semuanya cocok dengan nada dasar yang dideteksi Suzu ($key), jadi tidak diberi angka.';
-  }
-
-  @override
   String get chordProgressionNotAnalysed =>
       'Chord lagu ini belum dianalisis. Progresi chord-nya tampil setelah dianalisis.';
 
@@ -11924,4 +11919,9 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get songRestoreUndoneSnack =>
       'Kembali seperti semula. Lagu yang sudah ditambahkan tetap ada di ponselmu.';
+
+  @override
+  String chordProgressionKeyUnsure(String key) {
+    return 'The same chords repeat, but not all of them fit the song’s key, $key. The key may be wrong, so the numbers may be off.';
+  }
 }

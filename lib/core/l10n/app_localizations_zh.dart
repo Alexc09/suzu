@@ -9193,11 +9193,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get chordProgressionNone => '这首歌中未检测到重复的和弦。';
 
   @override
-  String chordProgressionOutsideKey(String key) {
-    return '同样的和弦反复出现，但并非都符合 Suzu 检测到的调（$key），因此不标级数。';
-  }
-
-  @override
   String get chordProgressionNotAnalysed => '这首歌的和弦尚未分析。分析后会显示它的和弦进行。';
 
   @override
@@ -11491,4 +11486,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get songRestoreUndoneSnack => '已回到之前的状态。已添加的歌曲会保留在手机上。';
+
+  @override
+  String chordProgressionKeyUnsure(String key) {
+    return 'The same chords repeat, but not all of them fit the song’s key, $key. The key may be wrong, so the numbers may be off.';
+  }
 }

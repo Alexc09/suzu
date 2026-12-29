@@ -54,6 +54,12 @@ class SongStepNumbers {
   /// The key that [progression] counts from, before Pitch and capo.
   ChordKey keyOf(FoundProgression progression) => key.movedBy(_moveOf(progression));
 
+  /// [step] is a chord of the scale of [key].
+  bool isInKey(ProgressionStep step) => fitsKey(
+    pitchClass(step.semitones - _semitonesAbove - (firstNoteOfKey(key)! - firstNote)),
+    step.isMinor,
+  );
+
   String numberOf(ProgressionStep step) =>
       stepNumber(pitchClass(step.semitones - _semitonesAbove), isMinor: _isMinor);
 
