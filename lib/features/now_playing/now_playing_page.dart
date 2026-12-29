@@ -20,11 +20,6 @@ import 'now_playing_view_model.dart';
 import 'opening/now_playing_route.dart';
 import 'opening/opening_part.dart';
 import 'shown_song.dart';
-import 'snack_bar_place.dart';
-
-/// Where the page's Scaffold, the cover, and the lyrics or chords are on screen. Now playing's
-/// snackbars float over the cover or the lyrics, and their margin counts from the page.
-typedef _ScreenPlaces = ({Rect? page, Rect? cover, Rect? pane});
 
 /// Now playing (spec §4.10): the big cover, its lyrics and chords, and the ⋮ menu.
 class NowPlayingPage extends ConsumerStatefulWidget {
@@ -62,34 +57,6 @@ class _NowPlayingPageState extends ConsumerState<NowPlayingPage> {
     }
   }
 
-  /// Only the theme that places the snackbars follows it: building the whole page again when the
-  /// places are first known made its opening stutter.
-  final ValueNotifier<_ScreenPlaces> _places = ValueNotifier((page: null, cover: null, pane: null));
-
-  @override
-  void dispose() {
-    _places.dispose();
-    super.dispose();
-  }
-
-  /// While the page is pulled down its messages move with it, so nothing needs a new place.
-  bool get _isDragged => NowPlayingOpening.maybeOf(context)?.drag.isActive ?? false;
-
-  void _onPageRect(Rect rect) {
-    if (!mounted || _isDragged) return;
-    _places.value = (page: rect, cover: _places.value.cover, pane: _places.value.pane);
-  }
-
-  void _onCoverRect(Rect rect) {
-    if (!mounted || _isDragged) return;
-    _places.value = (page: _places.value.page, cover: rect, pane: _places.value.pane);
-  }
-
-  void _onPaneRect(Rect rect) {
-    if (!mounted || _isDragged) return;
-    _places.value = (page: _places.value.page, cover: _places.value.cover, pane: rect);
-  }
-
   /// Grey words are darker here, because the cover shows through behind them (tonal-liquid.css
   /// `.lq .player { --muted }`).
   static const double _mutedTextShare = 0.88;
@@ -99,24 +66,6 @@ class _NowPlayingPageState extends ConsumerState<NowPlayingPage> {
     return theme.copyWith(
       colorScheme: colors.copyWith(
         onSurfaceVariant: Color.lerp(colors.surface, colors.onSurface, _mutedTextShare),
-      ),
-    );
-  }
-
-  /// The theme with Now playing's snackbar place (see [nowPlayingSnackBarMargin]).
-  ThemeData _themeWithSnackBarPlace(BuildContext context, ThemeData theme, _ScreenPlaces places) {
-    final art = _mode == NowPlayingMode.cover ? places.cover : places.pane;
-    final page = places.page;
-    if (art == null || page == null) return theme;
-    final base = theme.snackBarTheme.insetPadding ?? EdgeInsets.zero;
-    return theme.copyWith(
-      snackBarTheme: theme.snackBarTheme.copyWith(
-        insetPadding: nowPlayingSnackBarMargin(
-          art: art,
-          page: page,
-          media: MediaQuery.of(context),
-          base: base.resolve(Directionality.of(context)),
-        ),
       ),
     );
   }
@@ -159,31 +108,24 @@ class _NowPlayingPageState extends ConsumerState<NowPlayingPage> {
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) setState(() => _mode = NowPlayingMode.cover);
       },
-      child: ValueListenableBuilder(
-        valueListenable: _places,
-        builder: (context, places, page) => Theme(
-          data: _themeWithSnackBarPlace(context, _withDarkerGrey(Theme.of(context)), places),
-          child: page!,
-        ),
-        child: RectReporter(
-          onRect: _onPageRect,
-          // Around the Scaffold, because messages are glass too.
-          child: GlassScope(
-            child: Scaffold(
-              // Inside the Scaffold: messages have the app's colours, like sheets and menus.
-              body: Theme(
-                data: _withDarkerGrey(NowPlayingTheme.of(context)),
-                child: NotificationListener<ScrollNotification>(
-                  onNotification: _onScroll,
-                  child: NotificationListener<OverscrollIndicatorNotification>(
-                    onNotification: _onOverscroll,
-                    child: Stack(
-                      fit: StackFit.expand,
-                      children: [
-                        _SongBackground(songId: songId),
-                        SafeArea(child: songId == null ? const _NothingPlaying() : _body(songId)),
-                      ],
-                    ),
+      child: Theme(
+        data: _withDarkerGrey(Theme.of(context)),
+        // Around the Scaffold, because messages are glass too.
+        child: GlassScope(
+          child: Scaffold(
+            // Inside the Scaffold: messages have the app's colours, like sheets and menus.
+            body: Theme(
+              data: _withDarkerGrey(NowPlayingTheme.of(context)),
+              child: NotificationListener<ScrollNotification>(
+                onNotification: _onScroll,
+                child: NotificationListener<OverscrollIndicatorNotification>(
+                  onNotification: _onOverscroll,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      _SongBackground(songId: songId),
+                      SafeArea(child: songId == null ? const _NothingPlaying() : _body(songId)),
+                    ],
                   ),
                 ),
               ),
@@ -199,8 +141,6 @@ class _NowPlayingPageState extends ConsumerState<NowPlayingPage> {
     // Lyrics and chords belong to library songs.
     mode: isOpenedFile(songId) ? NowPlayingMode.cover : _mode,
     onToggle: (mode) => _onToggle(songId, mode),
-    onCoverRect: _onCoverRect,
-    onPaneRect: _onPaneRect,
   );
 }
 

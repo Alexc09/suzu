@@ -53,6 +53,30 @@ void main() {
       expect(edits.removePoint(vocal, 0).preset, OutputSound.customPreset);
       expect(edits.addPoint(vocal, 500, 1).preset, OutputSound.customPreset);
     });
+
+    test('an edit that ends at what a preset has is that preset again', () {
+      final vocal = edits.choosePreset(flat, 'vocal');
+      final first = vocal.points.first;
+      for (final back in [
+        edits.setBass(edits.setBass(vocal, 3), 0),
+        edits.setTreble(edits.setTreble(vocal, 3), 0),
+        edits.movePoint(edits.movePoint(vocal, 0, 210, -1), 0, first.frequencyHz, first.gainDb),
+        edits.setPointQ(edits.setPointQ(vocal, 0, 2), 0, first.q),
+        edits.removePoint(edits.addPoint(vocal, 500, 1), vocal.points.length),
+      ]) {
+        expect(back, vocal);
+      }
+      expect(edits.removePoint(edits.addPoint(flat, 500, 1), 0).preset, 'flat');
+    });
+
+    test('Undo of the last point removed keeps the one added since', () {
+      final one = edits.addPoint(flat, 500, 1);
+      final none = edits.removePoint(one, 0);
+      final now = edits.addPoint(none, 900, 2);
+      final undone = edits.takeBack(before: one, after: none, now: now);
+      expect([for (final point in undone.points) point.frequencyHz], [500, 900]);
+      expect(undone.preset, OutputSound.customPreset);
+    });
   });
 
   group('points', () {

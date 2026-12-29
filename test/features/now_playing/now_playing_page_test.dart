@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/app/wiring/opened_files.dart';
+import 'package:music_player/core/theme/app_dimensions.dart';
 import 'package:music_player/core/theme/app_icons.dart';
 import 'package:music_player/core/widgets/ai_tag_chip.dart';
 import 'package:music_player/core/widgets/sheet_message.dart';
@@ -833,8 +834,8 @@ void main() {
     await finish(tester);
   });
 
-  // Review R2-E03: the snackbar after the heart or shuffle hid the Queue, Sound, Speed and Lyrics
-  // buttons for 4 s. Now playing is opened as a page over another one, as in the app.
+  // Messages show at the bottom of the screen (user, 2026-12-29). Now playing is opened as a page over
+  // another one, as in the app.
   const portrait = Size(1080, 2340);
   const portraitBars = FakeViewPadding(top: 110, bottom: 63);
   for (final (name, size, bars) in [
@@ -852,7 +853,7 @@ void main() {
       const FakeViewPadding(top: 63, bottom: 63),
     ),
   ]) {
-    testWidgets('on a Galaxy S23 in $name the heart\'s snackbar covers no button', (tester) async {
+    testWidgets('on a Galaxy S23 in $name the heart\'s snackbar is at the bottom', (tester) async {
       // Opened in portrait, then turned, as on the phone where a stale place showed up.
       usePhoneWindow(tester, size: portrait / 2.625, pixelRatio: 2.625);
       tester.view.padding = portraitBars;
@@ -900,27 +901,11 @@ void main() {
       );
       expect(snackBar, findsOneWidget);
       final shown = tester.getRect(find.descendant(of: snackBar, matching: find.byType(GlassPane)));
-      for (final control in [
-        find.text('Queue'),
-        find.text('Lyrics'),
-        find.text('Song info'),
-        find.byTooltip('Remove from Favourites'),
-        find.byType(NowPlayingSeekBar),
-        find.byType(NowPlayingControls),
-      ]) {
-        final at = tester.getRect(control);
-        expect(shown.overlaps(at), isFalse, reason: '$control is under the snackbar');
-      }
-      final cover = tester.getRect(find.byType(NowPlayingBigCover));
+      expect(clear.contains(shown.topLeft) && clear.contains(shown.bottomRight), isTrue);
       expect(
         shown.bottom,
-        moreOrLessEquals(cover.bottom - 12, epsilon: 0.5),
-        reason: '12 above the lower edge of the cover',
+        moreOrLessEquals(clear.bottom - AppSizes.snackbarGapAbove, epsilon: 0.5),
       );
-      if (name.startsWith('landscape')) {
-        expect((shown.left, shown.right), (cover.left, cover.right), reason: 'cover column');
-      }
-      expect(shown.top, greaterThan(bars.top / 2.625), reason: 'under the status bar');
       expect(tester.takeException(), isNull);
       await finish(tester);
     });

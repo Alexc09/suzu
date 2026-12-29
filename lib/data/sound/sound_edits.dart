@@ -7,8 +7,8 @@ import '../config/tuning.dart';
 import 'eq_math.dart';
 
 /// The Sound page's edits as pure functions over one output's settings (design tonal-sound.js,
-/// spec §6.16). Every edit by hand turns the preset into Custom; choosing a preset resets Bass
-/// and Treble. Each returns new settings; the caller sends them in one call.
+/// spec §6.16). Every edit by hand turns the preset into Custom, unless it ends at just what a preset
+/// has; choosing a preset resets Bass and Treble. Each returns new settings; the caller sends them in one call.
 class SoundEdits {
   const SoundEdits(this.tuning);
 
@@ -59,13 +59,12 @@ class SoundEdits {
   );
 
   /// A value that snaps to the one already set changes nothing (the preset stays).
-  OutputSound setBass(OutputSound sound, double db) => snapSliderDb(db) == sound.bassDb
-      ? sound
-      : sound.copyWith(bassDb: snapSliderDb(db), preset: OutputSound.customPreset);
+  OutputSound setBass(OutputSound sound, double db) =>
+      snapSliderDb(db) == sound.bassDb ? sound : _named(sound.copyWith(bassDb: snapSliderDb(db)));
 
   OutputSound setTreble(OutputSound sound, double db) => snapSliderDb(db) == sound.trebleDb
       ? sound
-      : sound.copyWith(trebleDb: snapSliderDb(db), preset: OutputSound.customPreset);
+      : _named(sound.copyWith(trebleDb: snapSliderDb(db)));
 
   bool canAddPoint(OutputSound sound) => sound.points.length < tuning.maxPoints;
 
@@ -79,7 +78,7 @@ class SoundEdits {
       gainDb: snapPointDb(gainDb),
       q: tuning.newPointQ,
     );
-    return sound.copyWith(points: [...sound.points, point], preset: OutputSound.customPreset);
+    return _named(sound.copyWith(points: [...sound.points, point]));
   }
 
   OutputSound movePoint(OutputSound sound, int index, double frequencyHz, double gainDb) =>
@@ -96,16 +95,22 @@ class SoundEdits {
       _replacePoint(sound, index, sound.points[index].copyWith(q: snapQ(q)));
 
   OutputSound removePoint(OutputSound sound, int index) =>
-      sound.copyWith(points: [...sound.points]..removeAt(index), preset: OutputSound.customPreset);
+      _named(sound.copyWith(points: [...sound.points]..removeAt(index)));
 
   /// A point that lands where it was changes nothing (the preset stays).
   OutputSound _replacePoint(OutputSound sound, int index, EqPoint point) =>
       point == sound.points[index]
       ? sound
-      : sound.copyWith(
-          points: [...sound.points]..[index] = point,
-          preset: OutputSound.customPreset,
-        );
+      : _named(sound.copyWith(points: [...sound.points]..[index] = point));
+
+  /// [sound] after an edit by hand, with the name of the preset it plays just like, else Custom.
+  OutputSound _named(OutputSound sound) {
+    final isPlain = sound.bassDb == 0 && sound.trebleDb == 0;
+    final same = isPlain
+        ? tuning.presets.where((preset) => listEquals(presetPoints(preset.id), sound.points))
+        : const <SoundPresetTuning>[];
+    return sound.copyWith(preset: same.firstOrNull?.id ?? OutputSound.customPreset);
+  }
 
   /// Moving the preamp slider turns Auto off.
   OutputSound setPreamp(OutputSound sound, double db) => sound.copyWith(
@@ -177,9 +182,7 @@ class SoundEdits {
 
   List<EqPoint> _pointsTakenBack(OutputSound before, OutputSound after, List<EqPoint> now) {
     if (listEquals(before.points, after.points)) return now;
-    // A ready-made sound replaces every point; only an edit by hand takes one away.
-    final isEditedByHand = after.preset == OutputSound.customPreset;
-    final removed = isEditedByHand ? _removedIndex(before.points, after.points) : null;
+    final removed = _removedIndex(before.points, after.points);
     return removed == null || now.length >= tuning.maxPoints
         ? before.points
         : ([...now]..insert(math.min(removed, now.length), before.points[removed]));

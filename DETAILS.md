@@ -47,6 +47,10 @@ which Kotlin keeps and uses for both (`K/language/AppLanguage.kt`).
 Every Undo message has the same look and time: it fills up over 5 s, waits while you touch it, and a sideways swipe
 sends it away (`lib/core/widgets/undo_snackbar.dart`).
 
+Every message shows at the bottom of the screen: above the small player and the bar on a page, above the system bar on
+a sheet and on Now playing, and above the keyboard while it is open. Its distance is one value, the `insetPadding` of
+the theme's `snackBarTheme`.
+
 A damaged song file must not close the app. The readers of song files are wrapped (`K/songfile/SafeExtractors.kt`): an
 MP3 whose chapters lie inside each other without end counts as a damaged file, which the player skips.
 
@@ -864,6 +868,7 @@ then the user's points.
   rate. The preamp is minus the curve's peak, rounded up to 0.5 dB, so the loudest frequency stays at 0 dB. A peak under
   0.05 dB needs none. The user can set it by hand (−15 to +6 dB). The same maths gives the "may clip" warning on the page.
 - The presets (Flat, Bass boost, Vocal, Treble boost, Classical, Late night) are lists of points in `tuning.json`.
+  An edit by hand makes the preset Custom, unless it ends at just what a preset has.
 
 ### Per output
 
@@ -955,6 +960,10 @@ to each output.
 - **Saving.** What the save button does depends on what is set (`SaveMode` in `effects_state.dart`). A ready-made sound
   as it is can be copied ("Copy"). A ready-made sound that was changed, or effects set by hand, can only become a new
   sound; the ready-made one stays as it is. One of Your sounds that was changed can be saved into it or as a new sound.
+- **Changed, and back.** A sound that was changed has a dot. Once everything it sets is back as it was (amounts, knobs,
+  room, speed and pitch), the dot goes and the sound is the picked one again (`_withKnownSource` in
+  `effects_controller.dart`); after a drag, when the finger lets go. The mark on an effect's tile compares its knobs with
+  the sound's too, or with the standard when the sound does not use that effect.
 - **Rename and delete** come with Undo, which still works after the sheet is closed. A name has at most 30 letters
   (`mostNameLength`), and its length shows from 20 letters (`nameCountFrom`).
 - **Where they are kept.** In the app's settings, so they are in backups too. A restore takes the backup's sounds; a

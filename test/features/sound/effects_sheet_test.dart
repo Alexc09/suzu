@@ -906,15 +906,14 @@ void main() {
       await finish(tester);
     });
 
-    testWidgets('a ready-made sound\'s knobs show the dot and "Set by Cathedral."; a change to '
-        'one un-picks and takes the line away, the dot stays', (tester) async {
+    testWidgets('a ready-made sound\'s knobs show "Set by Cathedral." and no dot; a change to one '
+        'un-picks, takes the line away and shows the dot, until it is turned back', (tester) async {
       await open(tester);
       await tester.ensureVisible(chip('Cathedral'));
       await tester.pump();
       await tester.tap(chip('Cathedral'));
       await settle(tester);
-      expect(dot('Reverb'), findsWidgets);
-      expect(dot('Delay'), findsNothing);
+      expect(dot('Reverb'), findsNothing);
 
       await toggle(tester, 'Reverb');
       expect(find.text('Set by Cathedral.'), findsOneWidget);
@@ -950,6 +949,11 @@ void main() {
         ).read(effectsSummaryProvider).pickedId,
         isNull,
       );
+
+      controllerOf(tester).setSetting(EffectSetting.reverbDecay, 7);
+      await settle(tester);
+      expect(find.text('Set by Cathedral.'), findsOneWidget);
+      expect(dot('Reverb'), findsNothing);
       await finish(tester);
     });
 

@@ -41,7 +41,7 @@ class EffectsState {
 
   bool get isAnyEffectSet => SoundEffect.values.any((effect) => amountOf(effect) != 0);
 
-  /// Some of [effect]'s own settings differ from the standard: the tile shows a mark.
+  /// Some of [effect]'s own settings differ from the standard: "Standard sound" has something to do.
   bool hasOwnSettings(SoundEffect effect) =>
       effects.settings.keys.any((setting) => setting.effect == effect && !setting.isHidden);
 
