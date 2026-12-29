@@ -77,7 +77,7 @@ class FullBackupOpenerTest {
             "$phone/Music/blocked.mp3" to madeUpSong(4),
             "/storage/1A2B-3C4D/Music/new.mp3" to one,
             "$phone/Music/program.apk" to madeUpSong(5),
-            "$phone/Music/program.mp3" to "PK".toByteArray() + madeUpBytes(6, 100_000),
+            "$phone/Music/program.mp3" to "PK\u0003\u0004".toByteArray() + madeUpBytes(6, 100_000),
             "$phone/Music/lost.mp3" to madeUpSong(7),
             "$phone/Music/other size.mp3" to madeUpSong(8),
             "$phone/Music/other checksum.mp3" to madeUpSong(9),

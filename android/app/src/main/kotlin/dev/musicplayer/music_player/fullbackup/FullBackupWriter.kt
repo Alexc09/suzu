@@ -39,7 +39,7 @@ class NoSongReadableException(val leftOut: List<LeftOutSong>) : IOException("No 
  * Writes a full backup as one stream: the files of the small backup, the songs, then [MusicList]. Of a song only a
  * buffer is in memory. Songs have deflate level 0, for the reasons told at SongZipWriter.
  *
- * A song that can't be read, or changes meanwhile, is left out and named; it never ends the backup. [open] opens a
+ * A song that can't be read, changes meanwhile, or would be refused by a restore, is left out and named; it never ends the backup. [open] opens a
  * song, after waiting for a write of the app itself.
  */
 class FullBackupWriter(
@@ -94,11 +94,14 @@ class FullBackupWriter(
      * that breaks off leaves a cut file there.
      */
     private fun copySong(song: BackupSong, entry: String, zip: CountedZip, buffer: ByteArray, onCopied: (Int) -> Unit): WrittenFile? {
+        // What no restore would take back must not count as saved.
+        if (SongContent.mimeTypeOf(song.path.substringAfterLast(ZipNameRules.SEPARATOR)) == null) return null
         val source = readingOrNull { open(song) } ?: return null
         try {
             val before = readingOrNull { source.stamp() } ?: return null
             // Before the file gets its name in the zip: most songs that can't be read fail here.
-            var count = readingOrNull { source.input.read(buffer) } ?: return null
+            var count = readingOrNull { source.input.readFull(buffer) } ?: return null
+            if (!SongContent.canBeSong(buffer.copyOf(minOf(count, SongContent.HEAD_BYTES).coerceAtLeast(0)))) return null
             var isRead = true
             var copied = 0L
             val file = zip.add(entry) { output ->
@@ -115,6 +118,17 @@ class FullBackupWriter(
         } finally {
             readingOrNull { source.close() }
         }
+    }
+
+    /** Fills [buffer] as far as the song goes, as one read can bring only a few bytes. */
+    private fun InputStream.readFull(buffer: ByteArray): Int {
+        var filled = 0
+        while (filled < minOf(buffer.size, SongContent.HEAD_BYTES)) {
+            val count = read(buffer, filled, buffer.size - filled)
+            if (count < 0) break
+            filled += count
+        }
+        return filled
     }
 
     /** Null for a failure of the song; a failure of the zip passes through elsewhere. */

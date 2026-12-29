@@ -12,6 +12,7 @@ import java.nio.channels.SeekableByteChannel
 import java.util.concurrent.CancellationException
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -111,6 +112,33 @@ class FullBackupWriterTest {
         assertOnlyAIsListed { opened(it, ByteArrayInputStream(content + 1)) }
         assertOnlyAIsListed { opened(it, before = whole, after = whole.copy(modifiedNs = 2)) }
         assertOnlyAIsListed { opened(it, MadeUpStream(Long.MAX_VALUE)) }
+    }
+
+    @Test
+    fun aBackupTakesExactlyWhatARestoreGivesBack() {
+        val endings = SOUND_ENDINGS + listOf("mp3", "MP3", "flac", "m4a", "mp4", "opus", "dsf", "mid", "apk", "pdf", "m3u", "txt")
+        val starts = SOUND_STARTS + OTHER_STARTS + ""
+        val songs = endings.map { "a.$it" to SOUND_STARTS[0] } + starts.mapIndexed { index, start -> "$index.mp3" to start }
+        val asked = songs.mapIndexed { index, (name, _) -> BackupSong(index.toLong(), "/storage/emulated/0/Music/$index/$name", name) }
+        val output = ByteArrayOutputStream()
+        val written = write(asked, output) { song ->
+            val start = songs[song.mediaStoreId.toInt()].second
+            val bytes = if (start.isEmpty()) ByteArray(0) else start.toByteArray(Charsets.ISO_8859_1) + ByteArray(600)
+            opened(song, ByteArrayInputStream(bytes), SongStamp(bytes.size.toLong(), 1))
+        }
+        val zip = OpenBackupZip(BytesChannel(output.toByteArray()), RESTORE_LIMITS)
+        for (song in zip.songsOf(written.list)) assertNull(song.song.path, song.problem ?: zip.problemOfContent(song.entry!!))
+        val refused = songs.filter { (name, start) ->
+            SongContent.mimeTypeOf(name) == null || !SongContent.startsLikeSong((start.toByteArray(Charsets.ISO_8859_1)).inputStream())
+        }
+        assertEquals(4 + OTHER_STARTS.size + 1, refused.size)
+        assertEquals(refused.map { it.first }, written.list.leftOut.map { it.title })
+        // Without the checks of the backup the restore refuses each of them.
+        for ((name, start) in refused) {
+            val made = fullBackup(listOf("/storage/emulated/0/Music/$name" to start.toByteArray(Charsets.ISO_8859_1)))
+            val song = OpenBackupZip(BytesChannel(made), RESTORE_LIMITS).let { it.songsOf(it.readMusicList()!!).single().run { problem ?: it.problemOfContent(entry!!) } }
+            assertEquals("$name $start", SongProblem.NOT_A_SONG, song)
+        }
     }
 
     @Test

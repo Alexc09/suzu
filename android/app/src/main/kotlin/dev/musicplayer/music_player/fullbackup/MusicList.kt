@@ -72,7 +72,7 @@ data class MusicList(
     companion object {
         const val FILE_NAME = "music.json"
 
-        /** The reason of a song whose file could not be read. */
+        /** The reason of a song whose file could not be read, or is none that a restore takes. */
         const val UNREADABLE = "unreadable"
 
         private const val CURRENT_VERSION = 1L

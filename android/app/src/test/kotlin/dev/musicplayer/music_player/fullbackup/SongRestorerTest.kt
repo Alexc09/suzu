@@ -271,7 +271,7 @@ class SongRestorerTest {
 
     @Test
     fun `a file that is no song is never written`() {
-        zip = fullBackup(listOf("$phone/Music/a.mp3" to old, "$phone/Music/b.apk" to madeUpSong(1)))
+        zip = fullBackup(listOf("$phone/Music/a.mp3" to "PK\u0003\u0004".toByteArray() + old, "$phone/Music/b.apk" to madeUpSong(1)))
         assertEquals(List(2) { SongOutcome.Missing(SongProblem.NOT_A_SONG) }, restore().songs.map { it.outcome })
         assertEquals(before.keys, storage.everything().keys)
     }
