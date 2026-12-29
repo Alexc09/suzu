@@ -88,7 +88,7 @@ data class SavedQueue(
 class SavedQueueStore(
     private val file: File,
     private val background: ListeningExecutorService,
-    /** [wasSwipedAwaySince]: the queue is forgotten then. */
+    /** [wasSwipedAwaySince], unless the user keeps the queue: it is forgotten then. */
     private val wasSwipedAwaySince: (timeMs: Long) -> Boolean = { false },
 ) {
     private val waiting = AtomicReference<SavedQueue?>()
@@ -208,7 +208,12 @@ class SavedQueueStore(
             shared ?: SavedQueueStore(
                 File(context.noBackupFilesDir, FILE_NAME),
                 MoreExecutors.listeningDecorator(Executors.newSingleThreadExecutor()),
-                context.applicationContext.let { app -> { timeMs -> wasSwipedAwaySince(app, timeMs) } },
+                context.applicationContext.let { app ->
+                    { timeMs ->
+                        !PlaybackChoicesStore.inThisProcess(app).choices().isKeepQueueOn &&
+                            wasSwipedAwaySince(app, timeMs)
+                    }
+                },
             ).also { shared = it }
         }
     }

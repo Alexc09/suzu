@@ -22,6 +22,8 @@ data class PlaybackChoices(
     val isResumeAfterCallOn: Boolean = true,
     val isPlayOnHeadphonesOn: Boolean = false,
     val isSkipSilenceOn: Boolean = false,
+    /** The queue comes back also after the user closed the app or dismissed the card ([SavedQueueKeeper]). */
+    val isKeepQueueOn: Boolean = false,
 ) {
     companion object {
         /** Flutter sends its own value; this one is used only before the first send. */
@@ -61,6 +63,7 @@ class PlaybackChoicesStore(private val preferences: SharedPreferences) {
             .putBoolean(KEY_RESUME_AFTER_CALL, choices.isResumeAfterCallOn)
             .putBoolean(KEY_PLAY_ON_HEADPHONES, choices.isPlayOnHeadphonesOn)
             .putBoolean(KEY_SKIP_SILENCE, choices.isSkipSilenceOn)
+            .putBoolean(KEY_KEEP_QUEUE, choices.isKeepQueueOn)
             .commit()
         if (!isWritten) throw IOException("The playback settings were not saved")
     }
@@ -82,6 +85,7 @@ class PlaybackChoicesStore(private val preferences: SharedPreferences) {
             isResumeAfterCallOn = preferences.getBoolean(KEY_RESUME_AFTER_CALL, defaults.isResumeAfterCallOn),
             isPlayOnHeadphonesOn = preferences.getBoolean(KEY_PLAY_ON_HEADPHONES, defaults.isPlayOnHeadphonesOn),
             isSkipSilenceOn = preferences.getBoolean(KEY_SKIP_SILENCE, defaults.isSkipSilenceOn),
+            isKeepQueueOn = preferences.getBoolean(KEY_KEEP_QUEUE, defaults.isKeepQueueOn),
         )
     }
 
@@ -93,6 +97,7 @@ class PlaybackChoicesStore(private val preferences: SharedPreferences) {
         private const val KEY_RESUME_AFTER_CALL = "resume_after_call"
         private const val KEY_PLAY_ON_HEADPHONES = "play_on_headphones"
         private const val KEY_SKIP_SILENCE = "skip_silence"
+        private const val KEY_KEEP_QUEUE = "keep_queue"
 
         @Volatile
         private var instance: PlaybackChoicesStore? = null
