@@ -16,6 +16,8 @@ import '../../core/shuffle/shuffle_kind_icon.dart';
 import '../../core/widgets/double_tap_guard.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/list_skeleton.dart';
+import '../../core/widgets/long_reorderable_sliver_list.dart';
+import '../../core/widgets/long_sliver_list.dart';
 import '../../core/widgets/page_bar.dart';
 import '../../core/widgets/pill_button.dart';
 import '../../core/widgets/settings_group.dart';
@@ -55,106 +57,108 @@ class QueuePage extends ConsumerWidget {
       backTooltip: l10n.queueClose,
       body: state == null
           ? const PageStillContent(child: SingleChildScrollView(child: ListSkeleton()))
-          : CustomScrollView(
-              slivers: [
-                const SliverToBoxAdapter(child: PageTopSpace()),
-                if (state.current != null) ...[
-                  SliverToBoxAdapter(
-                    child: QueueHistoryButton(
-                      count: state.historyCount,
-                      isOpen: state.isHistoryOpen,
-                      onToggle: viewModel.toggleHistory,
-                    ),
-                  ),
-                  if (state.isHistoryOpen && state.history.isNotEmpty) ...[
-                    SliverList.builder(
-                      itemCount: state.history.length,
-                      itemBuilder: (context, index) {
-                        final entry = state.history[index];
-                        return QueueHistoryRow(
-                          key: ValueKey('history-${entry.queueIndex}-${entry.song.id}'),
-                          entry: entry,
-                          onTap: () {
-                            // The list moves to that song.
-                            DoubleTapGuard.ignoreSecondTap(context);
-                            viewModel.playAt(entry);
-                          },
-                        );
-                      },
-                    ),
-                    if (state.historyCount > state.history.length)
-                      SliverToBoxAdapter(
-                        child: QueueHistoryNote(
-                          shown: state.history.length,
-                          total: state.historyCount,
-                        ),
-                      ),
-                  ],
-                  SliverToBoxAdapter(
-                    child: QueueNowPlayingCard(
-                      song: state.current!,
-                      isPlaying: state.isPlaying,
-                      listName: session.listName,
-                    ),
-                  ),
-                ],
-                SliverToBoxAdapter(
-                  child: _ShuffleRow(
-                    kind: session.shuffleKind,
-                    onTap: () => viewModel.chooseShuffle(context),
-                  ),
-                ),
-                if (state.isEmpty)
-                  SliverToBoxAdapter(
-                    child: _EmptyQueue(
-                      hasMoreLikeThis: !isOpenedFile(state.current?.id ?? 0),
-                      onShuffle: () => viewModel.shuffleWholeLibrary(context),
-                      onMoreLikeThis: () => _playMoreLikeThis(context, viewModel),
-                    ),
-                  )
-                else ...[
-                  if (state.addedByYou.isNotEmpty) ...[
+          : PageScrollbar(
+              child: CustomScrollView(
+                slivers: [
+                  const SliverToBoxAdapter(child: PageTopSpace()),
+                  if (state.current != null) ...[
                     SliverToBoxAdapter(
-                      child: QueueGroupHeading(
-                        title: l10n.queueAddedByYou,
-                        count: l10n.queueAddedByYouCount(l10n.songCount(state.addedByYou.length)),
-                        actionLabel: l10n.queueClear,
-                        onAction: () => _clearAddedByYou(context, viewModel),
+                      child: QueueHistoryButton(
+                        count: state.historyCount,
+                        isOpen: state.isHistoryOpen,
+                        onToggle: viewModel.toggleHistory,
                       ),
                     ),
-                    _Group(key: const ValueKey('addedByYou'), entries: state.addedByYou),
-                  ],
-                  if (state.upNext.isNotEmpty || state.hiddenUpNextCount > 0) ...[
-                    SliverToBoxAdapter(
-                      child: QueueGroupHeading(
-                        title: state.addedByYou.isEmpty || session.listName == null
-                            ? l10n.queueUpNext
-                            : l10n.queueThenFrom(session.listName!),
-                        count: _upNextCount(
-                          l10n,
-                          state.upNext.length + state.hiddenUpNextCount,
-                          session.shuffleKind,
-                        ),
-                      ),
-                    ),
-                    _Group(key: const ValueKey('upNext'), entries: state.upNext),
-                  ],
-                  if (state.hiddenUpNextCount > 0)
-                    SliverToBoxAdapter(
-                      child: QueueShowMore(
-                        hiddenCount: state.hiddenUpNextCount,
-                        nextCount: min(pageSize, state.hiddenUpNextCount),
-                        onPressed: () {
-                          DoubleTapGuard.ignoreSecondTap(context);
-                          viewModel.showMore();
+                    if (state.isHistoryOpen && state.history.isNotEmpty) ...[
+                      LongSliverList.builder(
+                        itemCount: state.history.length,
+                        itemBuilder: (context, index) {
+                          final entry = state.history[index];
+                          return QueueHistoryRow(
+                            key: ValueKey('history-${entry.queueIndex}-${entry.song.id}'),
+                            entry: entry,
+                            onTap: () {
+                              // The list moves to that song.
+                              DoubleTapGuard.ignoreSecondTap(context);
+                              viewModel.playAt(entry);
+                            },
+                          );
                         },
                       ),
+                      if (state.historyCount > state.history.length)
+                        SliverToBoxAdapter(
+                          child: QueueHistoryNote(
+                            shown: state.history.length,
+                            total: state.historyCount,
+                          ),
+                        ),
+                    ],
+                    SliverToBoxAdapter(
+                      child: QueueNowPlayingCard(
+                        song: state.current!,
+                        isPlaying: state.isPlaying,
+                        listName: session.listName,
+                      ),
                     ),
+                  ],
+                  SliverToBoxAdapter(
+                    child: _ShuffleRow(
+                      kind: session.shuffleKind,
+                      onTap: () => viewModel.chooseShuffle(context),
+                    ),
+                  ),
+                  if (state.isEmpty)
+                    SliverToBoxAdapter(
+                      child: _EmptyQueue(
+                        hasMoreLikeThis: !isOpenedFile(state.current?.id ?? 0),
+                        onShuffle: () => viewModel.shuffleWholeLibrary(context),
+                        onMoreLikeThis: () => _playMoreLikeThis(context, viewModel),
+                      ),
+                    )
+                  else ...[
+                    if (state.addedByYou.isNotEmpty) ...[
+                      SliverToBoxAdapter(
+                        child: QueueGroupHeading(
+                          title: l10n.queueAddedByYou,
+                          count: l10n.queueAddedByYouCount(l10n.songCount(state.addedByYou.length)),
+                          actionLabel: l10n.queueClear,
+                          onAction: () => _clearAddedByYou(context, viewModel),
+                        ),
+                      ),
+                      _Group(key: const ValueKey('addedByYou'), entries: state.addedByYou),
+                    ],
+                    if (state.upNext.isNotEmpty || state.hiddenUpNextCount > 0) ...[
+                      SliverToBoxAdapter(
+                        child: QueueGroupHeading(
+                          title: state.addedByYou.isEmpty || session.listName == null
+                              ? l10n.queueUpNext
+                              : l10n.queueThenFrom(session.listName!),
+                          count: _upNextCount(
+                            l10n,
+                            state.upNext.length + state.hiddenUpNextCount,
+                            session.shuffleKind,
+                          ),
+                        ),
+                      ),
+                      _Group(key: const ValueKey('upNext'), entries: state.upNext),
+                    ],
+                    if (state.hiddenUpNextCount > 0)
+                      SliverToBoxAdapter(
+                        child: QueueShowMore(
+                          hiddenCount: state.hiddenUpNextCount,
+                          nextCount: min(pageSize, state.hiddenUpNextCount),
+                          onPressed: () {
+                            DoubleTapGuard.ignoreSecondTap(context);
+                            viewModel.showMore();
+                          },
+                        ),
+                      ),
+                  ],
+                  SliverToBoxAdapter(
+                    child: SizedBox(height: MediaQuery.paddingOf(context).bottom + _endSpace),
+                  ),
                 ],
-                SliverToBoxAdapter(
-                  child: SizedBox(height: MediaQuery.paddingOf(context).bottom + _endSpace),
-                ),
-              ],
+              ),
             ),
     );
   }
@@ -309,7 +313,7 @@ class _GroupState extends ConsumerState<_Group> {
     final entries =
         _entriesAtDragStart ??
         _dropped.fold<List<QueueEntry>>(widget.entries, (shown, song) => song.placedIn(shown));
-    return SliverReorderableList(
+    return LongReorderableSliverList(
       itemCount: entries.length,
       onReorderStart: (_) {
         _drag++;

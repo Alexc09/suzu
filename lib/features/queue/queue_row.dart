@@ -1,6 +1,5 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/widgets/row_highlight.dart';
 import '../../core/widgets/app_menu.dart';
@@ -11,6 +10,8 @@ import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_motion.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/app_typography.dart';
+import '../../core/widgets/list_scrollbar.dart';
+import '../../core/widgets/row_cover.dart';
 import '../../core/widgets/song_cover.dart';
 import '../../data/database/app_database.dart';
 import '../../platform/artwork_cache.dart';
@@ -117,13 +118,15 @@ class _QueueRowState extends State<QueueRow> {
                         ]),
                       ),
                     ),
-                    ReorderableDragStartListener(
-                      index: widget.index,
-                      child: Semantics(
-                        label: l10n.queueDragHandle(song.title),
-                        child: SizedBox.square(
-                          dimension: AppSizes.iconButton,
-                          child: Icon(AppIcons.dragIndicator, color: colors.onSurfaceVariant),
+                    RowDragHandle(
+                      child: ReorderableDragStartListener(
+                        index: widget.index,
+                        child: Semantics(
+                          label: l10n.queueDragHandle(song.title),
+                          child: SizedBox.square(
+                            dimension: AppSizes.iconButton,
+                            child: Icon(AppIcons.dragIndicator, color: colors.onSurfaceVariant),
+                          ),
                         ),
                       ),
                     ),
@@ -154,14 +157,14 @@ class _QueueRowState extends State<QueueRow> {
 
 /// Cover, title and artist of a queue row, with the row's start and vertical padding
 /// (`.qrow-main`). History rows use it too.
-class QueueSongMain extends ConsumerWidget {
+class QueueSongMain extends StatelessWidget {
   const QueueSongMain({super.key, required this.song, this.hasAddedTag = false});
 
   final Song song;
   final bool hasAddedTag;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final colors = context.colors;
     final artist = shownArtist(song.artist, l10n.unknownArtist);
@@ -174,14 +177,9 @@ class QueueSongMain extends ConsumerWidget {
       ),
       child: Row(
         children: [
-          SongCover(
-            art: CoverArt(
-              seedKey: '${song.id}',
-              title: song.title,
-              artworkBytes: ref
-                  .watch(artworkProvider((mediaStoreId: song.mediaStoreId, sizePx: queueArtworkPx)))
-                  .value,
-            ),
+          RowCover(
+            art: CoverArt(seedKey: '${song.id}', title: song.title),
+            artwork: artworkProvider((mediaStoreId: song.mediaStoreId, sizePx: queueArtworkPx)),
             size: AppSizes.queueCover,
             radius: AppRadii.smallCover,
           ),

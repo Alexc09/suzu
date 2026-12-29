@@ -17,6 +17,7 @@ import 'package:music_player/data/analysis/analysis_running.dart';
 import 'package:music_player/data/database/enums.dart';
 
 import '../../core/widgets/double_tap_guard.dart';
+import '../../core/widgets/list_scrollbar.dart';
 import '../../core/widgets/long_sliver_list.dart';
 import '../../core/widgets/whole_words.dart';
 import '../../shared/analysis_start.dart';
@@ -298,14 +299,16 @@ class _PinnedListState extends ConsumerState<_PinnedList> {
                 isAnalysing: ref.watch(isAnalysisRunningProvider),
               ),
               onTap: () => widget.onOpen(key),
-              dragHandle: ReorderableDragStartListener(
-                index: index,
-                child: Tooltip(
-                  message: l10n.stylesDragHandle(labelName(l10n, key)),
-                  child: SizedBox(
-                    width: _dragHandleWidth,
-                    height: AppSizes.songRowMinHeight,
-                    child: Icon(AppIcons.dragIndicator, color: context.colors.onSurfaceVariant),
+              dragHandle: RowDragHandle(
+                child: ReorderableDragStartListener(
+                  index: index,
+                  child: Tooltip(
+                    message: l10n.stylesDragHandle(labelName(l10n, key)),
+                    child: SizedBox(
+                      width: _dragHandleWidth,
+                      height: AppSizes.songRowMinHeight,
+                      child: Icon(AppIcons.dragIndicator, color: context.colors.onSurfaceVariant),
+                    ),
                   ),
                 ),
               ),

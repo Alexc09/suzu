@@ -4,6 +4,7 @@ import 'package:music_player/core/l10n/app_localizations.dart';
 import 'package:music_player/core/theme/app_dimensions.dart';
 import 'package:music_player/core/theme/app_icons.dart';
 import 'package:music_player/core/theme/app_theme.dart';
+import 'package:music_player/core/widgets/list_scrollbar.dart';
 import 'package:music_player/core/widgets/pill_button.dart';
 import 'package:music_player/core/widgets/save_or_tell.dart';
 
@@ -40,23 +41,25 @@ class MusicFolderPickerStep extends ConsumerWidget {
     return Column(
       children: [
         Expanded(
-          child: CustomScrollView(
-            slivers: [
-              SliverToBoxAdapter(child: header),
-              if (state case final MusicFolderPickerLoaded loaded
-                  when loaded.folders.isNotEmpty) ...[
-                SliverToBoxAdapter(child: _FolderSummary(loaded: loaded)),
-                SliverToBoxAdapter(child: _NotMusicNote(loaded: loaded)),
-                SliverToBoxAdapter(child: _GroupLabel(folderCount: loaded.folders.length)),
+          child: ListScrollbar(
+            child: CustomScrollView(
+              slivers: [
+                SliverToBoxAdapter(child: header),
+                if (state case final MusicFolderPickerLoaded loaded
+                    when loaded.folders.isNotEmpty) ...[
+                  SliverToBoxAdapter(child: _FolderSummary(loaded: loaded)),
+                  SliverToBoxAdapter(child: _NotMusicNote(loaded: loaded)),
+                  SliverToBoxAdapter(child: _GroupLabel(folderCount: loaded.folders.length)),
+                ],
+                const MusicFolderChecklist(
+                  collapsedCount: MusicFoldersPage.collapsedFolderCount,
+                  showsNotMusicHints: true,
+                ),
+                if (state case final MusicFolderPickerLoaded loaded)
+                  SliverToBoxAdapter(child: OtherPlacesGroup(loaded: loaded)),
+                const SliverToBoxAdapter(child: SizedBox(height: AppSpacing.lg)),
               ],
-              const MusicFolderChecklist(
-                collapsedCount: MusicFoldersPage.collapsedFolderCount,
-                showsNotMusicHints: true,
-              ),
-              if (state case final MusicFolderPickerLoaded loaded)
-                SliverToBoxAdapter(child: OtherPlacesGroup(loaded: loaded)),
-              const SliverToBoxAdapter(child: SizedBox(height: AppSpacing.lg)),
-            ],
+            ),
           ),
         ),
         Padding(

@@ -23,6 +23,7 @@ import 'package:music_player/shared/song_lists/library_song_row.dart';
 import 'package:music_player/shared/song_lists/library_songs.dart';
 
 import '../../../core/ui_test_kit.dart';
+import '../../../core/widgets/scrollbar_kit.dart';
 import '../town/town_test_kit.dart';
 
 /// Give a folder to look at the pictures: `--dart-define=MAP_PICTURES=<folder>`.
@@ -527,6 +528,34 @@ void main() {
     await tester.pump();
     expect(find.byType(SongRow, skipOffstage: false).evaluate().length, lessThan(30));
     expect(selection(tester).isActive, isFalse);
+  });
+
+  testWidgets('the scrollbar goes past a section of 4,000 songs and back to its heading', (
+    tester,
+  ) async {
+    final big = _map({MapKind('Latin'): _ids(1, 4000), MapKind('Rock'): _ids(5001, 30)}, mixes: 2);
+    await pumpList(tester, big);
+    await tester.tap(find.text('Show all 4,000 songs'));
+    await tester.pump();
+    var built = 0;
+    debugOnRebuildDirtyWidget = (element, _) => built += element.widget is LibrarySongRow ? 1 : 0;
+    addTearDown(() => debugOnRebuildDirtyWidget = null);
+    await tester.showThumb(find.byType(CustomScrollView));
+    final finger = await tester.takeThumb();
+    await tester.moveThumb(finger, 700, steps: 30);
+    debugOnRebuildDirtyWidget = null;
+    expect(find.byType(MapListMixesLine), findsOneWidget);
+    expect(built, lessThan(900));
+    await tester.moveThumb(finger, -800, steps: 30);
+    expect(position(tester).pixels, 0);
+    final heading = find.byType(MapListHeading).first;
+    expect(
+      tester.getTopLeft(heading).dy,
+      greaterThan(tester.getBottomLeft(find.byType(PageBar)).dy),
+    );
+    expect(find.text(_titleOf(1)), findsOneWidget);
+    await finger.up();
+    await tester.pumpAndSettle();
   });
 
   testWidgets('the song playing is marked', (tester) async {

@@ -11,6 +11,7 @@ import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_motion.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/oklch.dart';
+import '../../../core/widgets/list_scrollbar.dart';
 import '../../../data/logic/song_sort.dart';
 import 'movable_songs.dart';
 import 'playlist_order.dart';
@@ -110,15 +111,17 @@ class MovableSongRow extends ConsumerWidget {
                 _Faded(isShown: !isOn, child: more),
                 _Faded(
                   isShown: isOn,
-                  child: RawGestureDetector(
-                    excludeFromSemantics: true,
-                    behavior: HitTestBehavior.opaque,
-                    gestures: isOn ? _drag(Duration.zero) : const {},
-                    child: _Handle(
-                      isOn: isOn,
-                      lifted: list.lifted,
-                      entryId: entryId,
-                      onMove: (steps) => list.moveBy(entryId, steps),
+                  child: RowDragHandle(
+                    child: RawGestureDetector(
+                      excludeFromSemantics: true,
+                      behavior: HitTestBehavior.opaque,
+                      gestures: isOn ? _drag(Duration.zero) : const {},
+                      child: _Handle(
+                        isOn: isOn,
+                        lifted: list.lifted,
+                        entryId: entryId,
+                        onMove: (steps) => list.moveBy(entryId, steps),
+                      ),
                     ),
                   ),
                 ),
