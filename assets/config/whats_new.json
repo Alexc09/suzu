@@ -2,6 +2,20 @@
   "version": 1,
   "releases": [
     {
+      "version": "1.7.0",
+      "changes": [
+        {
+          "en": "Back up your songs too: “Include your songs” in Settings › Backup puts everything into one zip file, with each song in its own folder"
+        },
+        {
+          "en": "Restore from backup brings it all back from that one file, for example on a new phone. Your songs return to their folders, and none of your files is changed or deleted."
+        },
+        {
+          "en": "Favourites on Home always opens its page, also when it is empty"
+        }
+      ]
+    },
+    {
       "version": "1.6.0",
       "changes": [
         {
