@@ -86,7 +86,7 @@ Future<void> undoOrTell(MessagePlace place, UndoAction onUndo) async {
 }
 
 /// Shows the app's snackbar: a message on glass that floats above the mini player or whichever bar
-/// is there, and on Now playing over the bottom of the cover. Replaces any message already showing.
+/// is there, and at the bottom of the screen where there is none. Replaces any message already showing.
 ///
 /// With [onUndo] it has the look and the time of the Undo card after a delete (user, 2026-12-25): it
 /// fills up from left to right in 5 s, waits while touched, and a sideways swipe sends it away. Any

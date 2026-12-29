@@ -5,7 +5,7 @@ import 'cover_swap.dart';
 import 'now_playing_cover.dart';
 import 'now_playing_gaps.dart';
 import 'opening/opening_part.dart';
-import 'snack_bar_place.dart';
+import 'rect_reporter.dart';
 
 /// The small cover beside the title, where the big one flies to. It is drawn at about the big
 /// cover's size and scaled down, so it is sharp while it flies and needs no new decoding.
