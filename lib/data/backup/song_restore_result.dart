@@ -57,7 +57,8 @@ class PickedRestoreWrongFile extends PickedRestore {
 
 /// It can't be read now: gone, no access, or no room for the app's copy.
 class PickedRestoreUnreadable extends PickedRestore {
-  const PickedRestoreUnreadable();
+  const PickedRestoreUnreadable({this.isPhoneFull = false});
+  final bool isPhoneFull;
 }
 
 /// How `SongRestores.finish` ended.

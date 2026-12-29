@@ -1326,6 +1326,10 @@ void main() {
         const PickedFileUnreadableException('holiday.zip', 'no space left'),
         'Couldn’t open holiday.zip. Try again.',
       ),
+      (
+        PickedFileUnreadableException('holiday.zip', PlatformException(code: 'phone-full')),
+        'Your phone is full now. Make some room first.',
+      ),
       (PlatformException(code: 'explorer_not_found'), 'Couldn’t open this file.'),
     ]) {
       testWidgets('a picked file that can’t be read says: $message', (tester) async {

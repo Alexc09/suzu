@@ -16896,7 +16896,7 @@ abstract class AppLocalizations {
   /// **'Something went wrong while the songs were copied.'**
   String get songRestoreFailedBody;
 
-  /// Under “Not enough room for the songs” when the phone filled up during the restore.
+  /// Under “Not enough room for the songs” when the phone filled up during the restore. Also a message at the bottom when a backup can’t be opened because the phone is full.
   ///
   /// In en, this message translates to:
   /// **'Your phone is full now. Make some room first.'**

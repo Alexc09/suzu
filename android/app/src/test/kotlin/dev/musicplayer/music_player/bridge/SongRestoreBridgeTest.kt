@@ -2,6 +2,8 @@ package dev.musicplayer.music_player.bridge
 
 import android.net.Uri
 import android.os.Looper
+import android.system.ErrnoException
+import android.system.OsConstants
 import dev.musicplayer.music_player.fullbackup.FullBackupJobsKit
 import dev.musicplayer.music_player.fullbackup.FullBackupTurn
 import dev.musicplayer.music_player.fullbackup.ListedSong
@@ -13,6 +15,7 @@ import dev.musicplayer.music_player.fullbackup.SongRestoreEnd
 import dev.musicplayer.music_player.fullbackup.SongRestoreJobsKit
 import dev.musicplayer.music_player.fullbackup.SongRestoreProgress
 import dev.musicplayer.music_player.fullbackup.javaZip
+import dev.musicplayer.music_player.system.PickedFileUnreadableException
 import java.io.File
 import java.io.IOException
 import kotlin.concurrent.thread
@@ -39,6 +42,7 @@ class SongRestoreBridgeTest {
     private val turn = FullBackupTurn()
     private val process = kit.Process("first", turn)
     private val told = ArrayList<SongRestoreStateData>()
+    private var openingError: IOException? = null
     private val bridge = open()
 
     @Before
@@ -47,7 +51,7 @@ class SongRestoreBridgeTest {
     private fun open(of: SongRestoreJobsKit.Process = process, into: MutableList<SongRestoreStateData> = told) = SongRestoreBridge(
         of.jobs,
         of.waiting,
-        { uri, limits -> of.opener(limits).open(uri) },
+        { uri, limits -> openingError?.let { throw it } ?: of.opener(limits).open(uri) },
         { tree, name -> Uri.withAppendedPath(tree, name).takeIf { name == "full.zip" } },
     ) { into += it }
 
@@ -118,6 +122,21 @@ class SongRestoreBridgeTest {
         assertEquals(OpenedBackupKind.NO_BACKUP, kindOf(javaZip(mapOf("a.txt" to ByteArray(3)))))
         assertEquals(OpenedBackupKind.NO_BACKUP, kindOf(ByteArray(500)))
         assertThrows(BridgeError::class.java) { kindOf(ByteArray(0)) }
+    }
+
+    @Test
+    fun `a full phone has its own error code`() {
+        val written = IOException("write failed: ENOSPC", ErrnoException("write", OsConstants.ENOSPC))
+        for ((error, code) in listOf(
+            written to PHONE_FULL_CODE,
+            IOException("No space left on device") to PHONE_FULL_CODE,
+            IOException("read failed", ErrnoException("read", OsConstants.EIO)) to "song-restore",
+        )) {
+            openingError = error
+            assertEquals(code, assertThrows(BridgeError::class.java) { ask { bridge.openBackup("content://picked/1", limits()) } }.code)
+        }
+        // As the copies of a picked file wrap it.
+        assertEquals(PHONE_FULL_CODE, phoneFullCodeOr("other", PickedFileUnreadableException("Could not read", written)))
     }
 
     @Test

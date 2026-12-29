@@ -17,6 +17,7 @@ import '../../../data/playback/speed_pitch_controller.dart';
 import '../../../data/settings/settings_providers.dart';
 import '../../../platform/backup_folder_service.dart';
 import '../../../platform/file_picker_service.dart';
+import '../../../platform/phone_full.dart';
 import '../app_settings_view_model.dart';
 import '../settings_ports.dart';
 import 'backup_file_picker.dart';
@@ -47,10 +48,11 @@ class RestoreWrongFile extends RestoreOpening {
 
 /// The file could not be read (it went away, access was taken back, or the phone's storage is full).
 class RestoreUnreadable extends RestoreOpening {
-  const RestoreUnreadable(this.fileName);
+  const RestoreUnreadable(this.fileName, {this.isPhoneFull = false});
 
   /// Null when Android's file picker itself failed.
   final String? fileName;
+  final bool isPhoneFull;
 }
 
 /// A readable backup with songs in it: show "Restore this backup?" with its songs.
@@ -104,7 +106,7 @@ class RestoreActions {
       copyPath = await _ref.read(backupFolderProvider).copyFile(file.name, maxBytes: maxBytes);
     } on BackupFolderException catch (error) {
       debugPrint('Restore: $error');
-      return RestoreUnreadable(file.name);
+      return RestoreUnreadable(file.name, isPhoneFull: meansPhoneIsFull(error));
     }
     return _openCopy(copyPath, file.name, madeAt: backupTimeOf(file.name));
   }
@@ -157,7 +159,7 @@ class RestoreActions {
       return await _openCopy(copyPath ?? await copy(), file.name);
     } on PickedFileUnreadableException catch (error) {
       debugPrint('Restore: $error');
-      return RestoreUnreadable(error.fileName);
+      return RestoreUnreadable(error.fileName, isPhoneFull: meansPhoneIsFull(error));
     }
   }
 

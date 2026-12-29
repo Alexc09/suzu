@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart' show debugPrint;
 import '../../platform/audio_permission_denied_exception.dart';
 import '../../platform/full_backup_service.dart' show FullBackupLimits;
 import '../../platform/music_folder_rules.dart' show parentFolder;
+import '../../platform/phone_full.dart';
 import '../../platform/song_restore_service.dart';
 import '../config/tuning.dart';
 import '../database/app_database.dart';
@@ -65,7 +66,7 @@ class SongRestores {
       address = chosen == null ? null : await _service.addressInFolder(chosen.treeUri, fileName);
     } on SongRestoreException catch (error) {
       debugPrint('Restore: $error');
-      return const PickedRestoreUnreadable();
+      return PickedRestoreUnreadable(isPhoneFull: meansPhoneIsFull(error));
     }
     return open(address, copy: () => folder.copyFile(fileName, maxBytes: _tuning.maxFileBytes));
   }
@@ -80,7 +81,7 @@ class SongRestores {
       content = await _service.open(address, _limits);
     } on SongRestoreException catch (error) {
       debugPrint('Restore: $error');
-      return const PickedRestoreUnreadable();
+      return PickedRestoreUnreadable(isPhoneFull: meansPhoneIsFull(error));
     }
     return switch (content) {
       PickedFullBackup() => _openWithSongs(address, content),
@@ -114,7 +115,7 @@ class SongRestores {
       return PickedRestoreWrongFile(error.problem);
     } on Exception catch (error) {
       debugPrint('Restore: $error');
-      return const PickedRestoreUnreadable();
+      return PickedRestoreUnreadable(isPhoneFull: meansPhoneIsFull(error));
     } finally {
       if (!isKept) _delete(content.smallZipPath);
     }
@@ -134,7 +135,7 @@ class SongRestores {
       return PickedRestoreUsualWay(copyPath: copyPath);
     } on Exception catch (error) {
       debugPrint('Restore: $error');
-      return const PickedRestoreUnreadable();
+      return PickedRestoreUnreadable(isPhoneFull: meansPhoneIsFull(error));
     } finally {
       if (!isKept && copyPath != null) _delete(copyPath);
     }

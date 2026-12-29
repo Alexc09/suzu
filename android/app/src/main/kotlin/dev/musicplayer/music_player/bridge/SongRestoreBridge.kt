@@ -119,7 +119,7 @@ class SongRestoreBridge(
             try {
                 work()
             } catch (e: IOException) {
-                throw BridgeError(ERROR_CODE, e.message, null)
+                throw BridgeError(phoneFullCodeOr(ERROR_CODE, e), e.message, null)
             } catch (e: ExportFolderUnavailableException) {
                 throw BridgeError(ERROR_CODE, e.message, null)
             }

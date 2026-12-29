@@ -12,7 +12,7 @@ class PickedFileBridge(private val copies: PickedFileCopies) : PickedFileHostApi
         try {
             withContext(Dispatchers.IO) { copies.copy(Uri.parse(uri), maxBytes) }?.path
         } catch (e: PickedFileUnreadableException) {
-            throw BridgeError(UNREADABLE_CODE, e.message, null)
+            throw BridgeError(phoneFullCodeOr(UNREADABLE_CODE, e), e.message, null)
         }
 
     private companion object {

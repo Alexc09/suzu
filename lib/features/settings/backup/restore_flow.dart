@@ -34,10 +34,12 @@ Future<void> runRestoreFlow(
     final opening = await opener();
     if (opening == null || !context.mounted) return;
     switch (opening) {
-      case RestoreUnreadable(:final fileName):
+      case RestoreUnreadable(:final fileName, :final isPhoneFull):
         showAppSnackBar(
           context,
-          message: fileName == null
+          message: isPhoneFull
+              ? l10n.songRestoreFilledUpBody
+              : fileName == null
               ? l10n.openedFileFailedNoName
               : l10n.backupOpenFailedSnack(fileName),
         );

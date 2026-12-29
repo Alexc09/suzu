@@ -56,7 +56,7 @@ class BackupFolderBridge(
         } catch (e: FolderFileNotFoundException) {
             throw BridgeError(FILE_NOT_FOUND_CODE, e.message, null)
         } catch (e: FolderFileReadFailedException) {
-            throw BridgeError(READ_FAILED_CODE, e.message, null)
+            throw BridgeError(phoneFullCodeOr(READ_FAILED_CODE, e), e.message, null)
         }
 
     companion object {

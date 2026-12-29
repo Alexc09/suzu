@@ -257,10 +257,11 @@ class LeftOutSong extends RestoredSong {
 
 /// Android's side refused or failed. Nothing of the user's was changed.
 class SongRestoreException implements Exception {
-  const SongRestoreException(this.message);
+  const SongRestoreException(this.message, {this.isPhoneFull = false});
 
   /// Technical detail for logs, not for the screen.
   final String message;
+  final bool isPhoneFull;
 
   @override
   String toString() => 'SongRestoreException: $message';

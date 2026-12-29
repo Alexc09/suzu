@@ -18,5 +18,8 @@ RestoreOpening? openingWithSongs(
   PickedRestoreNeedsMusicAccess() => RestoreNeedsMusicAccess(openAgain),
   PickedRestoreSaveToPhoneFirst() => const RestoreSaveToPhoneFirst(),
   PickedRestoreWrongFile(:final problem) => RestoreWrongFile(fileName, problem),
-  PickedRestoreUnreadable() => RestoreUnreadable(fileName),
+  PickedRestoreUnreadable(:final isPhoneFull) => RestoreUnreadable(
+    fileName,
+    isPhoneFull: isPhoneFull,
+  ),
 };

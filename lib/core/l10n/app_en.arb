@@ -4827,7 +4827,7 @@
   "songRestoreFailedBody": "Something went wrong while the songs were copied.",
   "@songRestoreFailedBody": {"description": "Under “Suzu couldn’t bring back all songs”."},
   "songRestoreFilledUpBody": "Your phone is full now. Make some room first.",
-  "@songRestoreFilledUpBody": {"description": "Under “Not enough room for the songs” when the phone filled up during the restore."},
+  "@songRestoreFilledUpBody": {"description": "Under “Not enough room for the songs” when the phone filled up during the restore. Also a message at the bottom when a backup can’t be opened because the phone is full."},
   "songRestoreAddedStay": "{count, plural, =1{1 song was added and stays on your phone.} other{{count} songs were added and stay on your phone.}}",
   "@songRestoreAddedStay": {"description": "After the reason why a restore of songs ended early.", "placeholders": {"count": {"type": "int"}}},
   "songRestorePlaylistsSafeTitle": "Your playlists were not changed",

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 
 import 'bridge/bridge.g.dart' as pg;
+import 'phone_full.dart';
 import 'song_restore_service.dart';
 
 /// [SongRestoreService] backed by the Kotlin SongRestoreBridge.
@@ -27,8 +28,9 @@ class PigeonSongRestoreService implements SongRestoreService, pg.SongRestoreEven
     try {
       return await call();
     } on PlatformException catch (error) {
-      if (error.code != _errorCode) rethrow;
-      throw SongRestoreException(error.message ?? error.code);
+      final isPhoneFull = meansPhoneIsFull(error);
+      if (error.code != _errorCode && !isPhoneFull) rethrow;
+      throw SongRestoreException(error.message ?? error.code, isPhoneFull: isPhoneFull);
     }
   }
 

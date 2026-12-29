@@ -39,7 +39,10 @@ enum BackupFolderFailure {
   fileNotFound('backup-file-not-found'),
 
   /// The file is there but could not be read.
-  readFailed('backup-read-failed');
+  readFailed('backup-read-failed'),
+
+  /// No room for the app's copy of the file (`phoneFullCode`).
+  phoneFull('phone-full');
 
   const BackupFolderFailure(this.platformCode);
 
