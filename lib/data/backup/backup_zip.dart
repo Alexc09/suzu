@@ -24,6 +24,26 @@ const String backupEmbeddingsEntryName = 'embeddings.bin';
 /// The saved chords, when there are any.
 const String backupChordsEntryName = 'chords.json';
 
+/// The list of songs in a backup with songs (Kotlin's `MusicList.FILE_NAME`).
+const String backupMusicListEntryName = 'music.json';
+
+/// Whether the zip at [path] says that it holds songs. False for a file that is no whole zip. Reads
+/// only the zip's list of files. Throws [FileSystemException] when the file can't be read.
+bool holdsMusicList(String path) {
+  final input = InputFileStream(path);
+  try {
+    return ZipDirectory()
+        .headers(input, verify: true, files: false)
+        .any((header) => header.filename == backupMusicListEntryName);
+  } on FileSystemException {
+    rethrow;
+  } on Object {
+    return false; // Broken: reading it as a backup says so.
+  } finally {
+    input.closeSync();
+  }
+}
+
 /// Reads a backup file a piece at a time. Throws [BackupFileException], and [FileSystemException]
 /// when the file at [path] can't be read; [maxJsonBytes] stops a file that would unpack to more than
 /// that from filling the phone's memory. AI results that are damaged or over [maxAnalysisBytes] are

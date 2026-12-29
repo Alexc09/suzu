@@ -63,6 +63,31 @@ class FullBackupWorkerTest {
     }
 
     @Test
+    fun `a restore of songs runs in front in the same way`() {
+        val restores = SongRestoreJobsKit().apply { reset() }.Process("first")
+        restores.restore = { _, _ ->
+            assertTrue("The notification did not come", isShown.await(5, TimeUnit.SECONDS))
+            SongRestoreEnd(emptyList(), RestoreStop.Failed("made up"))
+        }
+        restores.jobs.start(restores.order())
+        val worker = TestListenableWorkerBuilder<SongRestoreWorker>(kit.app)
+            .setForegroundUpdater { _, _, info ->
+                shown = info
+                isShown.countDown()
+                Futures.immediateFuture(null)
+            }
+            .setWorkerFactory(object : WorkerFactory() {
+                override fun createWorker(appContext: Context, workerClassName: String, workerParameters: WorkerParameters): ListenableWorker =
+                    SongRestoreWorker(appContext, workerParameters, restores.jobs)
+            })
+            .build()
+        assertEquals(ListenableWorker.Result.success(), worker.startWork().get(20, TimeUnit.SECONDS))
+        assertTrue(restores.end?.ending is SongRestoreEnding.Failed)
+        assertEquals("Bringing back your songs", shown?.notification?.extras?.getCharSequence(Notification.EXTRA_TITLE).toString())
+        assertEquals(ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC, shown?.foregroundServiceType)
+    }
+
+    @Test
     fun `started again in a new process it cleans up and ends well, without a notification`() {
         val closed = kit.Process("closed")
         closed.jobs.start(closed.order())
@@ -80,7 +105,11 @@ class FullBackupWorkerTest {
         val look = FullBackupNotification.lookOf(running(37))
         assertEquals("Backing up your songs · 37%", textOf(look?.title))
         assertEquals("Backing up your songs", textOf(look?.plain))
+        val restoring = FullBackupNotification.lookOf(SongRestoreState.Running("id", 1, 3, 42))
+        assertEquals("Bringing back your songs · 42%", textOf(restoring?.title))
+        assertEquals("Bringing back your songs", textOf(restoring?.plain))
         assertNull(FullBackupNotification.lookOf(null))
+        assertNull(FullBackupNotification.lookOf(SongRestoreState.Ended(SongRestoreEnding.Stopped, 0)))
         assertNull(FullBackupNotification.lookOf(FullBackupState.Ended(null, FullBackupEnd.Stopped)))
     }
 
@@ -106,9 +135,9 @@ class FullBackupWorkerTest {
         assertTrue("$languages", languages.size > 10)
         for (file in languages) {
             val text = file.readText()
-            for (name in listOf("title", "title_no_percent", "stop")) {
-                assertTrue("$file $name", """<string name="full_backup_notification_$name">""" in text)
-            }
+            val names = listOf("title", "title_no_percent", "stop").map { "full_backup_notification_$it" } +
+                listOf("title", "title_no_percent").map { "song_restore_notification_$it" }
+            for (name in names) assertTrue("$file $name", """<string name="$name">""" in text)
         }
     }
 }

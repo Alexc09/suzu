@@ -2,41 +2,21 @@ package dev.musicplayer.music_player.fullbackup
 
 import android.content.Context
 import android.net.Uri
-import android.util.Log
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
 
-/**
- * The [FullBackupState] on the disk until the user has seen how the backup ended: Android may end the app's process
- * first. A state that reads as running was cut off by that. Blocking.
- */
-class FullBackupStateNote(context: Context) {
-    // Made only when it is read or written, which is off the main thread.
-    private val preferences by lazy { context.getSharedPreferences(FILE, Context.MODE_PRIVATE) }
-
-    /** Notes [state], or forgets the noted one. Waits for the disk. */
-    fun write(state: FullBackupState?) {
-        val isOnDisk = preferences.edit().putString(STATE, state?.toJson()?.toString()).commit()
-        if (!isOnDisk) Log.w(TAG, "The state of the full backup was not noted")
-    }
-
-    fun read(): FullBackupState? = try {
-        preferences.getString(STATE, null)?.let { stateOf(JSONObject(it)) }
-    } catch (e: JSONException) {
-        // Also a kind of end from another version of the app.
-        null
-    }
-
-    private fun FullBackupState.toJson(): JSONObject {
-        val json = JSONObject().put(TREE_URI, treeUri?.toString())
-        return when (this) {
+/** The [FullBackupState] on the disk. */
+class FullBackupStateNote(context: Context) : JobStateNote<FullBackupState>(context, FILE) {
+    override fun jsonOf(state: FullBackupState): JSONObject {
+        val json = JSONObject().put(TREE_URI, state.treeUri?.toString())
+        return when (state) {
             is FullBackupState.Running -> json.put(KIND, RUNNING)
-                .put(SONGS_DONE, songsDone)
-                .put(SONG_COUNT, songCount)
-                .put(PERCENT, percent)
-                .put(IS_WRITING, isWriting)
-            is FullBackupState.Ended -> json.putEnd(end)
+                .put(SONGS_DONE, state.songsDone)
+                .put(SONG_COUNT, state.songCount)
+                .put(PERCENT, state.percent)
+                .put(IS_WRITING, state.isWriting)
+            is FullBackupState.Ended -> json.putEnd(state.end)
         }
     }
 
@@ -45,17 +25,17 @@ class FullBackupStateNote(context: Context) {
             .put(FILE_NAME, end.fileName)
             .put(SONG_COUNT, end.songCount)
             .put(BYTES, end.bytes)
-            .put(LEFT_OUT, jsonOf(end.leftOut))
+            .put(LEFT_OUT, leftOutToJson(end.leftOut))
         is FullBackupEnd.NoRoom -> put(KIND, NO_ROOM).put(NEEDED_BYTES, end.neededBytes).put(FREE_BYTES, end.freeBytes)
         is FullBackupEnd.CardLimit -> put(KIND, CARD_LIMIT).put(NEEDED_BYTES, end.neededBytes)
         FullBackupEnd.FolderGone -> put(KIND, FOLDER_GONE)
-        is FullBackupEnd.NoSongReadable -> put(KIND, NO_SONG_READABLE).put(LEFT_OUT, jsonOf(end.leftOut))
+        is FullBackupEnd.NoSongReadable -> put(KIND, NO_SONG_READABLE).put(LEFT_OUT, leftOutToJson(end.leftOut))
         FullBackupEnd.Stopped -> put(KIND, STOPPED)
         is FullBackupEnd.CutOff -> put(KIND, CUT_OFF).put(FILE_NAME, end.fileName)
         is FullBackupEnd.Failed -> put(KIND, FAILED).put(REASON, end.reason)
     }
 
-    private fun stateOf(json: JSONObject): FullBackupState {
+    override fun stateOf(json: JSONObject): FullBackupState {
         val treeUri = json.textOrNull(TREE_URI)?.let(Uri::parse)
         val end = when (val kind = json.getString(KIND)) {
             RUNNING -> return FullBackupState.Running(
@@ -80,7 +60,7 @@ class FullBackupStateNote(context: Context) {
 
     private fun JSONObject.textOrNull(name: String): String? = if (has(name)) getString(name) else null
 
-    private fun jsonOf(songs: List<LeftOutSong>) = JSONArray(
+    private fun leftOutToJson(songs: List<LeftOutSong>) = JSONArray(
         songs.map { JSONObject().put(PATH, it.path).put(TITLE, it.title).put(REASON, it.reason) },
     )
 
@@ -93,9 +73,7 @@ class FullBackupStateNote(context: Context) {
     }
 
     private companion object {
-        const val TAG = "FullBackupStateNote"
         const val FILE = "full_backup_state"
-        const val STATE = "state"
         const val TREE_URI = "treeUri"
         const val KIND = "kind"
         const val RUNNING = "running"

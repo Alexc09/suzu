@@ -28,6 +28,9 @@ import dev.musicplayer.music_player.bridge.LibraryBridge
 import dev.musicplayer.music_player.bridge.LibraryHostApi
 import dev.musicplayer.music_player.bridge.PickedFileBridge
 import dev.musicplayer.music_player.bridge.PickedFileHostApi
+import dev.musicplayer.music_player.bridge.SongRestoreBridge
+import dev.musicplayer.music_player.bridge.SongRestoreEvents
+import dev.musicplayer.music_player.bridge.SongRestoreHostApi
 import dev.musicplayer.music_player.bridge.SystemBridge
 import dev.musicplayer.music_player.bridge.SystemHostApi
 import dev.musicplayer.music_player.bridge.TimeToActBridge
@@ -101,15 +104,18 @@ class SystemBridges(
         connectFullBackup()
     }
 
-    /** A backup with all songs in it. The work belongs to the process and goes on without this screen. */
+    /** A backup with all songs in it, and its songs back. The work belongs to the process and goes on without this screen. */
     private fun connectFullBackup() {
         val fullBackup = FullBackupBridge.create(context, FullBackupEvents(messenger))
         FullBackupHostApi.setUp(messenger, fullBackup)
         connections.add(ClosingTurn.FIRST, release = fullBackup::close) { FullBackupHostApi.setUp(messenger, null) }
+        val songRestore = SongRestoreBridge.create(context, SongRestoreEvents(messenger))
+        SongRestoreHostApi.setUp(messenger, songRestore)
+        connections.add(ClosingTurn.FIRST, release = songRestore::close) { SongRestoreHostApi.setUp(messenger, null) }
         thread(name = "full-backup-leftovers") {
             // The app is starting, and nobody waits for this.
             Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND)
-            FullBackupWork.jobs(context).tellOfEarlierRun()
+            FullBackupWork.tellOfEarlierRun(context)
         }
     }
 

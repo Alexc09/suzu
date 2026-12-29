@@ -3,7 +3,7 @@ package dev.musicplayer.music_player.fullbackup
 import android.net.Uri
 
 /** The newest full backup: how far it is, or how it ended. */
-sealed interface FullBackupState {
+sealed interface FullBackupState : JobState {
     /** The picked folder; null when only the name of a cut-off backup is known. */
     val treeUri: Uri?
 
@@ -12,9 +12,9 @@ sealed interface FullBackupState {
         override val treeUri: Uri,
         val songsDone: Int,
         val songCount: Int,
-        val percent: Int,
+        override val percent: Int,
         val isWriting: Boolean,
-    ) : FullBackupState
+    ) : FullBackupState, RunningJobState
 
     data class Ended(override val treeUri: Uri?, val end: FullBackupEnd) : FullBackupState
 }

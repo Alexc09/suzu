@@ -29,12 +29,23 @@ sealed interface SongPlace {
         val isDownload: Boolean,
         val isOtherFolder: Boolean,
     ) : SongPlace
+
+    /**
+     * The same file, byte for byte, goes to the same place for the song at [first] in the list, so it is written once.
+     * When that one fails, this one can be written to [add] in its stead.
+     */
+    data class Twin(val first: Int, val add: Add) : SongPlace {
+        override val path: String get() = add.path
+    }
 }
 
 /**
  * Where the songs of a full backup go on this phone. A song keeps its folder when Android lets apps add
  * sound files there, and otherwise goes to the same folder below Music. Songs that were on a card go to
  * the phone's own storage. No file that is here is ever replaced.
+ *
+ * Two different songs for one place both come back: the second gets a number, "Song (2).mp3". Which one gets it, and
+ * which number, depends on the backup alone. So a second restore finds what the first one wrote, however far it came.
  *
  * [present] should be every file that Android shows, not only songs. Files hidden from the app can still
  * be in the way; then Android gives the new file another name, which the writer must look at.
@@ -53,23 +64,35 @@ class MusicPlacement(
         .mapNotNull { file -> placeOf(file.path)?.let { it to file } }
         .groupBy({ it.first }, { it.second })
 
-    /** One answer for each of [songs], in the same order. An earlier song can be in the way of a later one. */
+    /** One answer for each of [songs], in the same order. */
     fun place(songs: List<ListedSong>): List<SongPlace> {
-        val added = HashMap<String, ListedSong>()
-        return songs.map { song -> placeBesideFiles(song) ?: placeBesideAdded(song, added) }
+        val homes = Homes(songs, songs.map(::targetOf))
+        val places = arrayOfNulls<SongPlace>(songs.size)
+        val added = HashSet<String>()
+        for (index in homes.order) {
+            val first = homes.twinOf(index)
+            places[index] = placeBesideFiles(index, homes) ?: when (val firstPlace = first?.let { places[it] }) {
+                null -> freePlace(index, homes, added)
+                is SongPlace.Add -> SongPlace.Twin(first, firstPlace)
+                else -> firstPlace
+            }
+        }
+        return places.map { it!! }
     }
 
     /** Null when nothing that is on the phone now speaks for or against the song. */
-    private fun placeBesideFiles(song: ListedSong): SongPlace? {
-        val target = targetOf(song)
+    private fun placeBesideFiles(index: Int, homes: Homes): SongPlace? {
+        val song = homes.songs[index]
         val ownPlace = song.relativePath + song.fileName
         val oldFile = byPath[comparableFileName(song.path)]
         val onPhone = byPath[comparableFileName("$phoneRoot/$ownPlace")]
-        val atTarget = byPath[comparableFileName(target.path)]
+        val atTarget = byPath[comparableFileName(homes.targets[index].path)]
+        val atHome = byPath[comparableFileName(homes.homeOf(index).path)]
         val onCards = byPlace[comparableFileName(ownPlace)].orEmpty()
-        val same = (listOfNotNull(oldFile, onPhone, atTarget) + onCards).firstOrNull { it.sizeBytes == song.sizeBytes }
-        // A different file on a card is no reason to leave out a song that was on the phone.
-        val inTheWay = oldFile ?: onPhone ?: atTarget
+        val same = (listOfNotNull(oldFile, onPhone, atTarget, atHome) + onCards)
+            .firstOrNull { it.sizeBytes == song.sizeBytes && !homes.isOfAnother(it, index) }
+        // Not counted: a different file on a card, as the song goes to the phone, and other songs of this backup.
+        val inTheWay = listOfNotNull(oldFile, onPhone, atTarget).firstOrNull { !homes.isOfAnother(it, index) }
         return when {
             same != null -> SongPlace.HereAlready(same.path)
             inTheWay != null -> SongPlace.InTheWay(inTheWay.path)
@@ -77,28 +100,92 @@ class MusicPlacement(
         }
     }
 
-    /** The phone and the card can have had a song each at the same place. Both go to the phone now. */
-    private fun placeBesideAdded(song: ListedSong, added: MutableMap<String, ListedSong>): SongPlace {
-        val target = targetOf(song)
-        val earlier = added.putIfAbsent(comparableFileName(target.path), song) ?: return target
-        val isSameFile = earlier.sizeBytes == song.sizeBytes && earlier.crc32 == song.crc32
-        val earlierPath = targetOf(earlier).path
-        return if (isSameFile) SongPlace.HereAlready(earlierPath) else SongPlace.InTheWay(earlierPath)
+    /** The song's home, or the next number when the user has a file with that number. */
+    private fun freePlace(index: Int, homes: Homes, added: MutableSet<String>): SongPlace {
+        val home = homes.homeOf(index)
+        val others = generateSequence(FIRST_NUMBER) { it + 1 }.map { numbered(homes.targets[index], it) }
+            .filterNot { homes.isHome(it.path) }
+        for (place in sequenceOf(home) + others) {
+            val key = comparableFileName(place.path)
+            val file = byPath[key]
+            if (file == null && added.add(key)) return place
+            if (file?.sizeBytes == homes.songs[index].sizeBytes) return SongPlace.HereAlready(file.path)
+        }
+        error("The numbers don't end")
+    }
+
+    /**
+     * The place of each song on a phone without any files. A song that was at its place on the phone goes before one
+     * that comes from a card or another folder.
+     */
+    private class Homes(val songs: List<ListedSong>, val targets: List<SongPlace.Add>) {
+        private data class Content(val sizeBytes: Long, val crc32: Long)
+
+        private class OnePlace(val firstByContent: HashMap<Content, Int> = HashMap(), var nextNumber: Int = FIRST_NUMBER)
+
+        private val contents = songs.map { Content(it.sizeBytes, it.crc32) }
+        private val targetKeys = targets.map { comparableFileName(it.path) }
+        private val twins = HashMap<Int, Int>()
+        private val numberedHomes = HashMap<Int, SongPlace.Add>()
+        private val homeKeys = targetKeys.toHashSet()
+
+        /** Whose file is at a path: the song that goes there, or else the one that was there. */
+        private val owners = HashMap<String, Int>()
+
+        val order: List<Int> = songs.indices.sortedBy { if (comparableFileName(songs[it].path) == targetKeys[it]) 0 else 1 }
+
+        init {
+            val places = HashMap<String, OnePlace>()
+            for (index in order) {
+                val place = places.getOrPut(targetKeys[index]) { OnePlace() }
+                val first = place.firstByContent.putIfAbsent(contents[index], index)
+                if (first != null) {
+                    twins[index] = first
+                    continue
+                }
+                if (place.firstByContent.size > 1) numberedHomes[index] = freeHome(targets[index], place)
+                owners[comparableFileName(homeOf(index).path)] = index
+            }
+            for (index in order) owners.putIfAbsent(comparableFileName(songs[index].path), index)
+        }
+
+        private fun freeHome(target: SongPlace.Add, place: OnePlace): SongPlace.Add {
+            while (true) {
+                val home = numbered(target, place.nextNumber++)
+                if (homeKeys.add(comparableFileName(home.path))) return home
+            }
+        }
+
+        /** The song before it in [order] with the same place and content. */
+        fun twinOf(index: Int): Int? = twins[index]
+
+        fun homeOf(index: Int): SongPlace.Add = (twins[index] ?: index).let { numberedHomes[it] ?: targets[it] }
+
+        fun isHome(path: String): Boolean = comparableFileName(path) in homeKeys
+
+        /** Whether [file] is another song of the backup, going by its place and size. */
+        fun isOfAnother(file: PresentFile, index: Int): Boolean {
+            val owner = owners[comparableFileName(file.path)] ?: return false
+            return contents[owner] != contents[index] && contents[owner].sizeBytes == file.sizeBytes
+        }
     }
 
     private fun targetOf(song: ListedSong): SongPlace.Add {
         val topFolder = song.relativePath.substringBefore(ZipNameRules.SEPARATOR)
         // In Android's own spelling: some versions compare letter cases here.
         val allowed = (soundFolders + DOWNLOAD).find { it.equals(topFolder, ignoreCase = true) }
-        val folder = if (allowed == null) {
-            MUSIC + ZipNameRules.SEPARATOR + song.relativePath
-        } else {
-            allowed + song.relativePath.substring(topFolder.length)
-        }
+        val folder = androidName(
+            if (allowed == null) {
+                MUSIC + ZipNameRules.SEPARATOR + song.relativePath
+            } else {
+                allowed + song.relativePath.substring(topFolder.length)
+            },
+        )
+        val fileName = androidName(song.fileName)
         return SongPlace.Add(
-            path = "$phoneRoot/$folder${song.fileName}",
+            path = "$phoneRoot/$folder$fileName",
             relativePath = folder,
-            fileName = song.fileName,
+            fileName = fileName,
             isDownload = allowed == DOWNLOAD,
             isOtherFolder = allowed == null,
         )
@@ -109,6 +196,28 @@ class MusicPlacement(
         private const val DOWNLOAD = "Download"
         private const val RECORDINGS = "Recordings"
         private const val ANDROID_12 = 31
+        private const val FIRST_NUMBER = 2
+
+        /** What Android's storage allows for one name. */
+        private const val MAX_NAME_BYTES = 255
+
+        /** Android writes an underscore for these in a new file's name and folders. */
+        private val NOT_IN_NAMES = Regex("[\"*:<>?|]")
+
+        /** [path] may have folders. With Android's spelling a later restore finds the file. */
+        private fun androidName(path: String): String = path.replace(NOT_IN_NAMES, "_")
+
+        /** "Song.mp3" as "Song (2).mp3", with a shorter start where the name would be too long. */
+        private fun numbered(place: SongPlace.Add, number: Int): SongPlace.Add {
+            val dot = place.fileName.lastIndexOf('.')
+            var start = if (dot > 0) place.fileName.substring(0, dot) else place.fileName
+            val end = " ($number)" + if (dot > 0) place.fileName.substring(dot) else ""
+            while (start.isNotEmpty() && (start + end).toByteArray().size > MAX_NAME_BYTES) {
+                // Whole characters only: some take two places.
+                start = start.substring(0, start.offsetByCodePoints(start.length, -1))
+            }
+            return place.copy(path = place.path.removeSuffix(place.fileName) + start + end, fileName = start + end)
+        }
 
         /** The top folders where Android takes sound files of any app. Recordings came with Android 12. */
         fun soundFoldersOf(androidVersion: Int): Set<String> {

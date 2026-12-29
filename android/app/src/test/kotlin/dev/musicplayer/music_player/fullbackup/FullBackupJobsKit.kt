@@ -22,7 +22,7 @@ class FullBackupJobsKit {
     /** In place of the real save. */
     var save: ((isStopped: () -> Boolean, onProgress: (Int, Long) -> Unit) -> FullBackupEnd)? = null
 
-    inner class Process(private val run: String) {
+    inner class Process(private val run: String, turn: FullBackupTurn = FullBackupTurn()) {
         val notes = FullBackupNotes(app, run)
         var scheduled = 0
 
@@ -48,6 +48,7 @@ class FullBackupJobsKit {
             },
             cleanUp = cleanup::cleanUp,
             takeInterrupted = cleanup::takeInterrupted,
+            turn = turn,
         )
 
         private fun realSave() = FullBackupSave(

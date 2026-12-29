@@ -5,6 +5,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import androidx.annotation.StringRes
 import androidx.core.app.NotificationCompat
 import androidx.work.CoroutineWorker
 import dev.musicplayer.music_player.R
@@ -19,7 +20,7 @@ import kotlinx.coroutines.flow.StateFlow
 data class FullBackupNotificationLook(val title: NotificationWords, val percent: Int, val plain: NotificationWords)
 
 /**
- * The [WorkNotification] while a full backup is made: the percent, a bar, and Stop. A tap opens the app where it was.
+ * The [WorkNotification] while a full backup is made or its songs are put back: the percent, a bar, and Stop. A tap opens the app where it was.
  * [lookOf] alone decides the look. It goes when the work ends.
  */
 class FullBackupNotification(private val context: Context) {
@@ -46,19 +47,21 @@ class FullBackupNotification(private val context: Context) {
     companion object {
         private const val BAR_MAX = 100
 
-        /** Null when no backup is at work. */
-        fun lookOf(state: FullBackupState?): FullBackupNotificationLook? {
-            if (state !is FullBackupState.Running) return null
-            return FullBackupNotificationLook(
-                title = NotificationWords.text(R.string.full_backup_notification_title, state.percent),
-                percent = state.percent,
-                plain = NotificationWords.text(R.string.full_backup_notification_title_no_percent),
-            )
+        /** Null when no job is at work. */
+        fun lookOf(state: JobState?): FullBackupNotificationLook? = when (state) {
+            is FullBackupState.Running ->
+                lookOf(state, R.string.full_backup_notification_title, R.string.full_backup_notification_title_no_percent)
+            is SongRestoreState.Running ->
+                lookOf(state, R.string.song_restore_notification_title, R.string.song_restore_notification_title_no_percent)
+            else -> null
         }
+
+        private fun lookOf(state: RunningJobState, @StringRes title: Int, @StringRes plain: Int) =
+            FullBackupNotificationLook(NotificationWords.text(title, state.percent), state.percent, NotificationWords.text(plain))
 
         /** Gives [show] the newest look, then again after each change, at most once in [WorkNotification.MIN_UPDATE_MS]. Never returns. */
         suspend fun showEach(
-            states: StateFlow<FullBackupState?>,
+            states: StateFlow<JobState?>,
             pause: suspend (Long) -> Unit = { delay(it) },
             show: suspend (FullBackupNotificationLook) -> Unit,
         ): Nothing = states.collect { state ->

@@ -11,6 +11,9 @@ abstract interface class PickedFile {
   /// As Android shows it.
   String get name;
 
+  /// Its content address, for Android's side of the app. The access ends with the app's process.
+  String get address;
+
   /// The path of a copy in the app's cache, which the caller deletes. Never copies more than
   /// [maxBytes]. Throws [PickedFileTooBigException] for a bigger file and
   /// [PickedFileUnreadableException] when it can't be read: moved, no access, no connection, or the

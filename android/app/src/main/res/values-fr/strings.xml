@@ -37,6 +37,8 @@
     <string name="full_backup_notification_title">Sauvegarde de vos chansons · %1$d\u202F%%</string>
     <string name="full_backup_notification_title_no_percent">Sauvegarde de vos chansons</string>
     <string name="full_backup_notification_stop">Arrêter</string>
+    <string name="song_restore_notification_title">Récupération de vos chansons · %1$d\u202F%%</string>
+    <string name="song_restore_notification_title_no_percent">Récupération de vos chansons</string>
     <string name="car_recently_played">Écoutés récemment</string>
     <string name="car_playlists">Playlists</string>
     <string name="car_sound_mixes">Mix sonores</string>

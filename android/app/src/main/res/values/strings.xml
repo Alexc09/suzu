@@ -66,8 +66,11 @@
     <string name="full_backup_notification_title">Backing up your songs · %1$d%%</string>
     <!-- What WorkManager may show again later, so without a number. -->
     <string name="full_backup_notification_title_no_percent">Backing up your songs</string>
-    <!-- The notification's button; stops the backup. -->
+    <!-- The notification's button; stops the backup or the restore. -->
     <string name="full_backup_notification_stop">Stop</string>
+    <!-- The same while the songs of such a backup are put back on the phone. -->
+    <string name="song_restore_notification_title">Bringing back your songs · %1$d%%</string>
+    <string name="song_restore_notification_title_no_percent">Bringing back your songs</string>
 
     <!-- Android Auto browse tree (car/CarBrowseTree). -->
     <string name="car_recently_played">Recently played</string>

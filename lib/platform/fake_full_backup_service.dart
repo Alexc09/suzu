@@ -25,6 +25,12 @@ class FakeFullBackupService implements FullBackupService {
   /// The next backup looks at the room first: no progress until [step].
   bool isPreparingFirst = false;
 
+  /// Whether songs are being restored: that and a backup are one job (`FakeSongRestoreService` sets it).
+  bool Function()? isOtherJobRunning;
+
+  /// What [states] says now.
+  FullBackupState? get stateNow => _state;
+
   FullBackupState? _state;
   final LastValueStream<FullBackupState?> _states;
 
@@ -44,7 +50,7 @@ class FakeFullBackupService implements FullBackupService {
   // Not async file work: that never ends under a widget test's fake clock.
   @override
   Future<bool> start(FullBackupRequest request) async {
-    if (_state is FullBackupRunning) return false;
+    if (_state is FullBackupRunning || (isOtherJobRunning?.call() ?? false)) return false;
     if (nextStartFailure case final failure?) {
       nextStartFailure = null;
       throw failure;

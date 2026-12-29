@@ -54,14 +54,7 @@ class FullBackupNotes(
      */
     fun takeSmallZip(from: File): File {
         val taken = newSmallZip()
-        if (from.renameTo(taken)) return taken
-        try {
-            from.copyTo(taken)
-        } catch (e: IOException) {
-            taken.delete()
-            throw e
-        }
-        from.delete()
+        from.moveSmallZipTo(taken)
         return taken
     }
 

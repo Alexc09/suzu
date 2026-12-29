@@ -2325,6 +2325,307 @@ abstract class FullBackupEvents {
 }
 
 // ---------------------------------------------------------------------------
+// Songs back from a full backup. Everything but the songs goes the way of a usual backup, from the
+// small one inside. One job at a time: a restore is refused while a backup runs, and the other way
+// round. Error code of all calls: `song-restore`.
+
+/// How large the parts of a picked backup may be, as anybody can have made it.
+class SongRestoreLimitsData {
+  SongRestoreLimitsData({
+    required this.zip,
+    required this.maxMusicListBytes,
+    required this.maxBackupBytes,
+    required this.maxAnalysisBytes,
+    required this.maxEmbeddingsBytes,
+    required this.maxChordsBytes,
+  });
+
+  FullBackupLimitsData zip;
+
+  /// `music.json`, the list of songs.
+  int maxMusicListBytes;
+
+  /// `backup.json`.
+  int maxBackupBytes;
+
+  /// `analysis.json`.
+  int maxAnalysisBytes;
+
+  /// `embeddings.bin`.
+  int maxEmbeddingsBytes;
+
+  /// `chords.json`.
+  int maxChordsBytes;
+}
+
+enum OpenedBackupKind {
+  /// With songs. All other fields of [OpenedBackupData] belong to it.
+  full,
+
+  /// A backup without songs: read it as always.
+  small,
+  noBackup,
+  damaged,
+
+  /// Made by a newer version of the app.
+  newerVersion,
+
+  /// A cloud app gives the file only from front to back, so its songs can't be reached. It can still
+  /// be a [small] one: try that first.
+  notSeekable,
+}
+
+/// What a restore would do now. The first five are all songs in the backup together.
+class SongRestoreCountsData {
+  SongRestoreCountsData({
+    required this.toAdd,
+    required this.hereAlready,
+    required this.inTheWay,
+    required this.twins,
+    required this.notRestorable,
+    required this.toOtherFolder,
+    required this.songBytes,
+    required this.neededBytes,
+    required this.freeBytes,
+    required this.hasRoom,
+  });
+
+  int toAdd;
+  int hereAlready;
+
+  /// Another file has the song's place and stays; the song is left out.
+  int inTheWay;
+
+  /// Twice in the backup, byte for byte, for one place: written once.
+  int twins;
+
+  /// Damaged, no songs, or not for this version.
+  int notRestorable;
+
+  /// Of [toAdd]: they go below Music, as Android doesn't let the app write to their old folder.
+  int toOtherFolder;
+
+  /// Of the songs to add.
+  int songBytes;
+
+  /// With some spare room.
+  int neededBytes;
+
+  /// Null when the phone doesn't say it.
+  int? freeBytes;
+  bool hasRoom;
+}
+
+class OpenedBackupData {
+  OpenedBackupData({
+    required this.kind,
+    required this.smallZipPath,
+    required this.counts,
+    required this.damagedFiles,
+    required this.neverInBackup,
+  });
+
+  OpenedBackupKind kind;
+
+  /// A usual backup in the cache, to be read as always. The caller deletes it, unless
+  /// [SongRestoreHostApi.startRestore] took it.
+  String? smallZipPath;
+  SongRestoreCountsData? counts;
+
+  /// Names of the app's own files that are damaged and so not in the small backup.
+  List<String> damagedFiles;
+
+  /// Songs that could not be read when the backup was made.
+  int neverInBackup;
+}
+
+class SongRestoreRequestData {
+  SongRestoreRequestData({
+    required this.uri,
+    required this.smallZipPath,
+    required this.songCount,
+    required this.limits,
+  });
+
+  /// The picked backup, as in [SongRestoreHostApi.openBackup].
+  String uri;
+
+  /// [OpenedBackupData.smallZipPath].
+  String smallZipPath;
+
+  /// [SongRestoreCountsData.toAdd].
+  int songCount;
+  SongRestoreLimitsData limits;
+}
+
+/// How a restore of songs ended. Songs that are back stay in every case. Only after [songsBack] do
+/// playlists wait ([SongRestoreHostApi.unfinishedRestore]).
+enum SongRestoreEndData {
+  /// Every song is through: here, or left out with its reason.
+  songsBack,
+
+  /// With `neededBytes` and, when the phone says it, `freeBytes`.
+  noRoom,
+
+  /// The backup can't be read any more: a card taken out, or the app may no longer read the file.
+  zipGone,
+
+  /// By the user.
+  stopped,
+
+  /// Android ended the work or the app.
+  cutOff,
+  failed,
+}
+
+/// Running while [end] is null.
+class SongRestoreStateData {
+  SongRestoreStateData({
+    required this.end,
+    required this.songsDone,
+    required this.songCount,
+    required this.percent,
+    required this.addedSongs,
+    required this.neededBytes,
+    required this.freeBytes,
+  });
+
+  SongRestoreEndData? end;
+
+  /// Of the songs to add. Null after the end, like [songCount] and [percent] (0 to 100).
+  int? songsDone;
+  int? songCount;
+  int? percent;
+
+  /// Songs that this restore put on the phone. Null while it runs, and when nobody could count them.
+  int? addedSongs;
+  int? neededBytes;
+  int? freeBytes;
+}
+
+/// The songs of a backup are back, its playlists are not restored yet.
+class UnfinishedRestoreData {
+  UnfinishedRestoreData({
+    required this.id,
+    required this.smallZipPath,
+    required this.pieceCount,
+    required this.added,
+    required this.hereAlready,
+    required this.leftOut,
+  });
+
+  String id;
+
+  /// A usual backup, to be read as always. Not to be deleted: see
+  /// [SongRestoreHostApi.forgetUnfinishedRestore].
+  String smallZipPath;
+
+  /// Of [SongRestoreHostApi.placedSongs].
+  int pieceCount;
+
+  /// With [hereAlready] and [leftOut] all songs in the backup.
+  int added;
+  int hereAlready;
+  int leftOut;
+}
+
+/// Why a song of the backup is not on the phone.
+enum SongLeftOutReason {
+  /// Its bytes in the backup are not those that were saved.
+  damaged,
+
+  /// The file is no song.
+  noSong,
+
+  /// Its place or kind is one that this version of the app doesn't restore.
+  notSupported,
+
+  /// Another file has its place: `fileInTheWay`.
+  inTheWay,
+
+  /// Android did not take it.
+  writeFailed,
+}
+
+/// A song of the backup: on this phone at [pathHere], or left out because of [reason].
+class PlacedSongData {
+  PlacedSongData({
+    required this.path,
+    required this.pathHere,
+    required this.isNew,
+    required this.reason,
+    required this.fileInTheWay,
+  });
+
+  /// On the phone that made the backup, as in its list of songs.
+  String path;
+
+  /// Can have another folder or file name than [path].
+  String? pathHere;
+
+  /// This restore put it there.
+  bool isNew;
+  SongLeftOutReason? reason;
+  String? fileInTheWay;
+}
+
+@HostApi()
+abstract class SongRestoreHostApi {
+  /// False before Android 10: a full backup can then be opened, and restored without its songs.
+  bool canRestoreSongs();
+
+  /// The address for [openBackup] of [fileName] in the backup folder; null when it is not there.
+  @async
+  String? addressInFolder(String treeUri, String fileName);
+
+  /// Looks into the backup at the content address [uri] and at the phone, and changes nothing. Can
+  /// take seconds. Fails when the file or the phone's list of files can't be read.
+  @async
+  OpenedBackupData openBackup(String uri, SongRestoreLimitsData limits);
+
+  /// True: the small backup was taken over (moved) and the restore runs. False while a restore or a
+  /// backup runs; the small backup is then still there. Fails when it can't be taken over.
+  @async
+  bool startRestore(SongRestoreRequestData request);
+
+  /// Answers after the last [SongRestoreEvents.onSongRestoreChanged] of the restore.
+  @async
+  void stopRestore();
+
+  /// The restore that is running, or how the last one ended, also in an earlier run of the app, until
+  /// [forgetRestoreEnd]. Null when there is nothing to tell.
+  @async
+  SongRestoreStateData? restoreState();
+
+  /// The user has seen the end. Nothing happens while a restore runs. An unfinished restore stays.
+  @async
+  void forgetRestoreEnd();
+
+  /// Null when no playlists wait. Stays the same until [forgetUnfinishedRestore], or until a later
+  /// restore brought all its songs back.
+  @async
+  UnfinishedRestoreData? unfinishedRestore();
+
+  /// The songs of piece [index] (0 to `pieceCount` - 1) of the unfinished restore [id], in the order
+  /// of the backup. In pieces, as there can be tens of thousands.
+  @async
+  List<PlacedSongData> placedSongs(String id, int index);
+
+  /// The playlists of [id] are restored, or the user doesn't want them. Deletes the small backup and
+  /// the list of songs. Nothing happens for another id.
+  @async
+  void forgetUnfinishedRestore(String id);
+}
+
+/// Kotlin → Flutter.
+@FlutterApi()
+abstract class SongRestoreEvents {
+  /// The start, each step and the end; at most 200 for each restore. Also, soon after the app's start,
+  /// what became of an earlier one.
+  void onSongRestoreChanged(SongRestoreStateData state);
+}
+
+// ---------------------------------------------------------------------------
 // The sleep timer. It runs in the playback service, so it also stops the music after the app was
 // closed; the app starts it, shows it and turns it off.
 

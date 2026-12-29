@@ -52,6 +52,10 @@ class SongFileRoom(
         return answer(Room(expectedBytes + spareBytes, freeBytes), expectedBytes, cardId)
     }
 
+    /** For files that are written straight into the phone's own storage, so it holds them once. */
+    fun checkOnPhone(expectedBytes: Long): SongFileRoomCheck =
+        answer(Room(expectedBytes + SPARE_BYTES, freeBytesIn(privateFolder.parentFile ?: privateFolder)), expectedBytes, cardId = null)
+
     private fun answer(room: Room, expectedBytes: Long, cardId: String?): SongFileRoomCheck {
         val problem = when {
             cardId != null && expectedBytes > MAX_FAT_FILE_BYTES && isFat(cardId) -> SongFileProblem.TOO_LARGE
