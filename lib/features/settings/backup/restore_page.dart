@@ -16,6 +16,9 @@ import 'backup_view_model.dart';
 import 'backup_widgets.dart';
 import 'restore_actions.dart';
 import 'restore_flow.dart';
+import 'song_restore_on_page.dart';
+import 'song_restore_stage.dart';
+import 'song_restore_view_model.dart';
 
 /// Restore from backup (design `renderRestore`): the backups in the folder and "Choose a backup
 /// file…", or what to do when there are none to show.
@@ -44,7 +47,17 @@ class _RestorePageState extends ConsumerState<RestorePage> {
     showAppSnackBar(context, message: AppLocalizations.of(context).backupFolderShownSnack(folder));
   }
 
-  void _chooseFile() => runRestoreFlow(context, ref, ref.read(restoreActionsProvider).pickFile);
+  /// The buttons rest meanwhile: a large backup takes a moment to open.
+  bool _isOpening = false;
+
+  void _chooseFile() => runRestoreFlow(context, ref, () async {
+    setState(() => _isOpening = true);
+    try {
+      return await ref.read(restoreActionsProvider).pickFile();
+    } finally {
+      if (mounted) setState(() => _isOpening = false);
+    }
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -52,67 +65,74 @@ class _RestorePageState extends ConsumerState<RestorePage> {
     final state = ref.watch(backupViewModelProvider);
     final now = ref.watch(clockProvider).now();
     final folder = state.settings.folder;
+    final chooseFile = _isOpening ? null : _chooseFile;
     final Widget body;
     if (!state.isLoaded) {
       body = const SizedBox.shrink();
     } else if (folder == null) {
       body = PageStillContent(
-        child: EmptyState(
-          icon: AppIcons.folderOff,
-          title: l10n.backupRestoreNoFolderTitle,
-          message: l10n.backupRestoreNoFolderBody,
-          padding: _emptyPadding,
-          actions: [
-            // Design `.stg-empty .pill-btn.outline { margin-top: 0 }`: 8 apart, as one pair.
-            Column(
-              spacing: AppSpacing.sm,
-              children: [
-                PillButton(
-                  label: l10n.backupChooseFolder,
-                  icon: AppIcons.folderOpen,
-                  onPressed: _chooseFolder,
-                ),
-                PillButton(
-                  label: l10n.backupChooseFile,
-                  icon: AppIcons.fileOpen,
-                  style: PillButtonStyle.outline,
-                  onPressed: _chooseFile,
-                ),
-              ],
-            ),
-          ],
+        child: _BelowRestoreCard(
+          child: EmptyState(
+            icon: AppIcons.folderOff,
+            title: l10n.backupRestoreNoFolderTitle,
+            message: l10n.backupRestoreNoFolderBody,
+            padding: _emptyPadding,
+            actions: [
+              // Design `.stg-empty .pill-btn.outline { margin-top: 0 }`: 8 apart, as one pair.
+              Column(
+                spacing: AppSpacing.sm,
+                children: [
+                  PillButton(
+                    label: l10n.backupChooseFolder,
+                    icon: AppIcons.folderOpen,
+                    onPressed: _chooseFolder,
+                  ),
+                  PillButton(
+                    label: l10n.backupChooseFile,
+                    icon: AppIcons.fileOpen,
+                    style: PillButtonStyle.outline,
+                    onPressed: chooseFile,
+                  ),
+                ],
+              ),
+            ],
+          ),
         ),
       );
     } else if (state.isFolderUnavailable) {
       body = PageListView(
         children: [
+          const SongRestoreCard(),
           const SizedBox(height: AppSpacing.xs),
           _FolderClosedCard(
             folderLabel: folder.label,
-            onChooseFile: _chooseFile,
+            onChooseFile: chooseFile,
             onChangeFolder: _chooseFolder,
           ),
         ],
       );
-    } else if (state.backups.isEmpty) {
+    } else if (state.allBackups.isEmpty) {
       body = PageStillContent(
-        child: EmptyState(
-          icon: AppIcons.folderOpen,
-          title: l10n.backupRestoreNoneTitle(folder.label),
-          message: l10n.backupRestoreNoneBody,
-          padding: _emptyPadding,
-          actions: [
-            PillButton(
-              label: l10n.backupChooseFile,
-              icon: AppIcons.fileOpen,
-              onPressed: _chooseFile,
-            ),
-          ],
+        child: _BelowRestoreCard(
+          child: EmptyState(
+            icon: AppIcons.folderOpen,
+            title: l10n.backupRestoreNoneTitle(folder.label),
+            message: l10n.backupRestoreNoneBody,
+            padding: _emptyPadding,
+            actions: [
+              PillButton(
+                label: l10n.backupChooseFile,
+                icon: AppIcons.fileOpen,
+                onPressed: chooseFile,
+              ),
+            ],
+          ),
         ),
       );
     } else {
       body = PageListView(
         children: [
+          const SongRestoreCard(),
           Padding(
             padding: const EdgeInsets.fromLTRB(
               AppSpacing.textSide,
@@ -130,7 +150,7 @@ class _RestorePageState extends ConsumerState<RestorePage> {
           SettingsGroup(
             label: l10n.backupRestoreInFolder(folder.label),
             bottom: ActionRows.gapToCard,
-            children: [for (final file in state.backups) BackupFileRow(file: file, now: now)],
+            children: [for (final file in state.allBackups) BackupFileRow(file: file, now: now)],
           ),
           // An action, so a dashed row under the card, not a row of it (design 2026-12-21).
           ActionRows(
@@ -139,14 +159,33 @@ class _RestorePageState extends ConsumerState<RestorePage> {
                 icon: AppIcons.fileOpen,
                 title: l10n.backupChooseFile,
                 subtitle: l10n.backupChooseFileSubtitle,
-                onTap: _chooseFile,
+                onTap: chooseFile,
               ),
             ],
           ),
         ],
       );
     }
-    return PageScaffold(title: l10n.backupRestoreRowTitle, body: body);
+    return SongRestoreEnds(
+      child: PageScaffold(title: l10n.backupRestoreRowTitle, body: body),
+    );
+  }
+}
+
+/// An empty page as always; while a restore runs, its card is above and the page scrolls.
+class _BelowRestoreCard extends ConsumerWidget {
+  const _BelowRestoreCard({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final isRestoring = ref.watch(
+      songRestoreViewModelProvider.select((stage) => stage?.isBusy ?? false),
+    );
+    return isRestoring
+        ? SingleChildScrollView(child: Column(children: [const SongRestoreCard(), child]))
+        : child;
   }
 }
 
@@ -159,7 +198,7 @@ class _FolderClosedCard extends StatelessWidget {
   });
 
   final String folderLabel;
-  final VoidCallback onChooseFile;
+  final VoidCallback? onChooseFile;
   final VoidCallback onChangeFolder;
 
   @override

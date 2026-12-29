@@ -16703,6 +16703,432 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{when} · With songs'**
   String fullBackupRowTitle(String when);
+
+  /// Title of the card about the songs of a backup, in “Restore this backup?”.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 song} other{{count} songs}}'**
+  String songRestoreConfirmSongs(int count);
+
+  /// In the card with the number of songs in a backup. size: “4.0 GB”.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No song is added to your phone.} =1{1 is added to your phone ({size}).} other{{count} are added to your phone ({size}).}}'**
+  String songRestoreConfirmAdded(int count, String size);
+
+  /// After “610 are added to your phone (4.0 GB).”
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 is here already.} other{{count} are here already.}}'**
+  String songRestoreConfirmHere(int count);
+
+  /// In the card with the number of songs in a backup.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 has another file in its place. That file stays, and the song is left out.} other{{count} have another file in their place. That file stays, and the song is left out.}}'**
+  String songRestoreConfirmInTheWay(int count);
+
+  /// In the card with the number of songs in a backup. The Music folder is the phone’s folder “Music”.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 goes to the Music folder, because Android doesn’t let apps write to its old folder.} other{{count} go to the Music folder, because Android doesn’t let apps write to their old folder.}}'**
+  String songRestoreConfirmToMusic(int count);
+
+  /// In the card with the number of songs in a backup.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 can’t be restored: it is damaged, or not a song.} other{{count} can’t be restored: they are damaged, or not songs.}}'**
+  String songRestoreConfirmNotRestorable(int count);
+
+  /// In the card with the number of songs in a backup.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 more song is missing from the backup: Suzu couldn’t read it when the backup was made.} other{{count} more songs are missing from the backup: Suzu couldn’t read them when the backup was made.}}'**
+  String songRestoreConfirmNeverInBackup(int count);
+
+  /// In the card with the number of songs in a backup.
+  ///
+  /// In en, this message translates to:
+  /// **'A part of this backup is damaged, so the song analysis or the chords in it may not come back.'**
+  String get songRestoreConfirmDamagedParts;
+
+  /// After the bold sentence “This replaces your current playlists…”, when the backup has songs in it.
+  ///
+  /// In en, this message translates to:
+  /// **'None of your music files is changed or deleted. The app backs up how things are now first, so you can go back.'**
+  String get songRestoreWarningRest;
+
+  /// In a yellow card with the number of songs in the backup, on Android 7 to 9.
+  ///
+  /// In en, this message translates to:
+  /// **'This Android version doesn’t let Suzu add songs. Unzip the file into your Music folder first, then restore it here.'**
+  String get songRestoreOldAndroidBody;
+
+  /// Sheet after picking a backup with songs from a cloud app.
+  ///
+  /// In en, this message translates to:
+  /// **'Save this file to your phone first'**
+  String get songRestoreCloudTitle;
+
+  /// Under “Save this file to your phone first”.
+  ///
+  /// In en, this message translates to:
+  /// **'Suzu can’t read a backup with songs straight from a cloud app.'**
+  String get songRestoreCloudBody;
+
+  /// Sheet after picking a backup with songs while the app may not see the music on the phone.
+  ///
+  /// In en, this message translates to:
+  /// **'Suzu needs music access first'**
+  String get songRestoreAccessTitle;
+
+  /// Under “Suzu needs music access first”.
+  ///
+  /// In en, this message translates to:
+  /// **'Then it can see which songs of this backup are on your phone already.'**
+  String get songRestoreAccessBody;
+
+  /// Sheet before a restore starts, or when the phone filled up during it.
+  ///
+  /// In en, this message translates to:
+  /// **'Not enough room for the songs'**
+  String get songRestoreNoRoomTitle;
+
+  /// needed and free: “4.2 GB”.
+  ///
+  /// In en, this message translates to:
+  /// **'They need {needed}; your phone has {free} free.'**
+  String songRestoreNoRoomBody(String needed, String free);
+
+  /// When the phone doesn’t say how much is free. needed: “4.2 GB”.
+  ///
+  /// In en, this message translates to:
+  /// **'They need {needed}; your phone has less free.'**
+  String songRestoreNoRoomUnknownBody(String needed);
+
+  /// Button of the sheet “Not enough room for the songs”.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore without songs'**
+  String get songRestoreWithoutSongs;
+
+  /// Message after tapping Restore or “Back up now”.
+  ///
+  /// In en, this message translates to:
+  /// **'A backup or restore is still running. Try again when it is done.'**
+  String get songRestoreBusySnack;
+
+  /// Title of the sheet, and of the card on the page, while songs are restored.
+  ///
+  /// In en, this message translates to:
+  /// **'Bringing back your songs'**
+  String get songRestoreRunningTitle;
+
+  /// Under “Bringing back your songs”: numbers of songs.
+  ///
+  /// In en, this message translates to:
+  /// **'{done} of {total}'**
+  String songRestoreRunningBody(int done, int total);
+
+  /// Under “Bringing back your songs” when no song has to be added, and under “Restoring your playlists…”.
+  ///
+  /// In en, this message translates to:
+  /// **'Suzu checks which songs are here.'**
+  String get songRestoreCheckingBody;
+
+  /// Under the progress bar, while songs are restored.
+  ///
+  /// In en, this message translates to:
+  /// **'You can close this or leave the app. Suzu goes on.'**
+  String get songRestoreRunningNote;
+
+  /// Title of the sheet once the songs are back.
+  ///
+  /// In en, this message translates to:
+  /// **'Restoring your playlists…'**
+  String get songRestoreFinishingTitle;
+
+  /// Under the progress bar of “Restoring your playlists…”.
+  ///
+  /// In en, this message translates to:
+  /// **'This can take a minute. Keep Suzu open.'**
+  String get songRestoreFinishingNote;
+
+  /// Message after “Stop”.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore stopped. The songs added so far stay on your phone.'**
+  String get songRestoreStoppedSnack;
+
+  /// Message after “Stop” when no song was added yet.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore stopped. Nothing was changed.'**
+  String get songRestoreStoppedNothingSnack;
+
+  /// Sheet when a restore ended because the backup went away.
+  ///
+  /// In en, this message translates to:
+  /// **'Suzu can’t read the backup any more'**
+  String get songRestoreFileGoneTitle;
+
+  /// Under “Suzu can’t read the backup any more”.
+  ///
+  /// In en, this message translates to:
+  /// **'It may have been moved or deleted, or the SD card taken out.'**
+  String get songRestoreFileGoneBody;
+
+  /// Sheet when Android ended the app during a restore.
+  ///
+  /// In en, this message translates to:
+  /// **'The restore was cut off'**
+  String get songRestoreCutOffTitle;
+
+  /// Under “The restore was cut off”.
+  ///
+  /// In en, this message translates to:
+  /// **'Android closed Suzu before all songs were back.'**
+  String get songRestoreCutOffBody;
+
+  /// Sheet when a restore of songs failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Suzu couldn’t bring back all songs'**
+  String get songRestoreFailedTitle;
+
+  /// Under “Suzu couldn’t bring back all songs”.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong while the songs were copied.'**
+  String get songRestoreFailedBody;
+
+  /// Under “Not enough room for the songs” when the phone filled up during the restore.
+  ///
+  /// In en, this message translates to:
+  /// **'Your phone is full now. Make some room first.'**
+  String get songRestoreFilledUpBody;
+
+  /// After the reason why a restore of songs ended early.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 song was added and stays on your phone.} other{{count} songs were added and stay on your phone.}}'**
+  String songRestoreAddedStay(int count);
+
+  /// Title of the card with a tick when a restore of songs did not finish.
+  ///
+  /// In en, this message translates to:
+  /// **'Your playlists were not changed'**
+  String get songRestorePlaylistsSafeTitle;
+
+  /// Under “Your playlists were not changed”.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore this backup again to go on. Songs that are here already are skipped.'**
+  String get songRestoreAgainBody;
+
+  /// Sheet and message when the app was closed between bringing back the songs and the playlists.
+  ///
+  /// In en, this message translates to:
+  /// **'Your songs are back. Restore your playlists too?'**
+  String get songRestoreWaitTitle;
+
+  /// Under “Your songs are back. Restore your playlists too?”. when: “yesterday, 11:07”.
+  ///
+  /// In en, this message translates to:
+  /// **'From the backup of {when}'**
+  String songRestoreWaitFrom(String when);
+
+  /// Button: the playlists of the backup are not restored. Final.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get songRestoreNotNow;
+
+  /// Note in the sheet “Your songs are back. Restore your playlists too?”.
+  ///
+  /// In en, this message translates to:
+  /// **'With “Not now” you can still open the backup again later.'**
+  String get songRestoreNotNowNote;
+
+  /// Sheet with a list of songs.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Suzu can’t find 1 of the restored songs yet} other{Suzu can’t find {count} of the restored songs yet}}'**
+  String songRestoreMissingTitle(int count);
+
+  /// Under “Suzu can’t find 3 of the restored songs yet”.
+  ///
+  /// In en, this message translates to:
+  /// **'Your playlists were not changed.'**
+  String get songRestoreMissingBody;
+
+  /// Note under the list of songs that can’t be found yet.
+  ///
+  /// In en, this message translates to:
+  /// **'Android may need a little longer to list new songs. If you deleted them, tap “Restore anyway”.'**
+  String get songRestoreMissingNote;
+
+  /// Button: restore the playlists without the songs that can’t be found.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore anyway'**
+  String get songRestoreAnyway;
+
+  /// Sheet and message when the playlists could not be restored.
+  ///
+  /// In en, this message translates to:
+  /// **'Your songs are back. Your playlists were not changed'**
+  String get songRestoreNotFinishedTitle;
+
+  /// Reason under “Your songs are back. Your playlists were not changed”.
+  ///
+  /// In en, this message translates to:
+  /// **'Suzu may not see your music. Allow music access to go on.'**
+  String get songRestoreNoAccessReason;
+
+  /// Reason under “Your songs are back. Your playlists were not changed”.
+  ///
+  /// In en, this message translates to:
+  /// **'Suzu couldn’t check the music on your phone.'**
+  String get songRestoreScanReason;
+
+  /// Reason under “Your songs are back. Your playlists were not changed”.
+  ///
+  /// In en, this message translates to:
+  /// **'Suzu couldn’t read the playlists it kept. If trying again doesn’t help, open the backup again. Songs that are here already are skipped.'**
+  String get songRestoreUnreadableReason;
+
+  /// Reason under “Your songs are back. Your playlists were not changed”.
+  ///
+  /// In en, this message translates to:
+  /// **'Suzu couldn’t save them. Your phone may be full.'**
+  String get songRestoreNotSavedReason;
+
+  /// Note when the playlists could not be restored now.
+  ///
+  /// In en, this message translates to:
+  /// **'The playlists stay ready. Suzu asks again when you open Restore from backup.'**
+  String get songRestoreStillThereNote;
+
+  /// Button that closes the sheet; the playlists can be restored later.
+  ///
+  /// In en, this message translates to:
+  /// **'Later'**
+  String get songRestoreLater;
+
+  /// Under “Backup restored” when the backup’s name is not known. when: “yesterday, 11:07”.
+  ///
+  /// In en, this message translates to:
+  /// **'From {when}'**
+  String songRestoreDoneFrom(String when);
+
+  /// Row in the list “What came back”.
+  ///
+  /// In en, this message translates to:
+  /// **'Songs'**
+  String get songRestoreSongsRow;
+
+  /// Value of the row “Songs”: numbers of songs.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} added, {here} here already'**
+  String songRestoreSongsAdded(int count, int here);
+
+  /// Note in “Backup restored”.
+  ///
+  /// In en, this message translates to:
+  /// **'None of your music files was changed.'**
+  String get songRestoreFilesNotChanged;
+
+  /// Heading above the songs of a backup that did not come back.
+  ///
+  /// In en, this message translates to:
+  /// **'Left out'**
+  String get songRestoreLeftOutHeader;
+
+  /// Why a song was left out.
+  ///
+  /// In en, this message translates to:
+  /// **'It is damaged in the backup'**
+  String get songRestoreReasonDamaged;
+
+  /// Why something in the backup was left out.
+  ///
+  /// In en, this message translates to:
+  /// **'It isn’t a song'**
+  String get songRestoreReasonNoSong;
+
+  /// Why a song was left out.
+  ///
+  /// In en, this message translates to:
+  /// **'This version of Suzu can’t restore it'**
+  String get songRestoreReasonNotSupported;
+
+  /// Why a song was left out.
+  ///
+  /// In en, this message translates to:
+  /// **'Another file is in its place'**
+  String get songRestoreReasonInTheWay;
+
+  /// Why a song was left out.
+  ///
+  /// In en, this message translates to:
+  /// **'Android didn’t save it'**
+  String get songRestoreReasonWriteFailed;
+
+  /// Why a song was left out.
+  ///
+  /// In en, this message translates to:
+  /// **'Suzu couldn’t find it on your phone'**
+  String get songRestoreReasonNotFound;
+
+  /// Heading above the music folders that a restore switched on.
+  ///
+  /// In en, this message translates to:
+  /// **'Folders switched on'**
+  String get songRestoreFoldersHeader;
+
+  /// Under “Folders switched on”.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Restored songs are in this folder, so Suzu shows its music now.} other{Restored songs are in these folders, so Suzu shows their music now.}}'**
+  String songRestoreFoldersBody(int count);
+
+  /// Under the name of a folder.
+  ///
+  /// In en, this message translates to:
+  /// **'You had switched this folder off. It is on again.'**
+  String get songRestoreFolderWasOff;
+
+  /// Heading above songs that a restore put in another folder than before.
+  ///
+  /// In en, this message translates to:
+  /// **'Now in the Music folder'**
+  String get songRestoreMovedHeader;
+
+  /// Under “Now in the Music folder”.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Android doesn’t let apps write to the old folder of this song.} other{Android doesn’t let apps write to the old folder of these songs.}}'**
+  String songRestoreMovedBody(int count);
+
+  /// Note in “Backup restored”.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 song is on your phone, but not in your library: Android doesn’t count its folder as music (for example Ringtones).} other{{count} songs are on your phone, but not in your library: Android doesn’t count their folder as music (for example Ringtones).}}'**
+  String songRestoreHiddenNote(int count);
+
+  /// Note in “Backup restored”.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 song is in a folder that you switched off, so it isn’t in your library. You can change that in Settings › Music folders.} other{{count} songs are in folders that you switched off, so they aren’t in your library. You can change that in Settings › Music folders.}}'**
+  String songRestoreFolderOffNote(int count);
+
+  /// Message after “Undo restore”.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to how things were. The songs that were added stay on your phone.'**
+  String get songRestoreUndoneSnack;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

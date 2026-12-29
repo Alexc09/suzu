@@ -49,19 +49,14 @@ class PlayRecorder {
       final plays = await _player.takeFinishedPlays(playsPerTake);
       if (plays.isEmpty) return;
       await _history.savePlays(plays);
-      await _player.confirmFinishedPlays([
-        for (final play in plays) play.playKey,
-      ]);
+      await _player.confirmFinishedPlays([for (final play in plays) play.playKey]);
       if (plays.length < playsPerTake) return;
     }
   }
 }
 
 final playRecorderProvider = Provider<PlayRecorder>(
-  (ref) => PlayRecorder(
-    ref.watch(playerServiceProvider),
-    ref.watch(playHistoryRepositoryProvider),
-  ),
+  (ref) => PlayRecorder(ref.watch(playerServiceProvider), ref.watch(playHistoryRepositoryProvider)),
 );
 
 /// Saves waiting plays now, after each song, and whenever the app comes back to the front.
@@ -82,10 +77,7 @@ final playRecorderRunnerProvider = Provider<void>((ref) {
     }),
   );
   save();
-  final songs = ref
-      .watch(playerServiceProvider)
-      .playEvents
-      .listen((_) => save());
+  final songs = ref.watch(playerServiceProvider).playEvents.listen((_) => save());
   final lifecycle = AppLifecycleListener(onResume: save);
   ref.onDispose(() {
     songs.cancel();

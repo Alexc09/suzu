@@ -9,7 +9,9 @@ import 'package:music_player/features/settings/backup/backup_page.dart';
 import 'package:music_player/features/settings/backup/backup_wording.dart';
 import 'package:music_player/features/settings/backup/full_backup_widgets.dart';
 import 'package:music_player/features/settings/backup/restore_page.dart';
+import 'package:music_player/platform/fake_song_restore_service.dart';
 import 'package:music_player/platform/full_backup_service.dart';
+import 'package:music_player/platform/song_restore_service.dart';
 
 import '../../../core/ui_test_kit.dart';
 import 'full_backup_kit.dart';
@@ -19,6 +21,11 @@ const _running = FullBackupRunning(
   songCount: 646,
   songsDone: 287,
   percent: 44,
+);
+
+final String _newBackupAddress = FakeSongRestoreService.addressOf(
+  fullBackupFolderUri,
+  fullBackupName,
 );
 
 void main() {
@@ -155,7 +162,7 @@ void main() {
     await closeBackupApp(tester);
   });
 
-  testWidgets('saved: the message, and the new file in the list, which is no button', (
+  testWidgets('saved: the message, and the new file in the list, which can be opened', (
     tester,
   ) async {
     final phone = await phoneWithSongs(tester, isOn: true, job: _running);
@@ -166,9 +173,14 @@ void main() {
     expect(find.text('Backed up with 3 songs to Backups/$fullBackupName'), findsOneWidget);
     expect(find.byType(FullBackupLeftOutSheet), findsNothing);
     expect(await untoldEnd(tester, phone), isNull);
+    phone.restore.files[_newBackupAddress] = (
+      kind: PickedWithoutSongsKind.damaged,
+      smallZip: Uint8List(0),
+      counts: const SongRestoreCounts(toAdd: 0),
+    );
     await tapText(tester, 'Today, 9:30 AM · With songs');
-    expect(find.text('Restore this backup?'), findsNothing);
-    expect(tester.takeException(), isNull);
+    expect(phone.restore.opened, [_newBackupAddress]);
+    expect(find.text('This backup is damaged'), findsOneWidget);
     await closeBackupApp(tester);
   });
 
@@ -288,12 +300,12 @@ void main() {
     await closeBackupApp(tester);
   });
 
-  testWidgets('the Restore page leaves backups with songs out for now', (tester) async {
+  testWidgets('the Restore page lists backups with songs too', (tester) async {
     final phone = await phoneWithSongs(tester);
     phone.folder.addFile(fullBackupFolderUri, fullBackupName, Uint8List(10));
     await open(tester, phone, page: const RestorePage());
-    expect(find.byType(BackupFileRow), findsOneWidget);
-    expect(find.textContaining('With songs'), findsNothing);
+    expect(find.byType(BackupFileRow), findsNWidgets(2));
+    expect(find.textContaining('With songs'), findsOneWidget);
     await closeBackupApp(tester);
   });
 

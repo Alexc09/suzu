@@ -12,6 +12,7 @@ import 'package:music_player/data/settings/backup_settings_store.dart';
 import 'package:music_player/data/settings/settings_providers.dart';
 import 'package:music_player/platform/fake_backup_folder_service.dart';
 import 'package:music_player/platform/fake_full_backup_service.dart';
+import 'package:music_player/platform/fake_song_restore_service.dart';
 import 'package:music_player/platform/fake_sound_service.dart';
 import 'package:music_player/platform/fake_system_service.dart';
 import 'package:music_player/platform/full_backup_service.dart';
@@ -47,6 +48,11 @@ class FullBackupPhone {
   final FakeBackupFolderService folder = FakeBackupFolderService();
   final FakeFullBackupService jobs;
   final Directory _temporary = temporaryFolderOfTest();
+  late final FakeSongRestoreService restore = FakeSongRestoreService(
+    cache: _temporary,
+    kept: temporaryFolderOfTest(),
+    backups: jobs,
+  );
 
   /// No room for the usual backup file.
   bool isTemporaryFull = false;
@@ -62,6 +68,7 @@ class FullBackupPhone {
     sharedSettingsStoreProvider.overrideWithValue(settings),
     backupFolderServiceProvider.overrideWithValue(folder),
     fullBackupServiceProvider.overrideWithValue(jobs),
+    songRestoreServiceProvider.overrideWithValue(restore),
     soundServiceProvider.overrideWithValue(FakeSoundService()),
     systemServiceProvider.overrideWithValue(
       FakeSystemService(
