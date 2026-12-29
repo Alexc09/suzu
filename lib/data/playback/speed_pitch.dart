@@ -32,10 +32,10 @@ class SpeedPitch {
   /// 1.0 is normal speed.
   final double speed;
 
-  /// The pitch set: semitones up (+) or down (−); 0 is the song's own key. Whole when the slider sets
-  /// it. After [pitchFollowsSpeed] was switched off it is the record pitch that was heard, exact (0.8×
-  /// is −3.86) and maybe beyond the slider's ends (0.5× is −12). While that is on, [pitchHeard] plays
-  /// instead.
+  /// The pitch set: semitones up (+) or down (−); 0 is the song's own key. On one of the
+  /// slider's steps when that sets it. After [pitchFollowsSpeed] was switched off it is the record pitch
+  /// that was heard, exact (0.8× is −3.86) and maybe beyond the slider's ends (0.5× is −12). While that is
+  /// on, [pitchHeard] plays instead.
   final double pitchSemitones;
 
   /// "Pitch follows speed" (design 2026-12-10): like a record, slower sounds lower and faster higher.
@@ -270,6 +270,15 @@ class SpeedPitch {
           .toDouble(),
     );
   }
+
+  /// The nearest step of the Pitch slider, counted from 0 st. The same step is always the same number,
+  /// so a pitch set back to +0.3 equals the +0.3 that was saved.
+  static double steppedPitch(num pitchSemitones, SpeedPitchTuning tuning) => _withoutFloatNoise(
+    ((pitchSemitones / tuning.pitchStep).round() * tuning.pitchStep).clamp(
+      tuning.minPitchSemitones.toDouble(),
+      tuning.maxPitchSemitones.toDouble(),
+    ),
+  );
 
   /// The pitch of a record played at [speed]: 12 × log2(speed) semitones (0.85× is −2.81). Kotlin
   /// turns it back into a frequency ratio equal to the speed, so Sonic resamples without

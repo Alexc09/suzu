@@ -893,15 +893,15 @@ Every value in the average was at most the delayed frame's own needed gain, so t
 
 ### Speed and pitch
 
-Speed goes from 0.5 to 2.0 in steps of 0.05 (`speedPitch.speedStep`), and pitch from −6 to +6 semitones in whole
-semitones (`speedPitch`). Pitch never changes the speed. They run in Sonic, before the sound engine.
+Speed goes from 0.5 to 2.0 in steps of 0.05 (`speedPitch.speedStep`), and pitch from −6 to +6 semitones in
+steps of 0.1 (`speedPitch.pitchStep`); the − and + beside the Pitch slider move it one step. Pitch never changes the speed. They run in Sonic, before the sound engine.
 
 With "Pitch follows speed" on, the pitch moves with the speed, like a record: 12 × log2(speed) semitones, so 0.85× is
 −2.81 semitones (`SpeedPitch.recordPitchOf` in `lib/data/playback/speed_pitch.dart`). Then the player resamples and
 does not time-stretch.
 
 Switched off, the pitch stays where it was, exactly (−2.81, shown as "−2.8 st"), and no longer moves with the speed. The
-Pitch slider then moves it in whole semitones. At 0.5× that is −12 semitones, further than the slider goes: its drop
+Pitch slider then moves it in its steps of 0.1. At 0.5× that is −12 semitones, further than the slider goes: its drop
 stays at the end, and the number says the real pitch.
 
 ## The effects chain

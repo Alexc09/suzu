@@ -63,7 +63,7 @@ class _SpeedPitchSheetState extends ConsumerState<SpeedPitchSheet> {
     if (_soundOfDrag == null) _before = _effects.lastPitch;
     _soundOfDrag = _sound;
     _sound.pitchHeard == null
-        ? _effects.setOwnPitch(pitch.round(), save: false)
+        ? _effects.setOwnPitch(pitch, save: false)
         : _effects.setSoundPitch(pitch, pitchBefore: _before);
   }
 

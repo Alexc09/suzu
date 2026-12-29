@@ -243,6 +243,27 @@ void main() {
       expect(settings.saved[SpeedPitchStore.pitchSemitonesKey], 0);
     });
 
+    test('every pitch is on a step of 0.1, always as the same number, and is saved so', () async {
+      final c = container();
+      await pumpEventQueue();
+      final controller = c.read(speedPitchProvider.notifier);
+      for (var tenths = -60; tenths <= 60; tenths++) {
+        final step = double.parse((tenths / 10).toStringAsFixed(1));
+        // As a slider gives it: a share of the whole, with float noise.
+        expect(controller.snappedPitch(-6 + (tenths + 60) / 120 * 12), step);
+        expect(controller.snappedPitch(step + 0.04), step == 6 ? 6 : step);
+      }
+      expect(controller.snappedPitch(-0.04).isNegative, isFalse, reason: 'no −0');
+      expect((controller.snappedPitch(-9), controller.snappedPitch(9)), (-6, 6));
+
+      await controller.setPitch(0.1 + 0.2);
+      expect(c.read(speedPitchProvider), const SpeedPitch(speed: 1, pitchSemitones: 0.3));
+      expect(sent.last.pitchHeard, 0.3);
+      expect(settings.saved[SpeedPitchStore.pitchSemitonesKey], 0.3);
+      await controller.setPitch(0.04);
+      expect(c.read(speedPitchProvider).isNormal, isTrue);
+    });
+
     test('a ready-made sound lends Pitch follows speed: the record pitch of the snapped speed is '
         'sent, the own pitch is kept, and both come back over a restart', () async {
       var c = container();
@@ -360,6 +381,7 @@ void main() {
       expect(t.speedPitch.speedMarks, [0.5, 0.75, 1.0, 1.25, 1.5, 2.0]);
       expect(t.speedPitch.minPitchSemitones, -6);
       expect(t.speedPitch.maxPitchSemitones, 6);
+      expect((t.speedPitch.pitchStep, const SpeedPitchTuning().pitchStep), (0.1, 0.1));
       expect(t.speedPitch.pitchMarks, [-6, -3, 0, 3, 6]);
       expect((t.speedPitch.tileStartSpeed, t.speedPitch.tileStartPitch), (0.85, 2));
       expect((t.speedPitch.bigSpeedStep, t.speedPitch.bigPitchStep), (0.25, 3));

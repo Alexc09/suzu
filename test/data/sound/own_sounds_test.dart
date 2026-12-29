@@ -117,6 +117,7 @@ void main() {
       ),
       'the speed': ((e) => e.setSoundSpeed(1.3), (e) => e.setSoundSpeed(1.1)),
       'the speed out of it and in': ((e) => e.toggleSpeed(), (e) => e.toggleSpeed()),
+      'a pitch of +0.3': ((e) => e.setSoundPitch(0.3), (e) => e.setSoundPitch(0)),
       'a pitch': ((e) => e.setSoundPitch(2), (e) => e.setSoundPitch(0)),
       'the switch Pitch follows speed': (
         (e) => e.setSoundPitchFollowsSpeed(isOn: true),
@@ -137,6 +138,30 @@ void main() {
         expect(summary(await start()).pickedId, id);
       });
     }
+
+    test('the pitch +0.3 of the sound itself: by a step, and by a drag past it', () async {
+      final c = await start();
+      effects(c)
+        ..setAmount(SoundEffect.reverb, 30)
+        ..setSoundPitch(0.3);
+      own(c).saveNew('Bright');
+      final id = idOf(c, 'Bright');
+      effects(c).setSoundPitch(0.4);
+      expect(summary(c).startedFromId, id);
+      effects(c).setSoundPitch(0.4 - 0.1);
+      expect(summary(c).pickedId, id);
+      effects(c)
+        ..setSoundPitch(-0.2, pitchBefore: 0.3)
+        ..setSoundPitch(0, pitchBefore: 0.3)
+        // As the slider gives it: 63 of 120 steps.
+        ..setSoundPitch(-6 + 63 / 120 * 12, pitchBefore: 0.3)
+        ..endDrag();
+      expect(summary(c).pickedId, id);
+      await pumpEventQueue();
+      final again = await start();
+      expect(summary(again).pickedId, id);
+      expect(summary(again).speedPitch, const SoundSpeedPitch(pitchSemitones: 0.3));
+    });
 
     test('every ready-made sound: a room, an amount and the speed', () async {
       final c = await start();

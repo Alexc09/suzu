@@ -391,7 +391,7 @@ class EffectsController extends Notifier<EffectsState> {
   }
 
   /// As [toggleSpeed]. The user's own pitch can come from their speed: then that speed goes into the
-  /// sound, or the nearest whole pitch when the sound has a speed of its own.
+  /// sound, or the pitch slider's nearest step when the sound has a speed of its own.
   void togglePitch() {
     final heard = ref.read(speedPitchProvider);
     if (_soundSpeedPitch.pitchHeard != null) {
@@ -427,7 +427,7 @@ class EffectsController extends Notifier<EffectsState> {
     );
   }
 
-  /// As [setSoundSpeed], in whole semitones. It ends Pitch follows speed, so that it is heard.
+  /// As [setSoundSpeed], for the pitch. It ends Pitch follows speed, so that it is heard.
   void setSoundPitch(num pitchSemitones, {double? pitchBefore}) =>
       _setSoundPitch(_speedPitch.snappedPitch(pitchSemitones), pitchBefore: pitchBefore);
 
@@ -483,7 +483,7 @@ class EffectsController extends Notifier<EffectsState> {
       unawaited(_speedPitch.setSpeed(speed, save: save, areLoansPlaying: _areLoansPlaying));
 
   /// As [setOwnSpeed].
-  void setOwnPitch(int pitchSemitones, {bool save = true}) => unawaited(
+  void setOwnPitch(num pitchSemitones, {bool save = true}) => unawaited(
     _speedPitch.setPitch(pitchSemitones, save: save, areLoansPlaying: _areLoansPlaying),
   );
 

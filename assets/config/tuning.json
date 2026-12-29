@@ -72,6 +72,7 @@
     "speedMarks": [0.5, 0.75, 1.0, 1.25, 1.5, 2.0],
     "minPitchSemitones": -6,
     "maxPitchSemitones": 6,
+    "pitchStep": 0.1,
     "pitchMarks": [-6, -3, 0, 3, 6],
     "tileStartSpeed": 0.85,
     "tileStartPitch": 2,
