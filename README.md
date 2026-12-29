@@ -89,7 +89,7 @@ Want to play a song but don't know its chords? See the chords as the song plays,
 
 When a song keeps repeating the same few chords, Suzu shows them as numbers that work in any key, with a name when it is a
 well-known one, such as "1-5-6-4 · Axis progression". It shows in the chords view, under the seek bar, and in "Song info". Suzu
-knows 27 by name, from pop, jazz, blues, gospel and Japanese pop, and 13 more common pop loops. You can add your own by
+knows 43 by name, from pop, city pop, Japanese pop, jazz, blues, rock, gospel and classical music, and 13 more common pop loops. You can add your own by
 tapping its numbers, such as "1-3-7-4", and giving it a name. Marks on a line show where in the song a progression plays:
 tap one to jump there. "Chord progressions" on Home lists them all, with how many of your songs repeat each one. Filter songs and build smart playlists by any of them,
 among the songs whose chords have been worked out.
@@ -174,7 +174,7 @@ stays the same.
 - **In the car.** Android Auto with your playlists, sound mixes, folders and artists, plus its search.
 - **On the home screen.** Two widgets: a small one with play and next, and a large one with previous and Like as well.
 - **Sleep timer.** Fades out after some minutes, or stops at the end of the song.
-- **Speed and pitch.** From half to double speed, and six semitones up or down.
+- **Speed and pitch.** From half to double speed, and six semitones up or down in steps of 0.1.
 - **Gapless playback**, or a short or long fade between songs.
 - **Loudness levelling.** Plays every song at a similar volume: quiet, normal or loud. Each output has its own setting.
 - **Favourites and star ratings.** Both work as playlist rules.

@@ -12,7 +12,13 @@
         },
         {
           "en": "Favourites on Home always opens its page, also when it is empty"
-        }
+        },
+        { "en": "A scrollbar on long lists: hold it and drag to fly through your songs" },
+        { "en": "A song you pick in Search or Recently played now plays on through all your music, and shuffle mixes all your songs" },
+        { "en": "“Keep the queue” in Settings › Playback: your song and queue are there again after you close Suzu or restart your phone" },
+        { "en": "16 more chord progressions, with city pop, classical and baroque ones. Each one is written the same way in the list and in your songs." },
+        { "en": "Pitch moves in steps of 0.1 semitones, with − and + buttons" },
+        { "en": "EQ & FX: the dot on a sound goes away when you set everything back" }
       ]
     },
     {
