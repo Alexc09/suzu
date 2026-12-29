@@ -22,6 +22,9 @@ class FakeFullBackupService implements FullBackupService {
   /// When set, the next [start] throws it (and then clears it); the small zip stays with the caller.
   FullBackupException? nextStartFailure;
 
+  /// The next backup looks at the room first: no progress until [step].
+  bool isPreparingFirst = false;
+
   FullBackupState? _state;
   final LastValueStream<FullBackupState?> _states;
 
@@ -59,6 +62,7 @@ class FakeFullBackupService implements FullBackupService {
         songCount: request.songs.length,
         songsDone: 0,
         percent: 0,
+        isPreparing: isPreparingFirst,
       ),
     );
     return true;

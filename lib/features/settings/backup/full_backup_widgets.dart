@@ -316,13 +316,16 @@ class _FullBackupEndsState extends ConsumerState<FullBackupEnds> {
 
   @override
   Widget build(BuildContext context) {
-    ref.listen(fullBackupViewModelProvider.select((state) => state.job.runtimeType), (_, _) {
-      final state = ref.read(fullBackupViewModelProvider);
-      if (state.hasCard) _showTop();
-      if (state.job is FullBackupSaved) {
-        unawaited(ref.read(backupViewModelProvider.notifier).refresh());
-      }
-    });
+    ref.listen(
+      fullBackupViewModelProvider.select((state) => (state.job.runtimeType, state.hasCard)),
+      (_, _) {
+        final state = ref.read(fullBackupViewModelProvider);
+        if (state.hasCard) _showTop();
+        if (state.job is FullBackupSaved) {
+          unawaited(ref.read(backupViewModelProvider.notifier).refresh());
+        }
+      },
+    );
     ref.listen(fullBackupViewModelProvider.select((state) => state.end), (_, _) => _tell());
     return widget.child;
   }

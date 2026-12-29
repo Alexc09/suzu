@@ -113,7 +113,7 @@ class FullBackupBridge(
         val folder = state.treeUri?.let { folderOf(it) }
         return when (state) {
             is FullBackupState.Running ->
-                dataOf(end = null, folder, state.songCount, songsDone = state.songsDone, percent = state.percent)
+                dataOf(end = null, folder, state.songCount, songsDone = state.songsDone, percent = state.percent.takeIf { state.isWriting })
             is FullBackupState.Ended -> dataOf(state.end, folder)
         }
     }

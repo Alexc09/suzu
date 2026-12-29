@@ -101,7 +101,8 @@ class FullBackupBridgeTest {
         process.run()
         waitUntil { told.last().end != null }
         assertTrue("${told.size}", told.size in 100..200)
-        assertEquals(listOf<Long?>(0, 3, 0), told.first().run { listOf(songsDone, songCount, percent) })
+        assertEquals("nothing is copied yet", listOf<Long?>(0, 3, null), told.first().run { listOf(songsDone, songCount, percent) })
+        assertEquals(listOf<Long?>(0, 3, 0), told[1].run { listOf(songsDone, songCount, percent) })
         assertEquals(1, told.count { it.end != null })
         val end = told.last()
         assertEquals(FullBackupEndData.SAVED, end.end)

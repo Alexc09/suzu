@@ -120,6 +120,23 @@ void main() {
     await closeBackupApp(tester);
   });
 
+  testWidgets('no progress shows before the room is checked, only the busy button', (tester) async {
+    final phone = await phoneWithSongs(tester, isOn: true);
+    phone.jobs.isPreparingFirst = true;
+    await open(tester, phone);
+    await tapText(tester, 'Back up now');
+    expect(phone.jobs.started, hasLength(1));
+    expect(find.text('Backing up your songs'), findsNothing);
+    expect(
+      tester.widget<PillButton>(find.widgetWithText(PillButton, 'Backing up…')).onPressed,
+      isNull,
+    );
+    phone.jobs.end((folder) => FullBackupNoRoom(folder: folder, neededBytes: 9));
+    await settleBackup(tester);
+    expect(find.text('Not enough room'), findsOneWidget);
+    await closeBackupApp(tester);
+  });
+
   testWidgets('without a folder it asks for one first', (tester) async {
     final phone = await phoneWithSongs(tester, isOn: true, hasFolder: false);
     await open(tester, phone);

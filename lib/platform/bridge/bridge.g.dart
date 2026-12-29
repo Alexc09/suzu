@@ -4245,9 +4245,10 @@ class FullBackupStateData {
   /// backup; else null.
   int? songCount;
 
-  /// Null after the end, like [percent] (0 to 100).
+  /// Null after the end.
   int? songsDone;
 
+  /// 0 to 100. Null after the end, and while running until the room is checked and the copying starts.
   int? percent;
 
   /// Of the saved file; of a cut-off one the name it was to get, if it is known.

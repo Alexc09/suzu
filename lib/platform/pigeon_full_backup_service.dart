@@ -101,7 +101,8 @@ FullBackupState _stateFrom(pg.FullBackupStateData data) {
       folder: folder,
       songCount: data.songCount!,
       songsDone: data.songsDone!,
-      percent: data.percent!,
+      percent: data.percent ?? 0,
+      isPreparing: data.percent == null,
     ),
     pg.FullBackupEndData.saved => FullBackupSaved(
       folder: folder,

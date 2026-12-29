@@ -94,6 +94,7 @@ class FullBackupRunning extends FullBackupState {
     required this.songCount,
     required this.songsDone,
     required this.percent,
+    this.isPreparing = false,
   });
 
   /// All songs that were asked for.
@@ -102,6 +103,9 @@ class FullBackupRunning extends FullBackupState {
 
   /// 0 to 100. Stays at 100 for a while, when the finished file is checked.
   final int percent;
+
+  /// Nothing is copied yet: the songs and the room for them are looked at. No progress to show.
+  final bool isPreparing;
 }
 
 /// Only after [FullBackupSaved] is there a new file in the folder.

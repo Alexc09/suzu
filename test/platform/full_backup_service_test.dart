@@ -164,6 +164,9 @@ void main() {
     test('reads the running backup and every end', () async {
       final running = await stateOf(_runningData) as FullBackupRunning;
       expect((running.songCount, running.songsDone, running.percent), (7, 2, 30));
+      expect(running.isPreparing, isFalse);
+      final preparing = await stateOf(_data(songCount: 7, songsDone: 0)) as FullBackupRunning;
+      expect((preparing.isPreparing, preparing.percent), (true, 0));
       expect(running.folder!.label, 'Backups');
 
       final leftOut = [

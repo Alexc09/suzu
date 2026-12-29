@@ -52,6 +52,7 @@ class FullBackupViewState {
   /// A card about [job] takes the place of the status card.
   bool get hasCard => switch (job) {
     null || FullBackupSaved() || FullBackupStopped() => false,
+    FullBackupRunning(:final isPreparing) => !isPreparing,
     _ => true,
   };
 
