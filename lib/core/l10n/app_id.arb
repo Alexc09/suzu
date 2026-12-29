@@ -2742,7 +2742,7 @@
   "backupSizeGb": "{gigabytes} GB",
   "fullBackupSwitch": "Sertakan lagumu",
   "fullBackupSwitchSubtitle": "“Cadangkan sekarang” juga menyimpan semua lagu di koleksimu, beserta foldernya. Sekitar {size}. Cadangan otomatis tidak pernah berisi lagu.",
-  "fullBackupMusicCopied": "Lagumu disalin ke dalam cadangan. File di ponselmu tetap seperti adanya.",
+  "fullBackupMusicCopied": "Lagumu dan file liriknya (.lrc) disalin ke dalam cadangan. File di ponselmu tetap seperti adanya. Saat dipulihkan, file lirik hanya kembali ke Music dan Download.",
   "fullBackupRunningTitle": "Mencadangkan lagumu",
   "fullBackupRunningBody": "{done} dari {total} lagu · {percent}%. Kamu bisa menutup aplikasi.",
   "fullBackupSavedSnack": "Dicadangkan beserta {count, plural, other{{count} lagu}} ke {folder}/{fileName}",

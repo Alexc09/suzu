@@ -11107,7 +11107,8 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get fullBackupMusicCopied => '你的歌曲会复制到备份中。手机上的文件保持原样。';
+  String get fullBackupMusicCopied =>
+      '你的歌曲及其歌词文件（.lrc）会复制到备份中。手机上的文件保持原样。恢复时，歌词文件只会回到 Music 和 Download。';
 
   @override
   String get fullBackupRunningTitle => '正在备份你的歌曲';

@@ -2742,7 +2742,7 @@
   "backupSizeGb": "{gigabytes} GB",
   "fullBackupSwitch": "包含你的歌曲",
   "fullBackupSwitchSubtitle": "“立即备份”还会按文件夹保存音乐库中的所有歌曲。约 {size}。自动备份从不包含歌曲。",
-  "fullBackupMusicCopied": "你的歌曲会复制到备份中。手机上的文件保持原样。",
+  "fullBackupMusicCopied": "你的歌曲及其歌词文件（.lrc）会复制到备份中。手机上的文件保持原样。恢复时，歌词文件只会回到 Music 和 Download。",
   "fullBackupRunningTitle": "正在备份你的歌曲",
   "fullBackupRunningBody": "已完成 {done}/{total} 首 · {percent}%。你可以关闭应用。",
   "fullBackupSavedSnack": "已备份到 {folder}/{fileName}，包含 {count, plural, other{{count} 首歌曲}}",

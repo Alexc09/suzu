@@ -2742,7 +2742,7 @@
   "backupSizeGb": "{gigabytes} GB",
   "fullBackupSwitch": "Incluir suas músicas",
   "fullBackupSwitchSubtitle": "“Fazer backup agora” também salva todas as músicas da sua biblioteca, nas pastas delas. Cerca de {size}. Os backups automáticos nunca incluem músicas.",
-  "fullBackupMusicCopied": "Suas músicas são copiadas para o backup. Os arquivos no seu celular continuam como estão.",
+  "fullBackupMusicCopied": "Suas músicas e os arquivos de letra delas (.lrc) são copiados para o backup. Os arquivos no seu celular continuam como estão. Ao restaurar, os arquivos de letra só voltam para Music e Download.",
   "fullBackupRunningTitle": "Fazendo backup das suas músicas",
   "fullBackupRunningBody": "{done} de {total} músicas · {percent}%. Você pode fechar o app.",
   "fullBackupSavedSnack": "Backup com {count, plural, one{{count} música} other{{count} músicas}} salvo em {folder}/{fileName}",

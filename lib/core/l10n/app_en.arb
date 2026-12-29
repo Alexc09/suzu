@@ -4716,7 +4716,7 @@
   "@fullBackupSwitch": {"description": "Backup page: switch above “Back up now”. On: the backup also holds all music files."},
   "fullBackupSwitchSubtitle": "“Back up now” also saves every song in your library, in its folders. About {size}. Automatic backups never hold songs.",
   "@fullBackupSwitchSubtitle": {"description": "Under the switch “Include your songs”. The quoted words are the button's (backupNow). size: “4.2 GB”.", "placeholders": {"size": {"type": "String"}}},
-  "fullBackupMusicCopied": "Your songs are copied into the backup. The files on your phone stay as they are.",
+  "fullBackupMusicCopied": "Your songs and their lyrics files (.lrc) are copied into the backup. The files on your phone stay as they are. When you restore, lyrics files come back only in Music and Download.",
   "@fullBackupMusicCopied": {"description": "Note on the Backup page while “Include your songs” is on."},
   "fullBackupRunningTitle": "Backing up your songs",
   "@fullBackupRunningTitle": {"description": "Title of the card while a backup with all songs is made."},

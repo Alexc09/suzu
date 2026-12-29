@@ -12213,7 +12213,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get fullBackupMusicCopied =>
-      'Tus canciones se copian en la copia de seguridad. Los archivos de tu teléfono se quedan como están.';
+      'Tus canciones y sus archivos de letra (.lrc) se copian en la copia de seguridad. Los archivos de tu teléfono se quedan como están. Al restaurar, los archivos de letra solo vuelven a Music y Download.';
 
   @override
   String get fullBackupRunningTitle => 'Haciendo copia de tus canciones';

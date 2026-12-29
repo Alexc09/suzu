@@ -11083,7 +11083,8 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String get fullBackupMusicCopied => '곡이 백업에 복사돼요. 휴대전화의 파일은 그대로 남아요.';
+  String get fullBackupMusicCopied =>
+      '곡과 가사 파일(.lrc)이 백업에 복사돼요. 휴대전화의 파일은 그대로 남아요. 복원할 때 가사 파일은 Music과 Download에만 돌아와요.';
 
   @override
   String get fullBackupRunningTitle => '곡 백업 중';

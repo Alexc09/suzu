@@ -12208,7 +12208,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get fullBackupMusicCopied =>
-      'Suas músicas são copiadas para o backup. Os arquivos no seu celular continuam como estão.';
+      'Suas músicas e os arquivos de letra delas (.lrc) são copiados para o backup. Os arquivos no seu celular continuam como estão. Ao restaurar, os arquivos de letra só voltam para Music e Download.';
 
   @override
   String get fullBackupRunningTitle => 'Fazendo backup das suas músicas';

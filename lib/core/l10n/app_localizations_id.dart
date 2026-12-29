@@ -11511,7 +11511,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get fullBackupMusicCopied =>
-      'Lagumu disalin ke dalam cadangan. File di ponselmu tetap seperti adanya.';
+      'Lagumu dan file liriknya (.lrc) disalin ke dalam cadangan. File di ponselmu tetap seperti adanya. Saat dipulihkan, file lirik hanya kembali ke Music dan Download.';
 
   @override
   String get fullBackupRunningTitle => 'Mencadangkan lagumu';

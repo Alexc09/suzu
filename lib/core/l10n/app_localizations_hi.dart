@@ -12152,7 +12152,7 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get fullBackupMusicCopied =>
-      'आपके गाने बैकअप में कॉपी होते हैं। आपके फ़ोन की फ़ाइलें जैसी हैं वैसी ही रहती हैं।';
+      'आपके गाने और उनकी लिरिक्स फ़ाइलें (.lrc) बैकअप में कॉपी होती हैं। आपके फ़ोन की फ़ाइलें जैसी हैं वैसी ही रहती हैं। रीस्टोर करने पर लिरिक्स फ़ाइलें सिर्फ़ Music और Download में वापस आती हैं।';
 
   @override
   String get fullBackupRunningTitle => 'आपके गानों का बैकअप हो रहा है';

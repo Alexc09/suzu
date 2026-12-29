@@ -11056,7 +11056,8 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get fullBackupMusicCopied => '曲はバックアップにコピーされます。スマホのファイルはそのままです。';
+  String get fullBackupMusicCopied =>
+      '曲と歌詞ファイル（.lrc）はバックアップにコピーされます。スマホのファイルはそのままです。復元のとき、歌詞ファイルが戻るのはMusicとDownloadだけです。';
 
   @override
   String get fullBackupRunningTitle => '曲をバックアップ中';

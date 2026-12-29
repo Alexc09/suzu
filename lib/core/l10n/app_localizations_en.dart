@@ -12140,7 +12140,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get fullBackupMusicCopied =>
-      'Your songs are copied into the backup. The files on your phone stay as they are.';
+      'Your songs and their lyrics files (.lrc) are copied into the backup. The files on your phone stay as they are. When you restore, lyrics files come back only in Music and Download.';
 
   @override
   String get fullBackupRunningTitle => 'Backing up your songs';

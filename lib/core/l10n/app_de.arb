@@ -2742,7 +2742,7 @@
   "backupSizeGb": "{gigabytes} GB",
   "fullBackupSwitch": "Deine Songs einschließen",
   "fullBackupSwitchSubtitle": "„Jetzt sichern“ speichert auch jeden Song deiner Bibliothek, in seinen Ordnern. Etwa {size}. Automatische Sicherungen enthalten nie Songs.",
-  "fullBackupMusicCopied": "Deine Songs werden in die Sicherung kopiert. Die Dateien auf deinem Handy bleiben, wie sie sind.",
+  "fullBackupMusicCopied": "Deine Songs und ihre Songtextdateien (.lrc) werden in die Sicherung kopiert. Die Dateien auf deinem Handy bleiben, wie sie sind. Beim Wiederherstellen kommen Songtextdateien nur in „Music“ und „Download“ zurück.",
   "fullBackupRunningTitle": "Deine Songs werden gesichert",
   "fullBackupRunningBody": "{done} von {total} Songs · {percent}%. Du kannst die App schließen.",
   "fullBackupSavedSnack": "Mit {count, plural, =1{1 Song} other{{count} Songs}} in {folder}/{fileName} gesichert",

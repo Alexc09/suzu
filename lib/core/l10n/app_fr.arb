@@ -2742,7 +2742,7 @@
   "backupSizeGb": "{gigabytes} Go",
   "fullBackupSwitch": "Inclure vos morceaux",
   "fullBackupSwitchSubtitle": "« Sauvegarder maintenant » enregistre aussi tous les morceaux de votre bibliothèque, dans leurs dossiers. Environ {size}. Les sauvegardes automatiques ne contiennent jamais les morceaux.",
-  "fullBackupMusicCopied": "Vos morceaux sont copiés dans la sauvegarde. Les fichiers sur votre téléphone restent tels quels.",
+  "fullBackupMusicCopied": "Vos morceaux et leurs fichiers de paroles (.lrc) sont copiés dans la sauvegarde. Les fichiers sur votre téléphone restent tels quels. À la restauration, les fichiers de paroles ne reviennent que dans Music et Download.",
   "fullBackupRunningTitle": "Sauvegarde de vos morceaux",
   "fullBackupRunningBody": "{done} morceaux sur {total} · {percent} %. Vous pouvez fermer l’appli.",
   "fullBackupSavedSnack": "Sauvegarde avec {count, plural, one{{count} morceau} other{{count} morceaux}} dans {folder}/{fileName}",

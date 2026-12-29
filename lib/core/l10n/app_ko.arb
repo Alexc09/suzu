@@ -2742,7 +2742,7 @@
   "backupSizeGb": "{gigabytes} GB",
   "fullBackupSwitch": "곡도 포함",
   "fullBackupSwitchSubtitle": "‘지금 백업’을 누르면 라이브러리의 모든 곡도 폴더 구조 그대로 저장돼요. 약 {size}. 자동 백업에는 곡이 담기지 않아요.",
-  "fullBackupMusicCopied": "곡이 백업에 복사돼요. 휴대전화의 파일은 그대로 남아요.",
+  "fullBackupMusicCopied": "곡과 가사 파일(.lrc)이 백업에 복사돼요. 휴대전화의 파일은 그대로 남아요. 복원할 때 가사 파일은 Music과 Download에만 돌아와요.",
   "fullBackupRunningTitle": "곡 백업 중",
   "fullBackupRunningBody": "{total}곡 중 {done}곡 · {percent}%. 앱을 닫아도 돼요.",
   "fullBackupSavedSnack": "{count, plural, other{{count}곡}}을 포함해 {folder}/{fileName}에 백업했어요",

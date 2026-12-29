@@ -2742,7 +2742,7 @@
   "backupSizeGb": "{gigabytes} GB",
   "fullBackupSwitch": "曲も含める",
   "fullBackupSwitchSubtitle": "「今すぐバックアップ」で、ライブラリのすべての曲もフォルダ構成のまま保存します。約{size}。自動バックアップに曲は含まれません。",
-  "fullBackupMusicCopied": "曲はバックアップにコピーされます。スマホのファイルはそのままです。",
+  "fullBackupMusicCopied": "曲と歌詞ファイル（.lrc）はバックアップにコピーされます。スマホのファイルはそのままです。復元のとき、歌詞ファイルが戻るのはMusicとDownloadだけです。",
   "fullBackupRunningTitle": "曲をバックアップ中",
   "fullBackupRunningBody": "{total}曲中{done}曲 · {percent}%。アプリは閉じてもかまいません。",
   "fullBackupSavedSnack": "{count, plural, other{{count}曲}}を含めて{folder}/{fileName}にバックアップしました",

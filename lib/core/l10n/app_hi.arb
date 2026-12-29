@@ -2742,7 +2742,7 @@
   "backupSizeGb": "{gigabytes} GB",
   "fullBackupSwitch": "अपने गाने शामिल करें",
   "fullBackupSwitchSubtitle": "“अभी बैकअप लें” से आपकी लाइब्रेरी का हर गाना भी उसके फ़ोल्डरों के साथ सेव होता है। लगभग {size}। अपने-आप होने वाले बैकअप में गाने कभी शामिल नहीं होते।",
-  "fullBackupMusicCopied": "आपके गाने बैकअप में कॉपी होते हैं। आपके फ़ोन की फ़ाइलें जैसी हैं वैसी ही रहती हैं।",
+  "fullBackupMusicCopied": "आपके गाने और उनकी लिरिक्स फ़ाइलें (.lrc) बैकअप में कॉपी होती हैं। आपके फ़ोन की फ़ाइलें जैसी हैं वैसी ही रहती हैं। रीस्टोर करने पर लिरिक्स फ़ाइलें सिर्फ़ Music और Download में वापस आती हैं।",
   "fullBackupRunningTitle": "आपके गानों का बैकअप हो रहा है",
   "fullBackupRunningBody": "{total} में से {done} गाने · {percent}%। आप ऐप बंद कर सकते हैं।",
   "fullBackupSavedSnack": "{count, plural, =1{{count} गाने} other{{count} गानों}} के साथ {folder}/{fileName} में बैकअप हो गया",
