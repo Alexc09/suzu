@@ -4907,5 +4907,9 @@
   "chordProgressionKeyUnsure": "The same chords repeat, but not all of them fit the song’s key, {key}. The key may be wrong, so the numbers may be off.",
   "@chordProgressionKeyUnsure": {"description": "Sheet 'Chord progression' and its card in Song info, above the progressions, when they repeat but do not fit the key. {key}: the key that the numbers count from; it follows Pitch and the capo, as the chords do.", "placeholders": {"key": {"type": "String", "example": "D major"}}},
   "progressionsPageAlso": "Also {numbers}",
-  "@progressionsPageAlso": {"description": "Page Chord progressions, under the numbers of a progression: the other orders in which songs show the same one.", "placeholders": {"numbers": {"type": "String", "example": "6-4-1-5, 4-1-5-6, 5-6-4-1"}}}
+  "@progressionsPageAlso": {"description": "Page Chord progressions, under the numbers of a progression: the other orders in which songs show the same one.", "placeholders": {"numbers": {"type": "String", "example": "6-4-1-5, 4-1-5-6, 5-6-4-1"}}},
+  "speedPitchPitchDown": "Pitch down",
+  "@speedPitchPitchDown": {"description": "Tooltip and screen-reader label of the − button beside the Pitch slider: one small step (0.1 semitones) down."},
+  "speedPitchPitchUp": "Pitch up",
+  "@speedPitchPitchUp": {"description": "As speedPitchPitchDown, for the + button: one small step up."}
 }

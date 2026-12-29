@@ -270,6 +270,11 @@ void main() {
     final kit = ChordsKit(tester);
     await kit.open(chords: usualChords, positionMs: 2100);
     expect(name('F major'), findsOneWidget);
+    for (final (pitch, chord) in [(0.3, 'F major'), (0.6, 'F sharp major')]) {
+      await kit.container.read(speedPitchProvider.notifier).setPitch(pitch);
+      await kit.settle();
+      expect(name(chord), findsOneWidget, reason: 'the nearest whole semitone at $pitch');
+    }
     await kit.container.read(speedPitchProvider.notifier).setPitch(2);
     await kit.settle();
     expect(name('G major'), findsOneWidget);

@@ -12670,4 +12670,10 @@ class AppLocalizationsFr extends AppLocalizations {
   String progressionsPageAlso(String numbers) {
     return 'Also $numbers';
   }
+
+  @override
+  String get speedPitchPitchDown => 'Pitch down';
+
+  @override
+  String get speedPitchPitchUp => 'Pitch up';
 }
