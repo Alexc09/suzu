@@ -21,7 +21,7 @@ class PickedFileCopies(private val resolver: ContentResolver, private val cacheD
     fun copy(uri: Uri, maxBytes: Long): File? {
         var unfinished: File? = null
         try {
-            folder.mkdirs()
+            folder.makeOwnFolder()
             val copy = File.createTempFile("copy", null, folder).also { unfinished = it }
             val input = resolver.openInputStream(uri) ?: throw FileNotFoundException("Can't open the picked file")
             if (!input.use { copyAtMost(it, copy, maxBytes) }) return null

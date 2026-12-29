@@ -1,6 +1,7 @@
 package dev.musicplayer.music_player.fullbackup
 
 import android.content.Context
+import dev.musicplayer.music_player.system.makeOwnFolder
 import java.io.File
 import java.io.IOException
 import java.util.UUID
@@ -13,9 +14,9 @@ class SongRestoreNotes(context: Context, private val appRun: String = THIS_APP_R
     private val preferences = context.getSharedPreferences(FILE, Context.MODE_PRIVATE)
     private val smallZipFolder = File(context.cacheDir, "full-backup-restore")
 
-    /** A free place. The next run of the app deletes what is left there. */
+    /** A free place. The next run of the app deletes what is left there. Throws [IOException] without room for its folder. */
     fun newSmallZip(): File {
-        smallZipFolder.mkdirs()
+        smallZipFolder.makeOwnFolder()
         return File(smallZipFolder, "$appRun-${UUID.randomUUID()}.zip")
     }
 
