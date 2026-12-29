@@ -15,7 +15,7 @@ import java.io.FileNotFoundException
 import java.io.IOException
 
 /**
- * Puts one song at a time into the phone's own storage, through Android's media store. It only ever makes new files.
+ * Puts one song or lyrics file at a time into the phone's own storage, through Android's media store. It only ever makes new files.
  * A file is pending, which other apps don't see, and has a temporary name until it is whole. Every call blocks.
  */
 @RequiresApi(Build.VERSION_CODES.Q)
@@ -23,21 +23,31 @@ class RestoredSongTarget(private val resolver: ContentResolver, private val pack
     private val songs = MediaStore.Audio.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
     private val downloads = MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
 
+    /** Android's lists of songs and of downloads don't take lyrics files in every folder. */
+    private val files = MediaStore.Files.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
+
     /** Makes a new, empty file in the folder of [place]. [temporaryName] comes from [SongRestoreNotes.begin]. */
-    fun create(place: SongPlace.Add, temporaryName: String): Uri {
+    fun create(place: SongPlace.Add, temporaryName: String): Uri =
+        create(if (place.isDownload) downloads else songs, place.relativePath, SongContent.mimeTypeOf(place.fileName), temporaryName)
+
+    /** The same for a lyrics file. Throws where Android doesn't take [mimeType] in [relativePath]. */
+    fun createLyrics(relativePath: String, mimeType: String, temporaryName: String): Uri =
+        create(files, relativePath, mimeType, temporaryName)
+
+    private fun create(collection: Uri, relativePath: String, mimeType: String?, temporaryName: String): Uri {
         val values = ContentValues().apply {
             put(MediaColumns.DISPLAY_NAME, temporaryName)
-            put(MediaColumns.MIME_TYPE, SongContent.mimeTypeOf(place.fileName))
-            put(MediaColumns.RELATIVE_PATH, place.relativePath)
+            put(MediaColumns.MIME_TYPE, mimeType)
+            put(MediaColumns.RELATIVE_PATH, relativePath)
             put(MediaColumns.IS_PENDING, 1)
         }
-        return resolver.insert(if (place.isDownload) downloads else songs, values)
+        return resolver.insert(collection, values)
             ?: throw IOException("The media store did not create a file")
     }
 
-    /** For a [file] that [create] made. */
+    /** For a [file] that [create] or [createLyrics] made. */
     fun open(file: Uri): ParcelFileDescriptor =
-        resolver.openFileDescriptor(file, "w") ?: throw FileNotFoundException("Can't open the new song for writing")
+        resolver.openFileDescriptor(file, "w") ?: throw FileNotFoundException("Can't open the new file for writing")
 
     /**
      * The file is whole: gives it its name and shows it to other apps. Returns its path. Null when a file that is hidden
@@ -47,22 +57,42 @@ class RestoredSongTarget(private val resolver: ContentResolver, private val pack
      * it is a whole song.
      */
     fun publish(file: Uri, place: SongPlace.Add): String? {
+        val path = giveName(file, place.fileName)
+        if (!isNumbered(path.substringAfterLast(ZipNameRules.SEPARATOR), place.fileName)) return path
+        deleteNew(file)
+        return null
+    }
+
+    /**
+     * The same for lyrics; false when they are deleted again. No other name than [fileName] will do, as the song would not
+     * find them. For a file of no known type Android puts the number last ("x.lrc (1)"), which [isNumbered] doesn't see.
+     */
+    fun publishLyrics(file: Uri, fileName: String): Boolean {
+        val path = giveName(file, fileName)
+        if (comparableFileName(path.substringAfterLast(ZipNameRules.SEPARATOR)) == comparableFileName(fileName)) return true
+        deleteNew(file)
+        return false
+    }
+
+    /** Returns the path that Android gave the whole [file]. */
+    private fun giveName(file: Uri, fileName: String): String {
         val values = ContentValues().apply {
             // In one step: Android would shorten a long name that is given while the file is pending.
-            put(MediaColumns.DISPLAY_NAME, place.fileName)
+            put(MediaColumns.DISPLAY_NAME, fileName)
             put(MediaColumns.IS_PENDING, 0)
         }
         try {
-            if (resolver.update(file, values, null, null) != 1) throw IOException("The new song is gone")
+            if (resolver.update(file, values, null, null) != 1) throw IOException("The new file is gone")
         } catch (e: Exception) {
             // Some versions name the file and then fail at something else.
             if (stateOf(file)?.isPending != false) throw e
         }
-        val path = (stateOf(file) ?: stateOf(file))?.path ?: throw IOException("Android doesn't say where the new song is")
-        if (!isNumbered(path.substringAfterLast(ZipNameRules.SEPARATOR), place.fileName)) return path
-        // Made a moment ago by this call, and nobody asked for it under this name.
+        return (stateOf(file) ?: stateOf(file))?.path ?: throw IOException("Android doesn't say where the new file is")
+    }
+
+    /** For a file made a moment ago, which nobody asked for under the name that it got. */
+    private fun deleteNew(file: Uri) {
         if (!delete(file)) delete(file)
-        return null
     }
 
     private class State(val path: String?, val isPending: Boolean)
@@ -85,7 +115,7 @@ class RestoredSongTarget(private val resolver: ContentResolver, private val pack
 
     /** Deletes the file made as [temporaryName], if it is still pending and the app's own. Never one that has its name. */
     fun removeHalfFile(temporaryName: String): HalfFile {
-        val results = listOf(songs, downloads).map { removeHalfFile(it, temporaryName) }
+        val results = listOf(songs, downloads, files).map { removeHalfFile(it, temporaryName) }
         return when {
             HalfFile.UNREACHABLE in results -> HalfFile.UNREACHABLE
             HalfFile.REMOVED in results -> HalfFile.REMOVED

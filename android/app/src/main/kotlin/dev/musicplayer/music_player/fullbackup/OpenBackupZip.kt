@@ -3,6 +3,7 @@ package dev.musicplayer.music_player.fullbackup
 import android.content.ContentResolver
 import android.net.Uri
 import android.os.ParcelFileDescriptor
+import dev.musicplayer.music_player.lyrics.LyricsText
 import java.io.Closeable
 import java.io.FileNotFoundException
 import java.io.IOException
@@ -60,15 +61,27 @@ class OpenBackupZip(private val zip: SeekableByteChannel, private val limits: Re
     fun songsOf(list: MusicList): List<SongInZip> =
         list.songs.map { song ->
             val entry = directory.find(song.entry)
-            val isAsListed = entry != null && entry.name == song.entry && entry.problem == null &&
-                entry.sizeBytes == song.sizeBytes && entry.crc32 == song.crc32
             val problem = when {
-                !isAsListed -> SongProblem.DAMAGED
+                !isAsListed(entry, song.entry, song.sizeBytes, song.crc32) -> SongProblem.DAMAGED
                 SongContent.mimeTypeOf(song.fileName) == null -> SongProblem.NOT_A_SONG
                 else -> null
             }
             SongInZip(song, entry, problem)
         } + list.refused.map { SongInZip(it, entry = null, SongProblem.NOT_SUPPORTED) }
+
+    private fun isAsListed(entry: ZipDirectoryEntry?, name: String, sizeBytes: Long, crc32: Long): Boolean =
+        entry != null && entry.name == name && entry.problem == null && entry.sizeBytes == sizeBytes && entry.crc32 == crc32
+
+    /** The whole lyrics file of [song], or null when it has none that is good. An error of the storage passes through. */
+    fun lyricsOf(song: ListedSong): ByteArray? {
+        val listed = song.lyrics ?: return null
+        val entry = directory.find(listed.entry)?.takeIf { isAsListed(it, listed.entry, listed.sizeBytes, listed.crc32) } ?: return null
+        return try {
+            open(entry, LyricsText.MAX_LYRICS_BYTES.toLong()).use { it.readBytes() }.takeIf(BackupLyrics::isLyrics)
+        } catch (e: UnreadableZipException) {
+            null
+        }
+    }
 
     /** Looks at the first bytes. An error of the storage passes through. */
     fun problemOfContent(entry: ZipDirectoryEntry): SongProblem? =

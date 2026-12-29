@@ -55,12 +55,14 @@ class SongRestorerTest {
     private lateinit var before: Map<String, ByteArray>
     private var zip = ByteArray(0)
     private var freeBytes: Long? = null
+    private var androidVersion = 36
     private var onSync: () -> Unit = {}
     private var wasReached = false
 
     /** The song that Android numbered, when the app is closed before it can delete it: a whole song, so it stays. */
     private val numbered = "$phone/Music/hidden (1).mp3"
     private var isClosing = false
+    private var isZipGone = false
 
     @Before
     fun setUp() {
@@ -86,6 +88,7 @@ class SongRestorerTest {
             } catch (e: IllegalStateException) {
                 throw IOException(e)
             }
+            if (isZipGone) throw IOException("The card is out")
             return bytes.read(into)
         }
     }
@@ -109,6 +112,8 @@ class SongRestorerTest {
             storage.steps.step()
             onSync()
         },
+        androidVersion = androidVersion,
+        hasFile = storage::isShown,
     ).restore(Uri.EMPTY, isStopped, onProgress)
 
     private fun nextStart(run: String = "next") = SongRestoreCleanup(SongRestoreNotes(app, run), target()).cleanUp()
@@ -365,5 +370,185 @@ class SongRestorerTest {
         )
         for ((path, bytes) in bad.drop(1)) storage.addFile(path, bytes)
         assertEquals(bad.drop(1).map { SongOutcome.Here(it.first, isNew = false) }, restore("second").songs.drop(1).map { it.outcome })
+    }
+
+    private fun lyricsOf(path: String) = "[00:01.00]$path".toByteArray()
+
+    /** Restores [paths] with lyrics for each on an empty phone, and returns the lyrics files by their path. */
+    private fun restoreLyrics(vararg paths: String, version: Int = 36, setUpPhone: () -> Unit = {}, damaged: Set<String> = emptySet()): Map<String, String> {
+        storage = Robolectric.setupContentProvider(FakePhoneStorage::class.java, "media")
+        WrittenSongsNote(app).forgetAll()
+        androidVersion = version
+        storage.androidVersion = version
+        setUpPhone()
+        val made = paths.mapIndexed { index, path -> path to madeUpSong(index) }
+        zip = fullBackup(made)
+        val phoneBefore = storage.everything()
+        val plain = restore().copy(stop = null)
+        storage = Robolectric.setupContentProvider(FakePhoneStorage::class.java, "media")
+        WrittenSongsNote(app).forgetAll()
+        storage.androidVersion = version
+        setUpPhone()
+        zip = fullBackup(made, lyrics = paths.associateWith(::lyricsOf), damaged = damaged)
+        val end = restore()
+        assertNull(end.stop)
+        assertEquals("the songs are told as without lyrics", plain.songs.map { it.outcome }, end.songs.map { it.outcome })
+        for ((path, bytes) in phoneBefore) assertArrayEquals(path, bytes, storage.everything()[path])
+        assertEquals(emptyList<String>(), storage.touchedOthers)
+        assertEquals(0, noteCount())
+        return lyricsFiles()
+    }
+
+    /** Whatever holds ".lrc" in its name, also half files. */
+    private fun lyricsFiles() = storage.everything().filterKeys { ".lrc" in it.substringAfterLast('/').lowercase() }.mapValues { String(it.value) }
+
+    @Test
+    fun `lyrics come back beside their song, wherever it is now`() {
+        val places = mapOf(
+            "$phone/Music/Pop/a.mp3" to "$phone/Music/Pop/a.lrc",
+            "$phone/Music/Song (2).mp3" to "$phone/Music/Song (2).lrc",
+            "$phone/Music/a.mp4.m4a" to "$phone/Music/a.mp4.lrc",
+            "$phone/Download/two.mp3" to "$phone/Download/two.lrc",
+            "$phone/Songs/three.mp3" to "$phone/Music/Songs/three.lrc",
+            "$card/Music/Pop/a.mp3" to "$phone/Music/Pop/a (2).lrc",
+        )
+        val songsHere = places.keys + "$phone/Podcasts/talk.mp3"
+        for (version in listOf(30, 36)) {
+            assertEquals("$version", places.entries.associate { (song, lyrics) -> lyrics to String(lyricsOf(song)) }, restoreLyrics(*songsHere.toTypedArray(), version = version))
+            assertTrue("$phone/Podcasts/talk.mp3" in storage.everything())
+        }
+        assertEquals("Android 10", emptyMap<String, String>(), restoreLyrics(*songsHere.toTypedArray(), version = 29))
+    }
+
+    @Test
+    fun `a song that is here already gets its lyrics, and starting again brings only what is missing`() {
+        val path = "$phone/Music/a.mp3"
+        val expected = mapOf("$phone/Music/a.lrc" to String(lyricsOf(path)))
+        assertEquals(expected, restoreLyrics(path, setUpPhone = { storage.addFile(path, madeUpSong(0)) }))
+        restore("second")
+        assertEquals(expected, lyricsFiles())
+    }
+
+    @Test
+    fun `lyrics that are there stay byte for byte, and are not looked at`() {
+        for (folder in listOf("Music", "Download")) {
+            val made = ArrayList<String>()
+            val there = "$phone/$folder/A.LRC"
+            assertEquals(mapOf(there to "mine"), restoreLyrics("$phone/$folder/a.mp3", setUpPhone = {
+                storage.addFile(there, "mine".toByteArray())
+                storage.onInsert = made::add
+            }))
+            assertEquals("Only the song is made", setOf("mp3"), made.map { it.substringAfterLast('.') }.toSet())
+        }
+    }
+
+    @Test
+    fun `lyrics that Android hides stay, and no second file with a number is left`() {
+        for (version in listOf(30, 36)) {
+            for (folder in listOf("Music", "Download", "Documents")) {
+                val there = "$phone/$folder/a.lrc"
+                val song = "$phone/$folder/a.mp3"
+                val files = restoreLyrics(song, version = version, setUpPhone = {
+                    storage.addFile(song, madeUpSong(0))
+                    storage.addFile(there, "mine".toByteArray(), isHidden = true)
+                })
+                assertEquals("$version $folder", mapOf(there to "mine"), files)
+            }
+        }
+    }
+
+    @Test
+    fun `damaged lyrics or ones that are none are left out, and the others come`() {
+        val good = "$phone/Music/b.mp3"
+        val expected = mapOf("$phone/Music/b.lrc" to String(lyricsOf(good)))
+        assertEquals(expected, restoreLyrics("$phone/Music/a.mp3", good, damaged = setOf("music/Music/a.lrc")))
+        storage = Robolectric.setupContentProvider(FakePhoneStorage::class.java, "media")
+        val songs = listOf("$phone/Music/a.mp3" to madeUpSong(0), good to madeUpSong(1))
+        for (bad in listOf("PK\u0003\u0004abc", "a\u0000b", " ")) {
+            zip = fullBackup(songs, lyrics = mapOf(songs[0].first to bad.toByteArray(), good to lyricsOf(good)))
+            assertNull(restore().stop)
+            assertEquals(expected, lyricsFiles())
+        }
+        // The list says something else than the zip.
+        for (change in listOf<(ListedLyrics) -> ListedLyrics>({ it.copy(crc32 = 5) }, { it.copy(sizeBytes = 5) }, { it.copy(entry = "music/x.lrc") }, { it.copy(entry = "music/../a.lrc") })) {
+            zip = fullBackup(songs, lyrics = songs.associate { it.first to lyricsOf(it.first) }, changeList = { list ->
+                list.copy(songs = list.songs.map { if (it.path == good) it else it.copy(lyrics = change(it.lyrics!!)) })
+            })
+            assertNull(restore().stop)
+            assertEquals(expected, lyricsFiles())
+        }
+    }
+
+    @Test
+    fun `a stop, no room or a lost zip among the lyrics ends only them`() {
+        val paths = listOf("$phone/Music/a.mp3", "$phone/Music/b.mp3")
+        val here = { paths.forEachIndexed { index, path -> storage.addFile(path, madeUpSong(index)) } }
+        restoreLyrics(*paths.toTypedArray(), setUpPhone = here)
+        val all = lyricsFiles()
+        fun again(expectedStop: RestoreStop?, count: Int, isStopped: () -> Boolean = { false }) {
+            storage = Robolectric.setupContentProvider(FakePhoneStorage::class.java, "media")
+            here()
+            val end = restore(isStopped = isStopped)
+            assertEquals(expectedStop, end.stop)
+            assertEquals(paths.map { SongOutcome.Here(it, isNew = false) }, end.songs.map { it.outcome })
+            assertEquals(count, lyricsFiles().size)
+            assertEquals(0, noteCount())
+            onSync = {}
+            freeBytes = null
+            isZipGone = false
+            restore("second")
+            assertEquals(all, lyricsFiles())
+        }
+        var asked = 0
+        again(RestoreStop.Asked, count = 1) { ++asked == 2 }
+        freeBytes = SongFileRoom.SPARE_BYTES + 5
+        again(null, count = 0)
+        onSync = { throw ErrnoException("fsync", OsConstants.ENOSPC) }
+        again(null, count = 0)
+        var isFirst = true
+        onSync = {
+            if (isFirst) storage.steps.stopAt(1) { throw IllegalStateException("The media store fails once") }
+            isFirst = false
+        }
+        again(null, count = 1)
+        // Every read of the second file fails.
+        onSync = { isZipGone = true }
+        again(null, count = 1)
+    }
+
+    @Test
+    fun `a failure or a closed app at any step leaves no half lyrics, and starting again brings them`() {
+        val path = "$phone/Music/a.mp3"
+        val expected = restoreLyrics(path, setUpPhone = { storage.addFile(path, madeUpSong(0)) })
+        for (isClosed in listOf(false, true)) {
+            var step = 0
+            var halfFiles = 0
+            do {
+                step++
+                storage = Robolectric.setupContentProvider(FakePhoneStorage::class.java, "media")
+                storage.addFile(path, madeUpSong(0))
+                wasReached = false
+                storage.steps.stopAt(step) {
+                    wasReached = true
+                    if (!isClosed) throw IllegalStateException("Step $step fails")
+                    if (lyricsFiles().keys.any { "/.pending-" in it }) halfFiles++
+                    nextStart("after $step")
+                    assertTrue("Step $step", lyricsFiles().isEmpty() || lyricsFiles() == expected)
+                    throw AppClosed()
+                }
+                try {
+                    restore()
+                } catch (e: AppClosed) {
+                    // Its own clean-up ran after the end, which a closed app does not do.
+                }
+                storage.steps = Steps()
+                nextStart()
+                assertTrue("Step $step", lyricsFiles().isEmpty() || lyricsFiles() == expected)
+                assertEquals("Step $step", 0, noteCount())
+                assertEquals("Step $step", null, restore("second").stop)
+                assertEquals("Step $step", expected, lyricsFiles())
+            } while (wasReached)
+            assertTrue("$step steps, $halfFiles half files", step > 10 && (halfFiles > 2 || !isClosed))
+        }
     }
 }

@@ -22,7 +22,11 @@ internal class FakePhoneStorage : ContentProvider() {
 
     /** What writing by this app did to a file that was there before; must stay empty. */
     val touchedOthers = ArrayList<String>()
+    var onInsert: (temporaryName: String) -> Unit = {}
     var addsEndingFor: String? = null
+
+    /** 30 is Android 11, 36 is Android 16. */
+    var androidVersion = 36
     private lateinit var bytesFolder: File
     private lateinit var rows: SQLiteDatabase
 
@@ -31,10 +35,15 @@ internal class FakePhoneStorage : ContentProvider() {
         rows = SQLiteDatabase.create(null)
         rows.execSQL(
             "CREATE TABLE files (_id INTEGER PRIMARY KEY AUTOINCREMENT, _data TEXT, _display_name TEXT, relative_path TEXT, " +
-                "is_pending INTEGER, owner_package_name TEXT, _size INTEGER, is_hidden INTEGER DEFAULT 0)",
+                "is_pending INTEGER, owner_package_name TEXT, _size INTEGER, is_hidden INTEGER DEFAULT 0, mime_type TEXT)",
         )
         return true
     }
+
+    /** What the app sees of a path without the media store. */
+    fun isShown(path: String): Boolean =
+        rows.rawQuery("SELECT _data FROM files WHERE is_hidden = 0 AND is_pending = 0", null)
+            .use { buildList { while (it.moveToNext()) add(comparableFileName(it.getString(0))) } }.contains(comparableFileName(path))
 
     /** Every file by its path, pending ones too (as `.pending-name`). */
     fun everything(): Map<String, ByteArray> =
@@ -68,7 +77,13 @@ internal class FakePhoneStorage : ContentProvider() {
         val type = values.getAsString(MediaColumns.MIME_TYPE)
         val isAudio = uri.path!!.contains("/audio/media")
         require(uri.path!!.startsWith("/external_primary/")) { "Volume of $uri" }
-        require(top in if (isAudio) SOUND_FOLDERS else setOf("Download")) { "Primary directory $top not allowed for $uri" }
+        val folders = when {
+            isAudio -> SOUND_FOLDERS
+            uri.path!!.contains("/downloads") -> setOf("Download")
+            type == LYRICS -> if (androidVersion == 30) setOf("Music", "Movies") else setOf("Music", "Movies", "Download", "Documents")
+            else -> setOf("Download", "Documents")
+        }
+        require(top in folders) { "Primary directory $top not allowed for $uri" }
         require(!isAudio || type.startsWith("audio/")) { "MIME type $type cannot be inserted into $uri" }
         check(values.getAsInteger(MediaColumns.IS_PENDING) == 1) { "A song must start as pending" }
         val name = shownName(values.getAsString(MediaColumns.DISPLAY_NAME))
@@ -78,7 +93,9 @@ internal class FakePhoneStorage : ContentProvider() {
             put("relative_path", "$folder/")
             put("is_pending", 1)
             put("owner_package_name", context!!.packageName)
+            put("mime_type", type)
         }
+        onInsert(name)
         val id = rows.insert("files", null, row)
         check(bytesOf(id).createNewFile())
         ContentUris.withAppendedId(uri, id)
@@ -93,7 +110,9 @@ internal class FakePhoneStorage : ContentProvider() {
         val wanted = shownName(values.getAsString(MediaColumns.DISPLAY_NAME))
         val taken = rows.rawQuery("SELECT _data FROM files WHERE is_pending = 0", null)
             .use { buildSet { while (it.moveToNext()) add(comparableFileName(it.getString(0))) } }
-        val numbered = generateSequence(1) { it + 1 }.map { "${wanted.substringBeforeLast('.')} ($it).${wanted.substringAfterLast('.')}" }
+        val type = rows.rawQuery("SELECT mime_type FROM files WHERE _id = $id", null).use { it.moveToFirst(); it.getString(0) }
+        // The ending of a file of no known type belongs to its name.
+        val numbered = generateSequence(1) { it + 1 }.map { if (type == NO_TYPE) "$wanted ($it)" else "${wanted.substringBeforeLast('.')} ($it).${wanted.substringAfterLast('.')}" }
         val name = (sequenceOf(wanted) + numbered).first { comparableFileName("$folder/$it") !in taken }
         val changed = ContentValues().apply {
             put("_data", "$folder/$name")
@@ -150,6 +169,8 @@ internal class FakePhoneStorage : ContentProvider() {
         rows.rawQuery("SELECT _data FROM files WHERE _id = $id", null).use { if (it.moveToFirst()) it.getString(0) else null }
 
     companion object {
+        private const val LYRICS = "application/lrc"
+        private const val NO_TYPE = "application/octet-stream"
         const val ROOT = "/storage/emulated/0"
         val SOUND_FOLDERS = setOf("Alarms", "Audiobooks", "Music", "Notifications", "Podcasts", "Recordings", "Ringtones")
     }

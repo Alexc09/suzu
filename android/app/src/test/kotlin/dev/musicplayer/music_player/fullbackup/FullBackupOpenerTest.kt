@@ -120,4 +120,21 @@ class FullBackupOpenerTest {
         val opener = FullBackupOpener(RESTORE_LIMITS, SongRestoreNotes(app), SongFileRoom(app.filesDir), { pipe }, { emptyList() })
         assertEquals(PickedBackup.NotSeekable, opener.open(Uri.EMPTY))
     }
+
+    @Test
+    fun `room for lyrics counts, but never keeps the songs away`() {
+        val paths = listOf("$phone/Music/new.mp3", "$phone/Music/here.mp3", "$phone/Music/blocked.mp3")
+        val songs = paths.mapIndexed { index, path -> path to madeUpSong(index) }
+        val zip = fullBackup(songs, lyrics = paths.associateWith { "[00:01.00]x".toByteArray() })
+        val present = listOf(PresentFile(paths[1], 300_000), PresentFile(paths[2], 7))
+        fun counts(freeBytes: Long?) = (open(zip, present, freeBytes) as PickedBackup.Full).counts
+        val forSongs = 300_000 + SongFileRoom.SPARE_BYTES
+        val lyricsBytes = 2 * "[00:01.00]x".length
+        for (free in listOf(null, forSongs + lyricsBytes)) {
+            assertEquals(300_000L to forSongs + lyricsBytes, counts(free).run { songBytes to neededBytes })
+            assertTrue(counts(free).hasRoom)
+        }
+        assertEquals(forSongs to true, counts(forSongs).run { neededBytes to hasRoom })
+        assertEquals(forSongs to false, counts(forSongs - 1).run { neededBytes to hasRoom })
+    }
 }

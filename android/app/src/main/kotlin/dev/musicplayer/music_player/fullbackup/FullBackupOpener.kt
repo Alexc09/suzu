@@ -50,7 +50,7 @@ data class RestoreCounts(
     val toOtherFolder: Int,
     /** Of the songs to add alone. */
     val songBytes: Long,
-    /** With some spare room. */
+    /** With some spare room, and room for lyrics files when the phone has that too: they never keep the songs away. */
     val neededBytes: Long,
     /** Null when the phone doesn't say. */
     val freeBytes: Long?,
@@ -146,7 +146,9 @@ class FullBackupOpener(
         fun placeOf(index: Int): SongPlace? = places[index].takeUnless { isBad[index] || it is SongPlace.Twin && isBad[it.first] }
         val counted = good.indices.map(::placeOf)
         val songBytes = good.indices.filter { counted[it] is SongPlace.Add }.sumOf { good[it].song.sizeBytes }
-        val check = room.checkOnPhone(songBytes)
+        val lyricsBytes = good.indices.filter { counted[it] is SongPlace.Add || counted[it] is SongPlace.HereAlready }
+            .mapNotNull { good[it].song.lyrics }.distinct().sumOf { it.sizeBytes }
+        val check = room.checkOnPhone(songBytes + lyricsBytes).takeIf { it.problem == null } ?: room.checkOnPhone(songBytes)
         return RestoreCounts(
             toAdd = counted.count { it is SongPlace.Add },
             hereAlready = counted.count { it is SongPlace.HereAlready } + brokenHere,

@@ -6,10 +6,12 @@ import android.os.Build
 import android.os.ParcelFileDescriptor
 import android.system.ErrnoException
 import android.system.Os
+import android.util.Log
 import androidx.annotation.RequiresApi
-import dev.musicplayer.music_player.songfile.HalfFile
+import dev.musicplayer.music_player.songfile.SongFileFailedException
 import dev.musicplayer.music_player.songfile.SongFileProblem
 import dev.musicplayer.music_player.songfile.SongFileRoom
+import java.io.File
 import java.io.FileDescriptor
 import java.io.IOException
 import java.io.InputStream
@@ -53,7 +55,8 @@ data class SongRestoreProgress(val songsDone: Int, val songCount: Int, val copie
 /**
  * Puts the songs of a full backup back on the phone, one after another. Each one gets its name only when it is whole
  * and compared with its checksum. No file that is here is opened, changed or deleted. Ending at any point leaves whole
- * songs, and a second restore goes on from there. Blocking.
+ * songs, and a second restore goes on from there. Then the lyrics files of all songs that are here, where none is: they
+ * change nothing in what is told of the songs. Blocking.
  */
 @RequiresApi(Build.VERSION_CODES.Q)
 class SongRestorer(
@@ -66,7 +69,11 @@ class SongRestorer(
     private val filesOnPhone: () -> List<PresentFile>,
     private val placementOf: (List<PresentFile>) -> MusicPlacement = FullBackupOpener::placementOnThisPhone,
     private val syncToDisk: (FileDescriptor) -> Unit = Os::fsync,
+    private val androidVersion: Int = Build.VERSION.SDK_INT,
+    hasFile: (path: String) -> Boolean = { File(it).exists() },
 ) {
+    private val lyricsRestorer = LyricsRestorer(notes, target, room, syncToDisk, hasFile)
+
     constructor(context: Context, limits: RestoreLimits) : this(
         limits,
         SongRestoreNotes(context),
@@ -160,7 +167,34 @@ class SongRestorer(
                 } ?: outcomes[next++]
                 RestoredSong(song.song, outcome ?: SongOutcome.Missing(SongProblem.NOT_REACHED))
             }
-            return SongRestoreEnd(restored, stop)
+            return SongRestoreEnd(restored, stop ?: addLyrics(restored))
+        }
+
+        /** Returns [RestoreStop.Asked] or null: the songs are all done, so nothing else counts as an early end. */
+        private fun addLyrics(restored: List<RestoredSong>): RestoreStop? {
+            // Android 10 hides the lyrics files of other apps, and does not let the app read them.
+            if (androidVersion < Build.VERSION_CODES.R) return null
+            var notAdded = 0
+            for ((song, outcome) in restored) {
+                if (song.lyrics == null || outcome !is SongOutcome.Here) continue
+                if (isStopped()) return RestoreStop.Asked
+                val isThere = try {
+                    lyricsRestorer.add(outcome.path) { fromZip { zip.lyricsOf(song) } }
+                } catch (e: ZipGoneException) {
+                    break
+                } catch (e: SongFileFailedException) {
+                    break
+                } catch (e: IOException) {
+                    if (SongFileProblem.of(e) == SongFileProblem.NO_SPACE) break
+                    false
+                } catch (e: RuntimeException) {
+                    // What the media store throws for a folder or type that it doesn't take.
+                    false
+                }
+                if (!isThere) notAdded++
+            }
+            if (notAdded > 0) Log.i(TAG, "Lyrics files that could not be added: $notAdded")
+            return null
         }
 
         /** Null after the last song. */
@@ -223,12 +257,7 @@ class SongRestorer(
                 if (path != null && path != place.path) noteOtherName(path, entry.sizeBytes)
                 return if (path == null) SongOutcome.Missing(SongProblem.IN_THE_WAY, place.path) else SongOutcome.Here(path, isNew = true)
             } finally {
-                // By its temporary name, never by its address: after a failure while naming it may be a whole song.
-                if (isNamed || target.removeHalfFile(temporaryName) != HalfFile.UNREACHABLE) {
-                    notes.forget(temporaryName)
-                } else {
-                    notes.leaveForCleanup(temporaryName)
-                }
+                notes.end(temporaryName, isNamed, target)
             }
         }
 
@@ -281,6 +310,7 @@ class SongRestorer(
     }
 
     private companion object {
+        const val TAG = "SongRestorer"
         const val BUFFER_BYTES = 256 * 1024
     }
 }
