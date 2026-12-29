@@ -21,6 +21,7 @@ import 'chords_test_kit.dart';
 import 'now_playing_test_kit.dart';
 
 const _none = 'No repeating chords detected in this song.';
+const _onlyThisSongs = 'This song’s own loop. It isn’t in the list of chord progressions.';
 const _two = 'Two loops repeat in this song.';
 const _notAnalysed =
     'The chords of this song aren’t analysed yet. Its chord progression shows once they are.';
@@ -78,7 +79,7 @@ void main() {
             for (final (chords, words) in [
               (turnaround(), ['Turnaround']),
               (verseAndChorus(), [_two, 'Turnaround', 'Royal road', _playingNow]),
-              (_unnamed(), ['No name']),
+              (_unnamed(), [_onlyThisSongs]),
               (usualChords, [_none]),
               (_outsideKey(), ['Am', 'G', 'D']),
               (null, [_notAnalysed]),
@@ -215,7 +216,7 @@ void main() {
           await _open(tester, kit, place);
           expect(_inContent(find.text('Rainy day loop')), findsOneWidget);
           expect(_inContent(find.byType(YoursBadge)), findsOneWidget);
-          expect(find.text('No name'), findsNothing);
+          expect(find.text(_onlyThisSongs), findsNothing);
           expect(
             find.bySemanticsLabel(
               RegExp(r'Chord progression: 1, 2, 3, 6, Rainy day loop\nYours\n'),

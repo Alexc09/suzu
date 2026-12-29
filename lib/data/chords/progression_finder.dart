@@ -8,6 +8,7 @@ import 'progression_steps.dart';
 
 part 'found_progression.dart';
 part 'own_progression_finder.dart';
+part 'progression_hearts.dart';
 part 'progression_phrases.dart';
 
 /// Raise it when a change can give a song other names: the stored ones are then worked out again
@@ -19,7 +20,7 @@ part 'progression_phrases.dart';
 ///
 /// `progression_names_test.dart` fails when one of them gives its made-up songs other names. The known
 /// progressions and the numbers in tuning.json need nothing: they are part of `progressionRulesKey`.
-const int progressionFinderVersion = 6;
+const int progressionFinderVersion = 7;
 
 const int _shortestLoop = 3;
 const int _longestLoop = 8;
@@ -43,7 +44,8 @@ const double _barsTolerance = 0.07;
 
 /// The progressions of a song, the one that covers most of it first; at most two, and none when they
 /// do not cover enough of the song or its key is not known. When there are none, a phrase may show
-/// (`progression_phrases.dart`). [known] in the order of preference; the user's own only name what the
+/// (`progression_phrases.dart`). A loop of the song's own may show as its heart
+/// (`progression_hearts.dart`). [known] in the order of preference; the user's own only name what the
 /// others leave without a usual name.
 List<FoundProgression> findProgressions(
   ChordTimeline timeline, {
@@ -56,7 +58,9 @@ List<FoundProgression> findProgressions(
   final found = own.isEmpty
       ? usual
       : withOwnProgressions(timeline, found: usual, own: own, others: others, tuning: tuning);
-  if (found.isNotEmpty) return found;
+  if (found.isNotEmpty) {
+    return _withHearts(timeline, found: found, known: others, tuning: tuning);
+  }
   final phrases = _phrasesIn(timeline, known: others, tuning: tuning);
   return phrases.isEmpty
       ? _inBetterKey(timeline, own: own, others: others, tuning: tuning)

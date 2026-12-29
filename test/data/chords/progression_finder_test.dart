@@ -7,6 +7,7 @@ import 'package:music_player/data/chords/progression_finder.dart';
 import 'package:music_player/data/config/tuning.dart';
 
 import 'library_progressions_kit.dart';
+import 'own_progressions_kit.dart';
 import 'progression_test_kit.dart';
 
 List<FoundProgression> _find(String chords, {int? key = 0, bool isMinor = false}) =>
@@ -407,6 +408,65 @@ void main() {
         tuning: const ChordProgressionTuning(),
       );
       expect(withOwn.map((found) => found.name), ['own-1']);
+    });
+  });
+
+  group('a loop of the song\'s own with a whole progression as its heart', () {
+    test('has its name, and each whole round is a place', () {
+      final found = _find(times(8, 'F C Dm G C')).single;
+      expect((found.numbers, found.name), ('2-5-1', 'twoFiveOne'));
+      expect(found.isPhrase, isTrue);
+      expect(found.stretches, [
+        for (var round = 0; round < 8; round++)
+          (start: testBeat * (20 * round + 8), end: testBeat * (20 * round + 20)),
+      ]);
+      expect(found.share, closeTo(0.6, 0.001));
+    });
+
+    test('also where the heart goes over the end of the loop', () {
+      expect(_names(_find(times(8, 'G C F Dm'))), [('2-5-1', 'twoFiveOne')]);
+      expect(_names(_find(times(8, 'Dm G Em C Am'))), [('1-6-2-5', 'turnaround')]);
+    });
+
+    test('keeps its numbers with a heart that loops have by chance', () {
+      for (final loop in [
+        'C G Am F Em', // 1-5-6-4: the four chords of most loops
+        'C F G Dm', // 1-4-5: three common chords
+        'Dm G C Am F Em G Em', // too small a part
+        'Dm G Am C Em', // the chords of 2-5-1 in another order
+      ]) {
+        final found = _find(times(8, loop)).single;
+        expect((found.name, found.isSongsOwn), (null, true), reason: loop);
+        expect(found.steps, hasLength(loop.split(' ').length), reason: loop);
+      }
+    });
+
+    test('keeps its numbers when the song plays the heart fewer than 4 times', () {
+      expect(_find(times(3, 'F C Dm G C')).single.isSongsOwn, isTrue);
+    });
+
+    test('two loops with the same heart are one, with the places of both', () {
+      final found = _find('${times(6, 'F C Dm G C')} ${times(8, 'Em Dm G C')}').single;
+      expect(found.name, 'twoFiveOne');
+      expect(found.stretches, hasLength(14));
+    });
+
+    test('keeps its numbers beside a progression with the same name', () {
+      final found = _find('${times(8, 'Dm G C')} ${times(6, 'Em F Dm G C')}');
+      expect(found.where((progression) => progression.name == 'twoFiveOne'), hasLength(1));
+      expect(found.where((progression) => progression.isSongsOwn), hasLength(1));
+    });
+
+    test('has the name that the user gave the loop', () {
+      final found = findProgressions(
+        timelineOf(times(8, 'F C Dm G C')),
+        known: [
+          ...realKnownProgressions,
+          ownProgression('Rainy day loop', ['4', '1', '2m', '5', '1']).asKnown,
+        ],
+        tuning: const ChordProgressionTuning(),
+      );
+      expect(_names(found), [('4-1-2-5-1', 'own-rainydayloop')]);
     });
   });
 

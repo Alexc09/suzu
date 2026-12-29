@@ -11509,4 +11509,8 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get speedPitchPitchUp => 'Pitch up';
+
+  @override
+  String get chordProgressionOnlyThisSongs =>
+      'This song’s own loop. It isn’t in the list of chord progressions.';
 }

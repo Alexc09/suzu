@@ -71,6 +71,8 @@ Future<void> _openSheet(WidgetTester tester, ChordsKit kit) async {
   await kit.settle();
 }
 
+const _onlyThisSongs = 'This song’s own loop. It isn’t in the list of chord progressions.';
+
 void main() {
   setUpAll(loadAppFonts);
 
@@ -133,6 +135,28 @@ void main() {
     expect(_inSheet(tester), ['1-4-6-5 No name']);
     await kit.close();
   });
+
+  testWidgets(
+    'a loop of the song\'s own says so, but not one that differs from a blues in its lengths',
+    (tester) async {
+      usePhoneWindow(tester);
+      for (final (loop, name) in [
+        ([(5, ''), (0, ''), (7, ''), (9, 'm'), (4, 'm')], _onlyThisSongs),
+        ([(0, ''), (5, ''), (0, ''), (7, ''), (5, '')], 'No name'),
+      ]) {
+        final kit = ChordsKit(tester);
+        await kit.open(
+          chords: madeUpChords([
+            for (var round = 0; round < 12; round++)
+              for (final (root, quality) in loop) (root, quality, 4),
+          ], keyPitchClass: 0),
+        );
+        await _openSheet(tester, kit);
+        expect(_inSheet(tester).single, endsWith(' $name'));
+        await kit.close();
+      }
+    },
+  );
 
   testWidgets('the sheet names the chords after pitch and capo, the numbers stay', (tester) async {
     usePhoneWindow(tester);

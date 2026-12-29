@@ -30,6 +30,9 @@ class FoundProgression {
   /// It has a usual name, also when it is not sure which.
   final bool isWellKnown;
 
+  /// A loop that is none of the known progressions.
+  bool get isSongsOwn => name == null && !isWellKnown;
+
   /// It comes back with other chords in between. Each of its [stretches] is then one whole round.
   final bool isPhrase;
 

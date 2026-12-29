@@ -6,6 +6,7 @@ import '../../../data/chords/chord_timeline.dart';
 import '../../../data/chords/chords_settings.dart';
 import '../../../data/chords/known_progressions.dart';
 import '../../../data/chords/long_song_chords.dart';
+import '../../../data/chords/own_progression.dart' show isSameLoop;
 import '../../../data/chords/own_progressions_repository.dart';
 import '../../../data/chords/progression_finder.dart';
 import '../../../data/chords/progression_marks.dart';
@@ -156,6 +157,10 @@ T? _nowIn<T extends Object>(Ref ref, int songId, T? Function(Duration position) 
 extension FoundProgressionWording on FoundProgression {
   /// The user made it.
   bool isOwnIn(List<KnownProgression> all) => _ownNameIn(all) != null;
+
+  /// No list has it, for a loop that fits the key. Blues with other lengths is still in the list.
+  bool isOnlyThisSongsIn(List<KnownProgression> all) =>
+      isSongsOwn && !all.any((progression) => isSameLoop(progression.steps, steps));
 
   String? _ownNameIn(List<KnownProgression> all) =>
       all.where((progression) => progression.name == name).firstOrNull?.ownName;

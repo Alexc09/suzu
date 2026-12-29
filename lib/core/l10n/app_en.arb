@@ -4915,5 +4915,7 @@
   "speedPitchPitchDown": "Pitch down",
   "@speedPitchPitchDown": {"description": "Tooltip and screen-reader label of the − button beside the Pitch slider: one small step (0.1 semitones) down."},
   "speedPitchPitchUp": "Pitch up",
-  "@speedPitchPitchUp": {"description": "As speedPitchPitchDown, for the + button: one small step up."}
+  "@speedPitchPitchUp": {"description": "As speedPitchPitchDown, for the + button: one small step up."},
+  "chordProgressionOnlyThisSongs": "This song’s own loop. It isn’t in the list of chord progressions.",
+  "@chordProgressionOnlyThisSongs": {"description": "Sheet 'Chord progression' and its card in Song info, under the numbers of a loop that is none of those on the page 'Chord progressions'. Others without a name say 'No name'."}
 }
