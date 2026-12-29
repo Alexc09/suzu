@@ -117,8 +117,9 @@ class ChordProgressionContent extends ConsumerWidget {
     WidgetRef ref,
     ShownChords chords,
     SongStepNumbers stepNumbers,
-    List<FoundProgression> progressions,
-  ) {
+    List<FoundProgression> progressions, {
+    bool isOutsideKey = false,
+  }) {
     final l10n = AppLocalizations.of(context);
     // All of a song's progressions count from the same key.
     final key = chords.held(stepNumbers.keyOf(progressions.first));
@@ -139,6 +140,7 @@ class ChordProgressionContent extends ConsumerWidget {
           name: _LoopName(
             progression.nameIn(l10n, all),
             isOwn: progression.isOwnIn(all),
+            isOnlyThisSongs: !isOutsideKey && progression.isOnlyThisSongsIn(all),
             otherKey: otherKey,
           ),
           chords: chords.namesOfProgression(progression.steps, key: key),
@@ -172,7 +174,7 @@ class ChordProgressionContent extends ConsumerWidget {
           chords.held(stepNumbers.key),
           (key, _) => l10n.chordProgressionKeyUnsure(key),
         ),
-      ..._cards(context, ref, chords, stepNumbers, _inOrderHeard(outsideKey)),
+      ..._cards(context, ref, chords, stepNumbers, _inOrderHeard(outsideKey), isOutsideKey: true),
     ];
   }
 
@@ -367,12 +369,18 @@ class _Numbers extends StatelessWidget {
   }
 }
 
-/// "Turnaround", "Rainy day loop" with "Yours", or "No name".
+/// "Turnaround", "Rainy day loop" with "Yours", "No name", or that no list has the loop.
 class _LoopName extends StatelessWidget {
-  const _LoopName(this.name, {required this.isOwn, required this.otherKey});
+  const _LoopName(
+    this.name, {
+    required this.isOwn,
+    required this.isOnlyThisSongs,
+    required this.otherKey,
+  });
 
   final String? name;
   final bool isOwn;
+  final bool isOnlyThisSongs;
 
   /// The key that the numbers count from when it is not the song's: "Turnaround (in F major)".
   final ChordKey? otherKey;
@@ -382,9 +390,10 @@ class _LoopName extends StatelessWidget {
     final colors = context.colors;
     final name = this.name;
     if (name == null) {
+      final l10n = AppLocalizations.of(context);
       return _withKey(
         context,
-        AppLocalizations.of(context).chordProgressionNoName,
+        isOnlyThisSongs ? l10n.chordProgressionOnlyThisSongs : l10n.chordProgressionNoName,
         AppChordsText.progressionNoName.copyWith(color: colors.onSurfaceVariant),
       );
     }

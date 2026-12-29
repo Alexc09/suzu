@@ -11450,4 +11450,8 @@ class AppLocalizationsJa extends AppLocalizations {
   String progressionsPageAlso(String numbers) {
     return 'Also $numbers';
   }
+
+  @override
+  String get chordProgressionOnlyThisSongs =>
+      'This song’s own loop. It isn’t in the list of chord progressions.';
 }

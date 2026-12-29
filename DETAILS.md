@@ -404,10 +404,16 @@ purpose, because a wrong name is worse than none.
   other names from other starting chords, so where the loop starts decides the name. When another start is about as
   likely, only the numbers show, in the order of the likeliest name. Each name has a group, such as jazz, for a list of all of them; the group decides no
   names. The source of each name is in `assets/config/README.md`.
+- **The heart of a loop** (`progression_hearts.dart`). A loop of the song's own that has a whole progression with a usual
+  name in it shows as that one: 4-1-2-5-1 as 2-5-1, "Two-five-one". Each whole round then has its own mark, as for a
+  phrase, and the limits are those of a phrase. The progression must be at least 60% of the loop's chords, and have a
+  chord besides 1, 4, 5 and 6m: loops play those four in all orders, so 1-5-6m-4 is in many by chance. One that the user
+  made stays, and no name shows twice.
 - **Common loops without a usual name.** 13 more entries, such as 1-4-6m-5 and 1-5-4, have only an id
   (`hasUsualName` is false), and the screen shows only their numbers. The finder looks at them last, when the loop it
   picked has no name, and from any starting chord; the song shows it as the list has it. So they never take a song from a name; they only make such a loop
-  one that Filter songs and smart playlists can find.
+  one that Filter songs and smart playlists can find. On its card such a loop has "No name". One that is on no list
+  says instead that it is this song's own loop; one with chords outside the key does not, because its key may be wrong.
 - **Outside the key.** A loop without a name shows under the seek bar only when all its chords fit the song's key. When
   they don't, the key is often wrong. The sheet "Chord progression" and Song info then still show the loop with its
   numbers, counted from the song's key with flats and sharps, and say that the key may be wrong, so the numbers may be

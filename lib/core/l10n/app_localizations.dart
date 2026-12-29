@@ -17141,6 +17141,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Also {numbers}'**
   String progressionsPageAlso(String numbers);
+
+  /// Sheet 'Chord progression' and its card in Song info, under the numbers of a loop that is none of those on the page 'Chord progressions'. Others without a name say 'No name'.
+  ///
+  /// In en, this message translates to:
+  /// **'This song’s own loop. It isn’t in the list of chord progressions.'**
+  String get chordProgressionOnlyThisSongs;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
