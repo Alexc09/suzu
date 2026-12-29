@@ -16,6 +16,7 @@ import 'own_sound.dart';
 import 'sound_effect.dart';
 import 'sound_saves.dart';
 
+export 'effects_facts.dart';
 export 'effects_state.dart';
 export 'own_sound.dart';
 export 'sound_effect.dart';
@@ -587,34 +588,3 @@ class EffectsController extends Notifier<EffectsState> {
 }
 
 final effectsProvider = NotifierProvider<EffectsController, EffectsState>(EffectsController.new);
-
-/// See [EffectsController.areSettingsChanged].
-final areEffectSettingsChangedProvider = Provider.autoDispose.family<bool, SoundEffect>((
-  ref,
-  effect,
-) {
-  ref
-    ..watch(ownSoundsProvider)
-    // Not the amounts: they change all the time during a drag.
-    ..watch(
-      effectsProvider.select(
-        (state) => (state.effects.settings, state.effects.room, state.sourceId),
-      ),
-    );
-  return ref.read(effectsProvider.notifier).areSettingsChanged(effect);
-});
-
-final effectsSummaryProvider = Provider<EffectsSummary>(
-  (ref) => EffectsSummary.of(
-    ref.watch(effectsProvider),
-    ref.watch(speedPitchProvider.select((value) => value.ofSound)),
-    ref.watch(ownSoundsProvider),
-  ),
-);
-
-/// Whether a song sounds different from its file now, the equalizer aside.
-final isSoundChangedProvider = Provider<bool>(
-  (ref) =>
-      ref.watch(effectsSummaryProvider.select((summary) => summary.isPlaying)) ||
-      !ref.watch(speedPitchProvider.select((value) => value.isNormal)),
-);
