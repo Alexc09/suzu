@@ -130,6 +130,7 @@ If a file declares a wrong length, the song is decoded a second time with the re
 `K/analysis/job/`. The job runs in WorkManager, now or only while charging, as the user chooses
 (`AnalysisJobScheduler.kt`). It runs one song at a time. The model runs use 2 threads (`JOB_INTRA_OP_THREADS`),
 Whisper uses 2 threads (`JOB_WHISPER_THREADS`), and tempo and key run on a third thread, so playback keeps room.
+Every model leaves two of the phone's cores free (`ModelThreads.kt`): with 4 cores none uses more than 2 threads.
 On battery the threads run at background priority. Results are saved 20 songs at a time (`analysis.saveBatchSongCount`),
 so the labels, mixes and Home update in steps. The first steps of a new library are smaller (1, 1, 2, 4, 8 … songs), so its
 first styles show at once. Results that waited while the app was closed
@@ -340,7 +341,8 @@ analysis: the chord models were trained on well-filtered audio.
 - A song up to 10 minutes (15,000 frames) is decoded in one piece. Longer songs are cut into pieces of 10 minutes that
   overlap by 30 s (750 frames), and two pieces meet at the chord change nearest to the middle of the overlap that both
   have. Memory stays the same.
-- The ONNX session uses 4 threads, and its arena and memory pattern optimisation are off: with them on, one window
+- The ONNX session uses 4 threads (2 on a phone with 4 cores): 6 or 8 were no faster on a phone with 8 cores, only
+  hotter. Its arena and memory pattern optimisation are off: with them on, one window
   takes 1.4 GB instead of 0.8 GB (the comment in `TsumugiNetwork.kt`). The network file is read straight from the APK
   (kept uncompressed there) so it is not copied into the heap.
 - The Detailed decode needs the beats at each window, so the song is decoded twice: once for the beats and the key,

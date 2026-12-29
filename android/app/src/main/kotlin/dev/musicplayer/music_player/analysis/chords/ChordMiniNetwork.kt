@@ -4,6 +4,7 @@ import ai.onnxruntime.OnnxTensor
 import ai.onnxruntime.OrtSession
 import android.content.res.AssetManager
 import dev.musicplayer.music_player.analysis.EssentiaModels
+import dev.musicplayer.music_player.analysis.ModelThreads
 import dev.musicplayer.music_player.analysis.ModelsMissingException
 import dev.musicplayer.music_player.analysis.OrtTelemetryOff
 import java.io.Closeable
@@ -24,7 +25,7 @@ class ChordMiniNetwork(assets: AssetManager) : ChordNetwork, Closeable {
         }
         env = OrtTelemetryOff.environment()
         options = OrtSession.SessionOptions().apply {
-            setIntraOpNumThreads(THREADS)
+            setIntraOpNumThreads(ModelThreads.of(THREADS))
             setInterOpNumThreads(1)
             // The memory is given back after each run instead of being kept for the next one.
             setCPUArenaAllocator(false)
@@ -51,7 +52,7 @@ class ChordMiniNetwork(assets: AssetManager) : ChordNetwork, Closeable {
     private companion object {
         const val FILE = "chordmini-btc.onnx"
 
-        /** Two of the phone's cores, so the music keeps playing. */
+        /** So the music keeps playing; fewer on a phone with few cores. */
         const val THREADS = 2
     }
 }

@@ -6,6 +6,7 @@ import android.os.Process
 import dev.musicplayer.music_player.analysis.AnalysedSong
 import dev.musicplayer.music_player.analysis.AudioDecoder
 import dev.musicplayer.music_player.analysis.EssentiaModels
+import dev.musicplayer.music_player.analysis.ModelThreads
 import dev.musicplayer.music_player.analysis.SideBySideSettings
 import dev.musicplayer.music_player.analysis.SongAnalyser
 import dev.musicplayer.music_player.analysis.SongPart
@@ -48,7 +49,7 @@ class ModelSongEngine(context: Context, priority: () -> Int) : SongEngine {
         val started = System.nanoTime()
         EssentiaModels(context.assets, JOB_INTRA_OP_THREADS).also { modelsLoadNs = System.nanoTime() - started }
     }
-    private val language = WhisperLanguageDetector.createIfBundled(context.assets, JOB_WHISPER_THREADS)
+    private val language = WhisperLanguageDetector.createIfBundled(context.assets, ModelThreads.of(JOB_WHISPER_THREADS))
     private val analyser = SongAnalyser(
         AudioDecoder(context, sideBySide = SideBySideSettings.fromAssets(context.assets)),
         models,
@@ -70,7 +71,7 @@ class ModelSongEngine(context: Context, priority: () -> Int) : SongEngine {
     private companion object {
         const val TEMPO_KEY_THREAD_NAME = "song-tempo-key"
 
-        /** ONNX Runtime threads per model run: 2 of the phone's 8 cores, to leave room for playback. */
+        /** ONNX Runtime threads per model run, to leave room for playback; fewer on a phone with few cores. */
         const val JOB_INTRA_OP_THREADS = 2
 
         /** whisper.cpp threads, for the same reason. */

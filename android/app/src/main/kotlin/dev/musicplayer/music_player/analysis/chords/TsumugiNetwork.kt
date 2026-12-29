@@ -4,6 +4,7 @@ import ai.onnxruntime.OnnxTensor
 import ai.onnxruntime.OrtSession
 import android.content.res.AssetManager
 import dev.musicplayer.music_player.analysis.EssentiaModels
+import dev.musicplayer.music_player.analysis.ModelThreads
 import dev.musicplayer.music_player.analysis.ModelsMissingException
 import dev.musicplayer.music_player.analysis.OrtTelemetryOff
 import java.io.Closeable
@@ -54,7 +55,7 @@ class TsumugiAssets(private val assets: AssetManager) : DetailedModel {
 private class TsumugiNetwork(model: ByteBuffer) : DetailedNetwork, Closeable {
     private val env = OrtTelemetryOff.environment()
     private val options = OrtSession.SessionOptions().apply {
-        setIntraOpNumThreads(THREADS)
+        setIntraOpNumThreads(ModelThreads.of(THREADS))
         setInterOpNumThreads(1)
         // Both must stay off: with them one window takes 1.4 GB instead of 0.8, and Android closes other apps.
         setCPUArenaAllocator(false)
@@ -88,7 +89,7 @@ private class TsumugiNetwork(model: ByteBuffer) : DetailedNetwork, Closeable {
     }
 
     private companion object {
-        /** Half of the phone's cores, as it was measured: with 2 a song takes about as long as it plays. */
+        /** The fastest: with 2 a song takes half as long again, and 6 or 8 are no faster. Fewer on a phone with few cores. */
         const val THREADS = 4
     }
 }

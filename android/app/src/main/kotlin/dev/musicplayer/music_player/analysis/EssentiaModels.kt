@@ -33,12 +33,12 @@ enum class Head(val modelName: String) {
  */
 class EssentiaModels(
     assets: AssetManager,
-    /** CPU threads for one model run; the background job uses fewer, to leave room for playback. */
+    /** CPU threads for one model run ([ModelThreads]); the background job uses fewer, to leave room for playback. */
     intraOpThreads: Int = INTRA_OP_THREADS,
 ) : PatchModels, Closeable {
     private val env = OrtTelemetryOff.environment()
     private val options = OrtSession.SessionOptions().apply {
-        setIntraOpNumThreads(intraOpThreads)
+        setIntraOpNumThreads(ModelThreads.of(intraOpThreads))
         setInterOpNumThreads(1)
         setOptimizationLevel(OrtSession.SessionOptions.OptLevel.ALL_OPT)
     }
