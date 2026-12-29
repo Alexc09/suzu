@@ -141,6 +141,9 @@ void main() {
       ('C:8 F:4 C:4 G:2 F:2', <String>{}),
       ('C F Bdim Em Am Dm G', {'circleOfFifths'}),
       ('C:0.1 G Am F C:4', {'axis'}),
+      // A loop of the song's own, with and without a progression as its heart.
+      ('F C Dm G C', {'twoFiveOne'}),
+      ('C G Am F Em', <String>{}),
       // A phrase that never goes round twice.
       ('Em C F Am C F Dm G C', {'twoFiveOne'}),
       // A verse and a chorus.

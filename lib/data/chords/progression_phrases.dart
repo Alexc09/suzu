@@ -24,30 +24,44 @@ List<FoundProgression> _phrasesIn(
     keyMove: keyMove,
   );
   final total = _lengthOf(parts.expand((part) => part));
-  final phrases = <_Phrase>[];
-  for (final progression in known.where(_canBePhrase)) {
-    final (:rounds, :length) = _wholeRoundsOf(progression.steps, parts);
-    if (rounds.length < tuning.phraseMinRounds) continue;
-    final share = length.inMicroseconds / total.inMicroseconds;
-    final minShare = progression.steps.length < _shortestPhrase
-        ? tuning.phraseMinShare
-        : tuning.longPhraseMinShare;
-    if (share < minShare) continue;
-    phrases.add((progression: progression, rounds: rounds, share: share));
-  }
-  final best = _bestPhraseOf(phrases);
-  if (best == null) return const [];
-  return [
-    FoundProgression(
-      steps: _asSteps(best.progression.steps),
-      name: best.progression.name,
-      share: best.share,
-      isWellKnown: true,
-      isPhrase: true,
-      stretches: best.rounds,
-    ),
-  ];
+  final best = _bestPhraseOf([
+    for (final progression in known.where(_canBePhrase))
+      if (_phraseOf(progression, parts, total: total) case final phrase
+          when _isEnough(phrase, tuning))
+        phrase,
+  ]);
+  return best == null ? const [] : [_phraseFrom(best)];
 }
+
+/// The whole rounds of [progression] in [parts], and their share of [total].
+_Phrase _phraseOf(
+  KnownProgression progression,
+  List<List<SongStep>> parts, {
+  required Duration total,
+}) {
+  final (:rounds, :length) = _wholeRoundsOf(progression.steps, parts);
+  return (
+    progression: progression,
+    rounds: rounds,
+    share: length.inMicroseconds / total.inMicroseconds,
+  );
+}
+
+/// The song plays [phrase] often enough to show it.
+bool _isEnough(_Phrase phrase, ChordProgressionTuning tuning) {
+  final isShort = phrase.progression.steps.length < _shortestPhrase;
+  return phrase.rounds.length >= tuning.phraseMinRounds &&
+      phrase.share >= (isShort ? tuning.phraseMinShare : tuning.longPhraseMinShare);
+}
+
+FoundProgression _phraseFrom(_Phrase phrase) => FoundProgression(
+  steps: _asSteps(phrase.progression.steps),
+  name: phrase.progression.name,
+  share: phrase.share,
+  isWellKnown: true,
+  isPhrase: true,
+  stretches: phrase.rounds,
+);
 
 typedef _Phrase = ({KnownProgression progression, List<SongStretch> rounds, double share});
 
