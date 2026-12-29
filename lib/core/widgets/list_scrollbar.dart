@@ -210,7 +210,7 @@ class _ListScrollbarState extends State<ListScrollbar> with SingleTickerProvider
                 painter: _ThumbPainter(
                   thumb: _thumb,
                   opacity: _opacity,
-                  color: colors.outline,
+                  color: colors.onSurfaceVariant,
                   heldColor: colors.primary,
                 ),
               ),

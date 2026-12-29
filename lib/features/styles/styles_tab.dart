@@ -17,6 +17,7 @@ import 'package:music_player/data/analysis/analysis_running.dart';
 import 'package:music_player/data/database/enums.dart';
 
 import '../../core/widgets/double_tap_guard.dart';
+import '../../core/widgets/long_sliver_list.dart';
 import '../../core/widgets/whole_words.dart';
 import '../../shared/analysis_start.dart';
 import 'label_page.dart';
@@ -218,7 +219,7 @@ class _StylesTabSliverState extends ConsumerState<StylesTabSliver> {
         ],
         if (hidden.isNotEmpty) ...[
           SliverToBoxAdapter(child: _SectionTitle(title: l10n.stylesHiddenByYou)),
-          SliverList.builder(
+          LongSliverList.builder(
             itemCount: hidden.length,
             itemBuilder: (context, index) => _HiddenRow(labelKey: hidden[index]),
           ),

@@ -8,6 +8,7 @@ import '../../core/theme/app_icons.dart';
 import '../../core/widgets/app_menu.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/list_skeleton.dart';
+import '../../core/widgets/long_sliver_list.dart';
 import '../../core/widgets/tab_page_scaffold.dart';
 import 'favourites_view_model.dart';
 import 'playlist_widgets.dart';
@@ -89,7 +90,7 @@ class FavouritesPage extends ConsumerWidget {
           SelectableSongList(
             listKey: favouritesListKey,
             songIds: songIds,
-            child: SliverList.builder(
+            child: LongSliverList.builder(
               itemCount: withStrip.itemCount,
               itemBuilder: (context, itemIndex) {
                 if (withStrip.isStrip(itemIndex)) return InListUndoStrip(undo: undo!);

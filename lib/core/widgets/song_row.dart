@@ -19,6 +19,7 @@ import '../theme/app_typography.dart';
 import 'double_tap_guard.dart';
 import 'keeps_its_room.dart';
 import 'playing_indicator.dart';
+import 'list_scrollbar.dart';
 import 'pressable.dart';
 import 'row_highlight.dart';
 import 'song_cover.dart';
@@ -294,18 +295,28 @@ class _SelectableSongRowState extends ConsumerState<_SelectableSongRow> {
   static const double _selectedTintAlpha = 0.14;
 }
 
-/// The row's cover, which waits for its picture by itself.
-class _RowCover extends ConsumerWidget {
+/// The row's cover, which waits for its picture by itself. A row that rushes by under the scrollbar
+/// does not ask for it: the rows where the finger stops would wait behind hundreds of others.
+class _RowCover extends ConsumerStatefulWidget {
   const _RowCover({required this.art, required this.artwork});
 
   final CoverArt art;
   final ProviderListenable<AsyncValue<Uint8List?>>? artwork;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final artwork = this.artwork;
+  ConsumerState<_RowCover> createState() => _RowCoverState();
+}
+
+class _RowCoverState extends ConsumerState<_RowCover> {
+  bool _hasAsked = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final art = widget.art;
+    final artwork = widget.artwork;
+    _hasAsked = _hasAsked || !ListScrollbar.isRushing(context);
     return SongCover(
-      art: artwork == null
+      art: artwork == null || !_hasAsked
           ? art
           : CoverArt(
               seedKey: art.seedKey,

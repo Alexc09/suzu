@@ -15,6 +15,7 @@ import '../../core/widgets/list_skeleton.dart';
 import '../../core/widgets/pill_button.dart';
 import '../../core/widgets/song_cover.dart';
 import '../../core/widgets/app_menu.dart';
+import '../../core/widgets/long_sliver_list.dart';
 import '../../core/widgets/song_row.dart';
 import '../../core/widgets/tab_page_scaffold.dart';
 import '../../core/shuffle/shuffle_split_button.dart';
@@ -137,7 +138,7 @@ class SoundMixPage extends ConsumerWidget {
         SelectableSongList(
           listKey: listKey,
           songIds: songIds,
-          child: SliverList.builder(
+          child: LongSliverList.builder(
             itemCount: withStrip.itemCount,
             itemBuilder: (context, itemIndex) {
               if (withStrip.isStrip(itemIndex)) return InListUndoStrip(undo: undo!);
