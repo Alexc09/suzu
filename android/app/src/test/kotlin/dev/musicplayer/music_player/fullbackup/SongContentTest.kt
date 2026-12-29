@@ -40,6 +40,14 @@ class SongContentTest {
     }
 
     @Test
+    fun `the name that Android gives a new song`() {
+        assertEquals("a.mp4.m4a", SongContent.nameOnPhone("a.mp4"))
+        for (name in listOf("a.mp3", "A.MP3", "a.m4a", "a.flac", "a.ogg", "a.opus", "a.wav", "a.txt", "a")) {
+            assertEquals(name, SongContent.nameOnPhone(name))
+        }
+    }
+
+    @Test
     fun `only what is clearly something else is refused by its first bytes`() {
         for (start in SOUND_STARTS) assertTrue(start, startsLikeSong(text(start)))
         for (start in OTHER_STARTS) assertFalse(start, startsLikeSong(text(start)))

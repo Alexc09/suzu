@@ -3,6 +3,7 @@ package dev.musicplayer.music_player.fullbackup
 import android.webkit.MimeTypeMap
 import dev.musicplayer.music_player.songwrite.SongFormat
 import java.io.InputStream
+import java.util.Locale
 
 /** Which files of a backup from a stranger are songs. Anything else is never written to the phone. */
 object SongContent {
@@ -44,6 +45,19 @@ object SongContent {
         // Android's own word first: with another type it would add a second ending to the name.
         return MimeTypeMap.getSingleton().getMimeTypeFromExtension(ending)
             ?.takeIf { it.startsWith(AUDIO) && it !in SONG_LISTS || it == "application/ogg" } ?: MIME_TYPES[ending]
+    }
+
+    /**
+     * The name that Android gives a new song called [fileName]: it adds an ending of its own when it takes the
+     * file's ending for one of something else. So "Song.mp4", a video to Android, becomes "Song.mp4.m4a".
+     */
+    fun nameOnPhone(fileName: String): String {
+        val type = mimeTypeOf(fileName) ?: return fileName
+        val ending = fileName.substringAfterLast('.')
+        val types = MimeTypeMap.getSingleton()
+        val androids = types.getExtensionFromMimeType(type)
+        val stays = androids == null || androids == ending || types.getMimeTypeFromExtension(ending.lowercase(Locale.ROOT)) == type
+        return if (stays) fileName else "$fileName.$androids"
     }
 
     /**

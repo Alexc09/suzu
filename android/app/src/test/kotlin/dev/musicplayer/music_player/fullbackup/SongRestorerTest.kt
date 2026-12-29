@@ -104,7 +104,7 @@ class SongRestorerTest {
         SongFileRoom(app.filesDir, freeBytesIn = { freeBytes }),
         openZip = { SteppedZip(BytesChannel(zip)) },
         filesOnPhone = PhoneSongFiles(app.contentResolver)::read,
-        placementOf = { MusicPlacement(it, phone, MusicPlacement.soundFoldersOf(34)) },
+        placementOf = { MusicPlacement(it, phone, MusicPlacement.soundFoldersOf(34), SongContent::nameOnPhone) },
         syncToDisk = {
             storage.steps.step()
             onSync()
@@ -309,6 +309,9 @@ class SongRestorerTest {
         storage.addsEndingFor = "mp4"
         val end = restore()
         assertEquals(SongOutcome.Here("$phone/Music/a.mp4.m4a", isNew = true), end.songs.single().outcome)
+        // The playlists came too, and the user restores the same backup once more.
+        WrittenSongsNote(app).forgetAll()
+        assertEquals(SongOutcome.Here("$phone/Music/a.mp4.m4a", isNew = false), restore("second").songs.single().outcome)
         assertEquals(0, noteCount())
     }
 

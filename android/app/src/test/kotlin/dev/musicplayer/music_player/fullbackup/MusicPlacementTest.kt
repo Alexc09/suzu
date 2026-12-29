@@ -13,7 +13,9 @@ class MusicPlacementTest {
     }
 
     private fun place(songs: List<ListedSong>, vararg present: PresentFile, androidVersion: Int = 34) =
-        MusicPlacement(present.toList(), phone, MusicPlacement.soundFoldersOf(androidVersion)).place(songs)
+        MusicPlacement(present.toList(), phone, MusicPlacement.soundFoldersOf(androidVersion), ::nameOnPhone).place(songs)
+
+    private fun nameOnPhone(fileName: String) = if (fileName.endsWith(".mp4")) "$fileName.m4a" else fileName
 
     private fun place(song: ListedSong, vararg present: PresentFile, androidVersion: Int = 34) =
         place(listOf(song), *present, androidVersion = androidVersion).single()
@@ -58,6 +60,18 @@ class MusicPlacementTest {
         // Restored below Music before.
         val restored = PresentFile("$phone/Music/Songs/one.mp3", 5)
         assertEquals(SongPlace.HereAlready(restored.path), place(song("$phone/Songs/one.mp3"), restored))
+    }
+
+    @Test
+    fun aNameThatAndroidMakesLongerIsFoundAgain() {
+        val video = song("$phone/Songs/one.mp4")
+        val target = "$phone/Music/Songs/one.mp4.m4a"
+        val added = SongPlace.Add(target, "Music/Songs/", "one.mp4.m4a", isDownload = false, isOtherFolder = true)
+        assertEquals(added, place(video))
+        assertEquals(SongPlace.HereAlready(target), place(video, PresentFile(target, 5)))
+        // Copied to the phone by the user, with its own name.
+        val copied = PresentFile("$phone/Songs/one.mp4", 5)
+        assertEquals(SongPlace.HereAlready(copied.path), place(video, copied))
     }
 
     @Test

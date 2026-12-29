@@ -166,7 +166,7 @@ class FullBackupOpener(
         internal fun placementOnThisPhone(present: List<PresentFile>): MusicPlacement {
             @Suppress("DEPRECATION") // Only for the text of the path; nothing is written there.
             val phoneRoot = Environment.getExternalStorageDirectory().path
-            return MusicPlacement(present, phoneRoot, MusicPlacement.soundFoldersOf(Build.VERSION.SDK_INT))
+            return MusicPlacement(present, phoneRoot, MusicPlacement.soundFoldersOf(Build.VERSION.SDK_INT), SongContent::nameOnPhone)
         }
     }
 }

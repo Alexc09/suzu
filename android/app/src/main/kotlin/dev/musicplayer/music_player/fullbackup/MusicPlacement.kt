@@ -56,6 +56,8 @@ class MusicPlacement(
     private val phoneRoot: String,
     /** From [soundFoldersOf]. */
     private val soundFolders: Set<String>,
+    /** The name that a new song really gets: [SongContent.nameOnPhone]. Known before, a later restore finds the file. */
+    private val nameOnPhone: (String) -> String,
 ) {
     private val byPath = present.associateBy { comparableFileName(it.path) }
 
@@ -211,7 +213,7 @@ class MusicPlacement(
                 allowed + song.relativePath.substring(topFolder.length)
             },
         )
-        val fileName = androidName(song.fileName)
+        val fileName = nameOnPhone(androidName(song.fileName))
         return SongPlace.Add(
             path = "$phoneRoot/$folder$fileName",
             relativePath = folder,

@@ -87,7 +87,7 @@ internal class SongRestoreJobsKit {
 
         private fun room() = SongFileRoom(app.filesDir, freeBytesIn = { freeBytes })
 
-        private fun placement(present: List<PresentFile>) = MusicPlacement(present, PHONE, MusicPlacement.soundFoldersOf(34))
+        private fun placement(present: List<PresentFile>) = MusicPlacement(present, PHONE, MusicPlacement.soundFoldersOf(34), SongContent::nameOnPhone)
 
         @Suppress("UNUSED_PARAMETER")
         private fun openZip(uri: Uri): SeekableByteChannel = if (zip.isEmpty()) throw IOException("Gone") else SteppedZip(BytesChannel(zip))

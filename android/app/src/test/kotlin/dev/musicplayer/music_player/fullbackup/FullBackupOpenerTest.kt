@@ -30,7 +30,7 @@ class FullBackupOpenerTest {
             SongFileRoom(app.filesDir, freeBytesIn = { freeBytes }),
             openZip = { BytesChannel(zip) },
             filesOnPhone = { present },
-            placementOf = { MusicPlacement(it, phone, MusicPlacement.soundFoldersOf(34)) },
+            placementOf = { MusicPlacement(it, phone, MusicPlacement.soundFoldersOf(34), SongContent::nameOnPhone) },
         ).open(Uri.EMPTY)
 
     private fun smallZips() = cacheFolder.listFiles().orEmpty().toList()
