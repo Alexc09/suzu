@@ -42,9 +42,10 @@ sealed interface RestoreStop {
 
 /**
  * [songs]: every song in the zip, in the order of its list; empty only when the zip or the phone's list of files could
- * not be read at all. [stop] is null when the restore got to the last song.
+ * not be read at all. [stop] is null when the restore got to the last song. [neverInBackup]: songs of the phone that
+ * made the backup, but not in the zip.
  */
-data class SongRestoreEnd(val songs: List<RestoredSong>, val stop: RestoreStop?)
+data class SongRestoreEnd(val songs: List<RestoredSong>, val stop: RestoreStop?, val neverInBackup: List<PlacedSong> = emptyList())
 
 /** The songs to add, how many of them are done, and the same in bytes. */
 data class SongRestoreProgress(val songsDone: Int, val songCount: Int, val copiedBytes: Long, val totalBytes: Long)
@@ -92,9 +93,11 @@ class SongRestorer(
         }
         return channel.use {
             val zip: OpenBackupZip
+            val list: MusicList
             val songs = try {
                 zip = OpenBackupZip(channel, limits)
-                zip.songsOf(zip.readMusicList() ?: throw damagedZip("No list of songs"))
+                list = zip.readMusicList() ?: throw damagedZip("No list of songs")
+                zip.songsOf(list)
             } catch (e: IOException) {
                 return SongRestoreEnd(emptyList(), RestoreStop.ZipGone(e.toString()))
             }
@@ -106,7 +109,16 @@ class SongRestorer(
             } catch (e: IOException) {
                 return SongRestoreEnd(emptyList(), RestoreStop.Failed(e.toString()))
             }
-            Run(zip, songs, placementOf(present), written, isStopped, onProgress).run()
+            val placement = placementOf(present)
+            Run(zip, songs, placement, written, isStopped, onProgress).run().copy(neverInBackup = neverInBackup(list, placement))
+        }
+    }
+
+    /** Named with the file at their old path, if there is one: that is the song itself then, on the same phone. */
+    private fun neverInBackup(list: MusicList, placement: MusicPlacement): List<PlacedSong> {
+        val paths = list.leftOut.map { it.path }
+        return paths.zip(placement.filesAt(paths, list.songs)) { path, file ->
+            PlacedSong(path, SongOutcome.Missing(SongProblem.NEVER_IN_BACKUP, file))
         }
     }
 

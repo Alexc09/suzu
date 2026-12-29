@@ -49,7 +49,7 @@ class SongRestoreJobs(
 
     private fun noteSongsBack(order: SongRestoreOrder, end: SongRestoreEnd): SongRestoreEnding =
         try {
-            waiting.write(order.id, end.songs)
+            waiting.write(order.id, end.songs.map { PlacedSong(it.song.path, it.outcome) } + end.neverInBackup)
             SongRestoreEnding.SongsBack
         } catch (e: IOException) {
             logFailure("The songs are back, but that could not be noted", e)

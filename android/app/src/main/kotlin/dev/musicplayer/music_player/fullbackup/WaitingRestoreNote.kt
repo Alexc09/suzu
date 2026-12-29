@@ -47,11 +47,11 @@ class WaitingRestoreNote(
     }
 
     /**
-     * All [songs] of the restore [id] are through: from now on its playlists wait, and those of an earlier restore don't
+     * All [songs] of the restore [id] are through, those that were never in the backup too: from now on its playlists wait, and those of an earlier restore don't
      * any more. Throws [IOException] when that is not on the disk; an earlier note then stays.
      */
     @Synchronized
-    fun write(id: String, songs: List<RestoredSong>) {
+    fun write(id: String, songs: List<PlacedSong>) {
         val folder = folderOf(id)
         val pieces = songs.chunked(SONGS_IN_PIECE)
         pieces.forEachIndexed { index, piece -> writeSynced(File(folder, pieceName(index)), jsonOf(piece).toString()) }
@@ -148,9 +148,9 @@ class WaitingRestoreNote(
         syncToDisk(it)
     }
 
-    private fun jsonOf(songs: List<RestoredSong>) = JSONArray(
-        songs.map { (song, outcome) ->
-            val json = JSONObject().put(PATH, song.path)
+    private fun jsonOf(songs: List<PlacedSong>) = JSONArray(
+        songs.map { (path, outcome) ->
+            val json = JSONObject().put(PATH, path)
             when (outcome) {
                 is SongOutcome.Here -> json.put(PATH_HERE, outcome.path).put(IS_NEW, outcome.isNew)
                 is SongOutcome.Missing -> json.put(PROBLEM, outcome.problem.name).put(IN_THE_WAY, outcome.fileInTheWay)

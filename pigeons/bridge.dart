@@ -2545,6 +2545,10 @@ enum SongLeftOutReason {
 
   /// Android did not take it.
   writeFailed,
+
+  /// It could not be read when the backup was made. `fileInTheWay` is then the file at its old path,
+  /// if there is one.
+  neverInBackup,
 }
 
 /// A song of the backup: on this phone at [pathHere], or left out because of [reason].

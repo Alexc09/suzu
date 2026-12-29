@@ -283,4 +283,21 @@ void main() {
       );
     });
   });
+
+  test('a song that was never in the backup does not become the song that has its place now', () {
+    const unread = '${_phone}Music/x.mp3';
+    const cardSong = '${_card}Music/x.mp3';
+    final keys = [_key(unread, title: 'Unread'), _key(cardSong, title: 'Card song')];
+    LeftOutSong never({String? file}) =>
+        LeftOutSong(path: unread, reason: SongLeftOutReason.neverInBackup, fileInTheWay: file);
+    final onNewPhone = withPlacedSongs(_backup(keys), [_placed(cardSong, unread), never()]).songs;
+    expect(_found(onNewPhone, [_song(7, unread, title: 'Card song')]), [null, 7]);
+
+    // On the same phone both are where they were.
+    final onSamePhone = withPlacedSongs(_backup(keys), [
+      _placed(cardSong, cardSong),
+      never(file: unread),
+    ]).songs;
+    expect(_found(onSamePhone, [_song(1, unread), _song(2, cardSong)]), [1, 2]);
+  });
 }

@@ -25,6 +25,9 @@ enum class SongProblem {
     /** Android did not take it. */
     WRITE_FAILED,
 
+    /** It could not be read when the backup was made ([MusicList.leftOut]). */
+    NEVER_IN_BACKUP,
+
     /** The restore ended before it. */
     NOT_REACHED,
 }

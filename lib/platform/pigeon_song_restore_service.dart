@@ -186,6 +186,7 @@ RestoredSong _songFrom(pg.PlacedSongData data) => switch (data.pathHere) {
       pg.SongLeftOutReason.notSupported => SongLeftOutReason.notSupported,
       pg.SongLeftOutReason.inTheWay => SongLeftOutReason.inTheWay,
       pg.SongLeftOutReason.writeFailed => SongLeftOutReason.writeFailed,
+      pg.SongLeftOutReason.neverInBackup => SongLeftOutReason.neverInBackup,
     },
     fileInTheWay: data.fileInTheWay,
   ),

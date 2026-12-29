@@ -354,7 +354,10 @@ enum SongLeftOutReason {
   /// Another file has its place: `fileInTheWay`.
   inTheWay,
   /// Android did not take it.
-  writeFailed;
+  writeFailed,
+  /// It could not be read when the backup was made. `fileInTheWay` is then the file at its old path,
+  /// if there is one.
+  neverInBackup;
 }
 
 enum SleepTimerKind {

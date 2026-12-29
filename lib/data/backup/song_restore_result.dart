@@ -140,6 +140,9 @@ enum LeftOutReason {
   /// Android did not take it.
   writeFailed,
 
+  /// It was never in the backup: it could not be read when that was made.
+  neverInBackup,
+
   /// It was restored, but the library didn't find it, and the user went on without it.
   notFound,
 }

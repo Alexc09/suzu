@@ -312,7 +312,7 @@ class SongRestores {
           leftOut.add((
             name: names.of(song),
             reason: _reasonOf(reason),
-            fileInTheWay: fileInTheWay,
+            fileInTheWay: reason == SongLeftOutReason.inTheWay ? fileInTheWay : null,
           ));
         case PlacedSong(:final pathHere) when notFound.contains(pathHere):
           leftOut.add((name: names.of(song), reason: LeftOutReason.notFound, fileInTheWay: null));
@@ -349,5 +349,6 @@ class SongRestores {
     SongLeftOutReason.notSupported => LeftOutReason.notSupported,
     SongLeftOutReason.inTheWay => LeftOutReason.inTheWay,
     SongLeftOutReason.writeFailed => LeftOutReason.writeFailed,
+    SongLeftOutReason.neverInBackup => LeftOutReason.neverInBackup,
   };
 }

@@ -186,6 +186,24 @@ class SongRestoreJobsTest {
     }
 
     @Test
+    fun `songs that could not be read for the backup wait with the others, as left out`() {
+        val unread = listOf("$PHONE/Music/three.mp3", "$PHONE/Music/four.mp3")
+        val cardSong = "/storage/1A2B-3C4D/Music/three.mp3" to madeUpSong(5)
+        kit.zip = fullBackup(listOf(cardSong), changeList = { list -> list.copy(leftOut = unread.map { LeftOutSong(it, "", MusicList.UNREADABLE) }) })
+        fun outcomes(process: SongRestoreJobsKit.Process) = process.waiting.run { songs(read()!!.id, 0) }.map { it.outcome }
+        fun never(file: String? = null) = SongOutcome.Missing(SongProblem.NEVER_IN_BACKUP, file)
+        // The file at the first one's old path is the card's song, in every run.
+        for (run in 1..2) {
+            first.startAndRun()
+            assertEquals(listOf(SongOutcome.Here(unread[0], isNew = true), never(), never()), outcomes(first))
+            assertEquals(2, first.waiting.read()!!.leftOut)
+        }
+        kit.storage.addFile(unread[1], madeUpSong(6))
+        first.startAndRun()
+        assertEquals(never(unread[1]), outcomes(first)[2])
+    }
+
+    @Test
     fun `a backup that can't be read, and a restore that breaks off, leave no note`() {
         kit.zip = ByteArray(0)
         first.startAndRun()

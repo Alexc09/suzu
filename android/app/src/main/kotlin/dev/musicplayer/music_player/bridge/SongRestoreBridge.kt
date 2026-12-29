@@ -193,6 +193,7 @@ class SongRestoreBridge(
             SongProblem.NOT_SUPPORTED -> SongLeftOutReason.NOT_SUPPORTED
             SongProblem.IN_THE_WAY -> SongLeftOutReason.IN_THE_WAY
             SongProblem.WRITE_FAILED -> SongLeftOutReason.WRITE_FAILED
+            SongProblem.NEVER_IN_BACKUP -> SongLeftOutReason.NEVER_IN_BACKUP
             // Only in a restore that did not get to its end, and such a one leaves no list.
             SongProblem.NOT_REACHED -> SongLeftOutReason.WRITE_FAILED
         }

@@ -626,7 +626,12 @@ enum class SongLeftOutReason(val raw: Int) {
   /** Another file has its place: `fileInTheWay`. */
   IN_THE_WAY(3),
   /** Android did not take it. */
-  WRITE_FAILED(4);
+  WRITE_FAILED(4),
+  /**
+   * It could not be read when the backup was made. `fileInTheWay` is then the file at its old path,
+   * if there is one.
+   */
+  NEVER_IN_BACKUP(5);
 
   companion object {
     private val pigeonValues = values()

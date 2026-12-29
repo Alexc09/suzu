@@ -80,6 +80,13 @@ class MusicPlacement(
         return places.map { it!! }
     }
 
+    /** For each of [paths] the file that is there now, unless it is one of [songs], as an earlier restore put it there. */
+    fun filesAt(paths: List<String>, songs: List<ListedSong>): List<String?> {
+        if (paths.isEmpty()) return emptyList()
+        val homes = Homes(songs, songs.map(::targetOf))
+        return paths.map { path -> byPath[comparableFileName(path)]?.takeIf { homes.ownerOf(it) == null }?.path }
+    }
+
     /** Null when nothing that is on the phone now speaks for or against the song. */
     private fun placeBesideFiles(index: Int, homes: Homes): SongPlace? {
         val song = homes.songs[index]
@@ -169,9 +176,12 @@ class MusicPlacement(
 
         /** Whether [file] is another song of the backup, going by its place and size. */
         fun isOfAnother(file: PresentFile, index: Int): Boolean {
-            val owner = owners[comparableFileName(file.path)] ?: return false
-            return contents[owner] != contents[index] && contents[owner].sizeBytes == file.sizeBytes
+            val owner = ownerOf(file) ?: return false
+            return contents[owner] != contents[index]
         }
+
+        /** The song of the backup that [file] is, going by its place and size. */
+        fun ownerOf(file: PresentFile): Int? = owners[comparableFileName(file.path)]?.takeIf { contents[it].sizeBytes == file.sizeBytes }
     }
 
     private fun targetOf(song: ListedSong): SongPlace.Add {

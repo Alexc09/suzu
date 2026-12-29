@@ -364,4 +364,20 @@ void main() {
     final odd = Tuning.parse('{"version": 1, "backup": {"restoredSongsScans": 0}}');
     expect(odd.tuning.backup.restoredSongsScans, 10);
   });
+
+  test('the result names a song that was never in the backup, without a file in its way', () async {
+    final phone = await RestorePhone.create();
+    const path = '$root/Music/Unread/one.mp3';
+    await phone.bringSongsBack(
+      songs: [
+        for (final song in onePieceLeftOut.skip(1)) song,
+        const LeftOutSong(path: path, reason: SongLeftOutReason.neverInBackup, fileInTheWay: path),
+      ],
+      records: const [],
+    );
+    final result = await _done(phone.restores.finish());
+    expect(result.leftOut.last.name.path, path);
+    expect(result.leftOut.last.reason, LeftOutReason.neverInBackup);
+    expect(result.leftOut.last.fileInTheWay, isNull);
+  });
 }
