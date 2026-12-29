@@ -2280,7 +2280,7 @@
   "chordsModelChip": "Modèle d’accords : {model}. Changer pour ce morceau",
   "chordsOfThisSong": "Accords de ce morceau",
   "chordProgression": "Suite d’accords",
-  "chordProgressionName": "{id, select, axis{Suite Axis} fifties{Suite années 50} komuro{Suite Komuro} turnaround{Turnaround} circleOfFifths{Cycle des quintes} twoFiveOne{II-V-I} threeChords{Les trois accords} royalRoad{Royal road} justTheTwoOfUs{Suite Just the Two of Us} andalusian{Cadence andalouse} canon{Canon de Pachelbel} mixolydian{Vamp mixolydien} twelveBarBlues{Blues en 12 mesures} hopscotch{Suite Hopscotch} marioCadence{Cadence Mario} junjo{Suite Junjo} ragtime{Suite ragtime} backdoor{Suite backdoor} dameronTurnaround{Turnaround de Tadd Dameron} coltraneChanges{Coltrane changes} minorTwoFiveOne{II-V-I mineur} aeolianShuttle{Va-et-vient éolien} lament{Lamento} extendedPlagal{Suite plagale étendue} minorBlues{Blues mineur} eightBarBlues{Blues en 8 mesures} sixteenBarBlues{Blues en 16 mesures} cityPopDescent{Descente city pop} stepwiseDescent{Descente par degrés} plagalSigh{Soupir plagal} creep{Suite Creep} lydianCadence{Cadence lydienne} chromaticDescent{Descente chromatique} risingSun{Suite Rising Sun} folia{La Folia} romanesca{Romanesca} passamezzoAntico{Passamezzo antico} neapolitanCadence{Cadence napolitaine} tritoneTwoFiveOne{Substitution tritonique} tritoneTurnaround{Turnaround tritonique} aTrain{Suite A Train} other{}}",
+  "chordProgressionName": "{id, select, axis{Suite Axis} fifties{Suite années 50} komuro{Suite Komuro} turnaround{Turnaround} circleOfFifths{Cycle des quintes} twoFiveOne{II-V-I} threeChords{Les trois accords} royalRoad{Royal road} justTheTwoOfUs{Suite Just the Two of Us} andalusian{Cadence andalouse} canon{Canon de Pachelbel} mixolydian{Vamp mixolydien} twelveBarBlues{Blues en 12 mesures} hopscotch{Suite Hopscotch} marioCadence{Cadence Mario} junjo{Suite Junjo} ragtime{Suite ragtime} backdoor{Suite backdoor} dameronTurnaround{Turnaround de Tadd Dameron} coltraneChanges{Coltrane changes} minorTwoFiveOne{II-V-I mineur} aeolianShuttle{Va-et-vient éolien} lament{Lamento} extendedPlagal{Suite plagale étendue} minorBlues{Blues mineur} eightBarBlues{Blues en 8 mesures} sixteenBarBlues{Blues en 16 mesures} cityPopDescent{Descente city pop} stepwiseDescent{Descente par degrés} plagalSigh{Soupir plagal} creep{Suite Creep} lydianCadence{Cadence lydienne} chromaticDescent{Descente chromatique} risingSun{Suite Rising Sun} folia{La Folia} romanesca{Romanesca} passamezzoAntico{Passamezzo antico} neapolitanCadence{Cadence napolitaine} tritoneTwoFiveOne{Substitution tritonique} tritoneTurnaround{Turnaround tritonique} aTrain{Suite A Train} minorTurnaround{Turnaround mineur} other{}}",
   "chordProgressionLine": "{numbers} · {name}",
   "chordProgressionSpoken": "Suite d’accords : {numbers}",
   "chordProgressionTwo": "Deux boucles se répètent dans ce morceau.",
@@ -2309,7 +2309,7 @@
   "progressionNoChordsRule": "Aucun morceau n’a encore d’accords. Lancez un morceau et ouvrez Accords dans Lecture en cours. Une fois prêts, vous pourrez utiliser cette règle.",
   "progressionRuleHint": "{songs} Chaque nombre est un degré de la gamme.",
   "progressionsAbout": "À propos des suites d’accords",
-  "progressionCommonLoop": "Boucle pop courante",
+  "progressionCommonLoop": "Boucle courante",
   "progressionAddOwn": "Ajouter votre suite",
   "progressionEditOwn": "Modifier {name}",
   "progressionEditOwnAll": "Ajouter ou modifier vos suites",
@@ -2413,8 +2413,8 @@
   "progressionsPageYours": "À vous",
   "progressionsPageAdd": "Ajouter votre suite",
   "progressionsPageEdit": "Modifier {name}",
-  "progressionsPageGroup": "{group, select, pop{Pop} japanesePop{Pop japonaise} cityPop{City pop} jazz{Jazz} gospelSoul{Gospel et soul} bluesRock{Blues et rock} classical{Classique et baroque} other{}}",
-  "progressionsPageLoops": "Boucles pop courantes",
+  "progressionsPageGroup": "{group, select, pop{Pop} japanesePop{Pop japonaise} kPop{K-pop} cityPop{City pop} jazz{Jazz} gospelSoul{Gospel et soul} bluesRock{Blues et rock} folkCountry{Folk et country} latinFlamenco{Latino et flamenco} electronic{Électronique} filmGames{Films et jeux} classical{Classique et baroque} other{}}",
+  "progressionsPageLoops": "Boucles courantes",
   "progressionsPageLoopsNote": "Pas de nom usuel, seuls les chiffres s’affichent.",
   "progressionsPageSongs": "{count, plural, =0{Aucun de vos morceaux pour l’instant} one{{count} morceau} other{{count} morceaux}}",
   "progressionsPageInMinor": "En mineur : {numbers}",
@@ -2842,5 +2842,7 @@
   "playbackKeepQueueSubtitle": "Si vous fermez Suzu ou redémarrez le téléphone, votre morceau et la file d’attente seront là la prochaine fois, en pause.",
   "speedPitchPitchDown": "Baisser la hauteur",
   "speedPitchPitchUp": "Monter la hauteur",
-  "chordProgressionOnlyThisSongs": "La boucle propre à ce morceau. Elle ne figure pas dans la liste des suites d’accords."
+  "chordProgressionOnlyThisSongs": "La boucle propre à ce morceau. Elle ne figure pas dans la liste des suites d’accords.",
+  "progressionsPageAllGenres": "Tout",
+  "progressionsPageGenres": "Genres"
 }

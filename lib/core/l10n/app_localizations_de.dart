@@ -10043,6 +10043,7 @@ class AppLocalizationsDe extends AppLocalizations {
       'tritoneTwoFiveOne': 'Tritonussubstitution',
       'tritoneTurnaround': 'Tritonus-Turnaround',
       'aTrain': 'A-Train-Folge',
+      'minorTurnaround': 'Moll-Turnaround',
       'other': '',
     });
     return '$_temp0';
@@ -10206,7 +10207,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get progressionsAbout => 'Über Akkordfolgen';
 
   @override
-  String get progressionCommonLoop => 'Gängige Pop-Schleife';
+  String get progressionCommonLoop => 'Gängige Schleife';
 
   @override
   String get progressionAddOwn => 'Eigene Akkordfolge hinzufügen';
@@ -10781,10 +10782,15 @@ class AppLocalizationsDe extends AppLocalizations {
     String _temp0 = intl.Intl.selectLogic(group, {
       'pop': 'Pop',
       'japanesePop': 'Japanischer Pop',
+      'kPop': 'K-Pop',
       'cityPop': 'City Pop',
       'jazz': 'Jazz',
       'gospelSoul': 'Gospel und Soul',
       'bluesRock': 'Blues und Rock',
+      'folkCountry': 'Folk und Country',
+      'latinFlamenco': 'Latin und Flamenco',
+      'electronic': 'Elektronisch',
+      'filmGames': 'Film und Spiele',
       'classical': 'Klassik und Barock',
       'other': '',
     });
@@ -10792,7 +10798,7 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
-  String get progressionsPageLoops => 'Gängige Pop-Schleifen';
+  String get progressionsPageLoops => 'Gängige Schleifen';
 
   @override
   String get progressionsPageLoopsNote => 'Kein üblicher Name, daher stehen nur die Zahlen da.';
@@ -12724,7 +12730,7 @@ class AppLocalizationsDe extends AppLocalizations {
       'Die eigene Schleife dieses Songs. Sie steht nicht in der Liste der Akkordfolgen.';
 
   @override
-  String get progressionsPageAllGenres => 'All';
+  String get progressionsPageAllGenres => 'Alle';
 
   @override
   String get progressionsPageGenres => 'Genres';

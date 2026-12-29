@@ -13803,7 +13803,7 @@ abstract class AppLocalizations {
   /// Usual names of well-known chord progressions; the ids are in assets/config/chord_progressions.json.
   ///
   /// In en, this message translates to:
-  /// **'{id, select, axis{Axis progression} fifties{50s progression} komuro{Komuro progression} turnaround{Turnaround} circleOfFifths{Circle of fifths} twoFiveOne{Two-five-one} threeChords{Three-chord trick} royalRoad{Royal road} justTheTwoOfUs{Just the Two of Us progression} andalusian{Andalusian cadence} canon{Pachelbel’s Canon} mixolydian{Mixolydian vamp} twelveBarBlues{12-bar blues} hopscotch{Hopscotch progression} marioCadence{Mario cadence} junjo{Junjo progression} ragtime{Ragtime progression} backdoor{Backdoor progression} dameronTurnaround{Tadd Dameron turnaround} coltraneChanges{Coltrane changes} minorTwoFiveOne{Minor two-five-one} aeolianShuttle{Aeolian shuttle} lament{Lament} extendedPlagal{Extended plagal progression} minorBlues{Minor blues} eightBarBlues{8-bar blues} sixteenBarBlues{16-bar blues} cityPopDescent{City pop descent} stepwiseDescent{Stepwise descent} plagalSigh{Plagal sigh} creep{Creep progression} lydianCadence{Lydian cadence} chromaticDescent{Chromatic descent} risingSun{Rising Sun progression} folia{La Folia} romanesca{Romanesca} passamezzoAntico{Passamezzo antico} neapolitanCadence{Neapolitan cadence} tritoneTwoFiveOne{Tritone substitution} tritoneTurnaround{Tritone turnaround} aTrain{A Train progression} other{}}'**
+  /// **'{id, select, axis{Axis progression} fifties{50s progression} komuro{Komuro progression} turnaround{Turnaround} circleOfFifths{Circle of fifths} twoFiveOne{Two-five-one} threeChords{Three-chord trick} royalRoad{Royal road} justTheTwoOfUs{Just the Two of Us progression} andalusian{Andalusian cadence} canon{Pachelbel’s Canon} mixolydian{Mixolydian vamp} twelveBarBlues{12-bar blues} hopscotch{Hopscotch progression} marioCadence{Mario cadence} junjo{Junjo progression} ragtime{Ragtime progression} backdoor{Backdoor progression} dameronTurnaround{Tadd Dameron turnaround} coltraneChanges{Coltrane changes} minorTwoFiveOne{Minor two-five-one} aeolianShuttle{Aeolian shuttle} lament{Lament} extendedPlagal{Extended plagal progression} minorBlues{Minor blues} eightBarBlues{8-bar blues} sixteenBarBlues{16-bar blues} cityPopDescent{City pop descent} stepwiseDescent{Stepwise descent} plagalSigh{Plagal sigh} creep{Creep progression} lydianCadence{Lydian cadence} chromaticDescent{Chromatic descent} risingSun{Rising Sun progression} folia{La Folia} romanesca{Romanesca} passamezzoAntico{Passamezzo antico} neapolitanCadence{Neapolitan cadence} tritoneTwoFiveOne{Tritone substitution} tritoneTurnaround{Tritone turnaround} aTrain{A Train progression} minorTurnaround{Minor turnaround} other{}}'**
   String chordProgressionName(String id);
 
   /// Under the chords, between the song's times, in Filter songs and in smart playlist rules.
@@ -13974,10 +13974,10 @@ abstract class AppLocalizations {
   /// **'About chord progressions'**
   String get progressionsAbout;
 
-  /// The same rule: in the line under a progression that shows only its numbers, because it has no usual name: 'Common pop loop · 7 songs'.
+  /// The same rule: in the line under a progression that shows only its numbers, because it has no usual name: 'Common loop · 7 songs'.
   ///
   /// In en, this message translates to:
-  /// **'Common pop loop'**
+  /// **'Common loop'**
   String get progressionCommonLoop;
 
   /// The same rule: button under the progressions. It opens the page 'New progression'.
@@ -14601,16 +14601,16 @@ abstract class AppLocalizations {
   /// Page Chord progressions: headings.
   ///
   /// In en, this message translates to:
-  /// **'{group, select, pop{Pop} japanesePop{Japanese pop} cityPop{City pop} jazz{Jazz} gospelSoul{Gospel and soul} bluesRock{Blues and rock} classical{Classical and baroque} other{}}'**
+  /// **'{group, select, pop{Pop} japanesePop{Japanese pop} kPop{K-pop} cityPop{City pop} jazz{Jazz} gospelSoul{Gospel and soul} bluesRock{Blues and rock} folkCountry{Folk and country} latinFlamenco{Latin and flamenco} electronic{Electronic} filmGames{Film and games} classical{Classical and baroque} other{}}'**
   String progressionsPageGroup(String group);
 
   /// Page Chord progressions: heading above loops that have no usual name.
   ///
   /// In en, this message translates to:
-  /// **'Common pop loops'**
+  /// **'Common loops'**
   String get progressionsPageLoops;
 
-  /// Page Chord progressions, under Common pop loops.
+  /// Page Chord progressions, under Common loops.
   ///
   /// In en, this message translates to:
   /// **'No usual name, so only the numbers show.'**

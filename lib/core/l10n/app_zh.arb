@@ -2280,7 +2280,7 @@
   "chordsModelChip": "{model}和弦。为这首歌更改",
   "chordsOfThisSong": "这首歌的和弦",
   "chordProgression": "和弦进行",
-  "chordProgressionName": "{id, select, axis{Axis 进行} fifties{50 年代进行} komuro{小室进行} turnaround{Turnaround} circleOfFifths{五度圈进行} twoFiveOne{二五一进行} threeChords{三和弦套路} royalRoad{王道进行} justTheTwoOfUs{Just the Two of Us 进行} andalusian{安达卢西亚终止} canon{卡农进行} mixolydian{混合利底亚 vamp} twelveBarBlues{12 小节布鲁斯} hopscotch{Hopscotch 进行} marioCadence{马里奥终止} junjo{Junjo 进行} ragtime{拉格泰姆进行} backdoor{后门进行} dameronTurnaround{Tadd Dameron turnaround} coltraneChanges{Coltrane changes} minorTwoFiveOne{小调二五一} aeolianShuttle{爱奥利亚往复进行} lament{哀歌进行} extendedPlagal{扩展变格进行} minorBlues{小调布鲁斯} eightBarBlues{8 小节布鲁斯} sixteenBarBlues{16 小节布鲁斯} cityPopDescent{City Pop 下行进行} stepwiseDescent{级进下行进行} plagalSigh{变格叹息进行} creep{Creep 进行} lydianCadence{利底亚终止} chromaticDescent{半音下行进行} risingSun{Rising Sun 进行} folia{福利亚} romanesca{罗曼内斯卡} passamezzoAntico{古帕萨梅佐} neapolitanCadence{那不勒斯终止} tritoneTwoFiveOne{三全音替代} tritoneTurnaround{三全音 Turnaround} aTrain{A Train 进行} other{}}",
+  "chordProgressionName": "{id, select, axis{Axis 进行} fifties{50 年代进行} komuro{小室进行} turnaround{Turnaround} circleOfFifths{五度圈进行} twoFiveOne{二五一进行} threeChords{三和弦套路} royalRoad{王道进行} justTheTwoOfUs{Just the Two of Us 进行} andalusian{安达卢西亚终止} canon{卡农进行} mixolydian{混合利底亚 vamp} twelveBarBlues{12 小节布鲁斯} hopscotch{Hopscotch 进行} marioCadence{马里奥终止} junjo{Junjo 进行} ragtime{拉格泰姆进行} backdoor{后门进行} dameronTurnaround{Tadd Dameron turnaround} coltraneChanges{Coltrane changes} minorTwoFiveOne{小调二五一} aeolianShuttle{爱奥利亚往复进行} lament{哀歌进行} extendedPlagal{扩展变格进行} minorBlues{小调布鲁斯} eightBarBlues{8 小节布鲁斯} sixteenBarBlues{16 小节布鲁斯} cityPopDescent{City Pop 下行进行} stepwiseDescent{级进下行进行} plagalSigh{变格叹息进行} creep{Creep 进行} lydianCadence{利底亚终止} chromaticDescent{半音下行进行} risingSun{Rising Sun 进行} folia{福利亚} romanesca{罗曼内斯卡} passamezzoAntico{古帕萨梅佐} neapolitanCadence{那不勒斯终止} tritoneTwoFiveOne{三全音替代} tritoneTurnaround{三全音 Turnaround} aTrain{A Train 进行} minorTurnaround{小调回转} other{}}",
   "chordProgressionLine": "{numbers} · {name}",
   "chordProgressionSpoken": "和弦进行：{numbers}",
   "chordProgressionTwo": "这首歌里有两个循环反复出现。",
@@ -2309,7 +2309,7 @@
   "progressionNoChordsRule": "还没有歌曲有和弦。播放一首歌，在正在播放中打开“和弦”。和弦就绪后即可使用此规则。",
   "progressionRuleHint": "{songs}每个数字是音阶上的一级。",
   "progressionsAbout": "关于和弦进行",
-  "progressionCommonLoop": "常见流行循环",
+  "progressionCommonLoop": "常见循环",
   "progressionAddOwn": "添加你自己的和弦进行",
   "progressionEditOwn": "编辑 {name}",
   "progressionEditOwnAll": "添加或编辑你自己的和弦进行",
@@ -2413,8 +2413,8 @@
   "progressionsPageYours": "你的",
   "progressionsPageAdd": "添加你自己的和弦进行",
   "progressionsPageEdit": "编辑 {name}",
-  "progressionsPageGroup": "{group, select, pop{流行} japanesePop{日本流行} cityPop{City Pop} jazz{爵士} gospelSoul{福音和灵魂乐} bluesRock{布鲁斯和摇滚} classical{古典与巴洛克} other{}}",
-  "progressionsPageLoops": "常见流行循环",
+  "progressionsPageGroup": "{group, select, pop{流行} japanesePop{日本流行} kPop{K-pop} cityPop{City Pop} jazz{爵士} gospelSoul{福音和灵魂乐} bluesRock{布鲁斯和摇滚} folkCountry{民谣与乡村} latinFlamenco{拉丁与弗拉门戈} electronic{电子} filmGames{影视与游戏} classical{古典与巴洛克} other{}}",
+  "progressionsPageLoops": "常见循环",
   "progressionsPageLoopsNote": "没有通用名称，因此只显示数字。",
   "progressionsPageSongs": "{count, plural, =0{你的歌曲中还没有} other{{count} 首歌曲}}",
   "progressionsPageInMinor": "在小调中记为 {numbers}",
@@ -2842,5 +2842,7 @@
   "playbackKeepQueueSubtitle": "关闭 Suzu 或重启手机后，下次打开时歌曲和播放队列仍在，处于暂停状态。",
   "speedPitchPitchDown": "降低音高",
   "speedPitchPitchUp": "升高音高",
-  "chordProgressionOnlyThisSongs": "这首歌独有的循环，不在和弦进行列表中。"
+  "chordProgressionOnlyThisSongs": "这首歌独有的循环，不在和弦进行列表中。",
+  "progressionsPageAllGenres": "全部",
+  "progressionsPageGenres": "流派"
 }

@@ -135,7 +135,7 @@ void main() {
       ('C G Adim F', {'axis'}),
       ('F G Em Am', {'royalRoad'}),
       ('C Am Dm G', {'turnaround'}),
-      ('C Dm Em F', <String>{}),
+      ('C Em Dm F', <String>{}),
       ('Am G F E', {'andalusian'}),
       ('C B♭ F', {'mixolydian'}),
       ('C:8 F:4 C:4 G:2 F:2', <String>{}),

@@ -76,7 +76,7 @@ void main() {
 
   test('songs with chords get their names; a song without detected chords has none', () async {
     await seedChords(db, ids[0], _axis);
-    await seedChords(db, ids[1], times(12, 'C Dm Em F'));
+    await seedChords(db, ids[1], times(12, 'C Em Dm F'));
     await seedChords(db, ids[2], '');
     final before = await repository().load(ChordModel.fast);
     expect(before.songsWithChordsCount, 3);

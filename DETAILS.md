@@ -405,7 +405,7 @@ purpose, because a wrong name is worse than none.
   enough of the time with chords: 10% for one of 4 or more chords (`longPhraseMinShare`), 20% for a 2-5-1
   (`phraseMinShare`). The one that covers most shows, but a longer one that contains it wins when it has more than half
   as many places: 6-2-5-1 with 9 places wins against 2-5-1 with 14. At most one shows, and each round has its own mark.
-- **Names.** `chord_progressions.json` has 41 names in 59 entries, for example the axis progression (1-5-6m-4), the
+- **Names.** `chord_progressions.json` has 42 names in 64 entries, for example the axis progression (1-5-6m-4), the
   turnaround, the canon, the 12-bar blues and stretches of the circle of fifths (at least 5 chords). One loop can have
   other names from other starting chords, so where the loop starts decides the name. When another start is about as
   likely, only the numbers show, as the list writes the likeliest name. Each name has a group, such as jazz, and can
@@ -416,10 +416,10 @@ purpose, because a wrong name is worse than none.
   phrase, and the limits are those of a phrase. The progression must be at least 60% of the loop's chords, and have a
   chord besides 1, 4, 5 and 6m: loops play those four in all orders, so 1-5-6m-4 is in many by chance. One that the user
   made stays, and no name shows twice.
-- **Common loops without a usual name.** 13 more entries, such as 1-4-6m-5 and 1-5-4, have only an id
+- **Common loops without a usual name.** 21 more, such as 1-4-6m-5 and 1-5-4, have only an id
   (`hasUsualName` is false), and the screen shows only their numbers. The finder looks at them last, when the loop it
   picked has no name, and from any starting chord; the song shows it as the list has it. So they never take a song from a name; they only make such a loop
-  one that Filter songs and smart playlists can find. On its card such a loop has "No name". One that is on no list
+  one that Filter songs and smart playlists can find. On its card such a loop has "No name". Of the loops with a chord outside the key only those of this list show, such as 1-♭3-4. One that is on no list
   says instead that it is this song's own loop; one with chords outside the key does not, because its key may be wrong.
 - **Outside the key.** A loop without a name shows under the seek bar only when all its chords fit the song's key. When
   they don't, the key is often wrong. The sheet "Chord progression" and Song info then still show the loop with its

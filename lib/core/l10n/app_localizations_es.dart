@@ -10030,6 +10030,7 @@ class AppLocalizationsEs extends AppLocalizations {
       'tritoneTwoFiveOne': 'Sustitución tritonal',
       'tritoneTurnaround': 'Turnaround tritonal',
       'aTrain': 'Progresión A Train',
+      'minorTurnaround': 'Turnaround menor',
       'other': '',
     });
     return '$_temp0';
@@ -10192,7 +10193,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get progressionsAbout => 'Acerca de las progresiones de acordes';
 
   @override
-  String get progressionCommonLoop => 'Bucle pop común';
+  String get progressionCommonLoop => 'Bucle común';
 
   @override
   String get progressionAddOwn => 'Añadir tu propia progresión';
@@ -10767,10 +10768,15 @@ class AppLocalizationsEs extends AppLocalizations {
     String _temp0 = intl.Intl.selectLogic(group, {
       'pop': 'Pop',
       'japanesePop': 'Pop japonés',
+      'kPop': 'K-pop',
       'cityPop': 'City pop',
       'jazz': 'Jazz',
       'gospelSoul': 'Góspel y soul',
       'bluesRock': 'Blues y rock',
+      'folkCountry': 'Folk y country',
+      'latinFlamenco': 'Latina y flamenco',
+      'electronic': 'Electrónica',
+      'filmGames': 'Cine y videojuegos',
       'classical': 'Clásica y barroca',
       'other': '',
     });
@@ -10778,7 +10784,7 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String get progressionsPageLoops => 'Bucles pop comunes';
+  String get progressionsPageLoops => 'Bucles comunes';
 
   @override
   String get progressionsPageLoopsNote =>
@@ -12698,8 +12704,8 @@ class AppLocalizationsEs extends AppLocalizations {
       'El bucle propio de esta canción. No está en la lista de progresiones de acordes.';
 
   @override
-  String get progressionsPageAllGenres => 'All';
+  String get progressionsPageAllGenres => 'Todos';
 
   @override
-  String get progressionsPageGenres => 'Genres';
+  String get progressionsPageGenres => 'Géneros';
 }

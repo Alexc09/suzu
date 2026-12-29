@@ -162,11 +162,11 @@ class _ChordProgressionsPageState extends ConsumerState<ChordProgressionsPage> {
                 children: [for (final progression in _inOrder(l10n, named)) entryOf(progression)],
               ),
             ],
-            if (group == ProgressionGroup.pop && lists.loops.isNotEmpty) ...[
-              GroupLabel(l10n.progressionsPageLoops),
-              const _LoopsNote(),
-              _EntryCard(children: [for (final loop in _inOrder(l10n, lists.loops)) entryOf(loop)]),
-            ],
+          ],
+          if (lists.loops.isNotEmpty) ...[
+            GroupLabel(l10n.progressionsPageLoops),
+            const _LoopsNote(),
+            _EntryCard(children: [for (final loop in _inOrder(l10n, lists.loops)) entryOf(loop)]),
           ],
         ],
       ),

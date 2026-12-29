@@ -29,7 +29,7 @@ void main() {
     ids = await seedSongs(db, [for (var i = 1; i <= 3; i++) scannedSong(i)]);
     await seedChords(db, ids[0], times(12, 'C G Am F'));
     await seedChords(db, ids[1], times(12, 'C B♭ A♭ G'));
-    await seedChords(db, ids[2], times(12, 'C Dm Em F'));
+    await seedChords(db, ids[2], times(12, 'C Em Dm F'));
     container = ProviderContainer(
       overrides: [
         databaseProvider.overrideWithValue(db),
@@ -70,7 +70,7 @@ void main() {
       expect(names[ids[0]], {'axis'});
       expect(names[ids[2]], isEmpty);
 
-      await own().change(added, 'Rainy day', steps('1* 2* 3* 4*'));
+      await own().change(added, 'Rainy day', steps('1* 3* 2* 4*'));
       names = await namesWhen((names) => names[ids[2]]!.contains(id));
       expect(names[ids[1]], isEmpty);
 
@@ -90,7 +90,7 @@ void main() {
     container.listen(libraryProgressionsProvider, (_, _) {});
     final added = await own().add('Rainy day', steps('1* b7* b6* 5*'));
     await namesWhen((names) => names[ids[1]]?.contains(added.id) ?? false);
-    final undo = await own().change(added, 'Sunday', steps('1* 2* 3* 4*'));
+    final undo = await own().change(added, 'Sunday', steps('1* 3* 2* 4*'));
     await namesWhen((names) => names[ids[2]]!.contains(added.id));
     expect(await undo!(), isNull);
     final names = await namesWhen((names) => names[ids[1]]!.contains(added.id));
@@ -100,7 +100,7 @@ void main() {
 
   group('Undo of a change', () {
     final dark = steps('1* b7* b6* 5*');
-    final light = steps('1* 2* 3* 4*');
+    final light = steps('1* 3* 2* 4*');
     final third = steps('1 2 b3');
     Future<List<String>> all() async => [
       for (final own in await own().watchAll().first) '${own.name} ${own.numbers}',
@@ -117,7 +117,7 @@ void main() {
       final undo = (await own().change(added, 'Sunday', light))!;
       await own().change(added, 'Monday', light);
       expect(await undo(), isNull);
-      expect(await all(), ['Monday 1-2-3-4']);
+      expect(await all(), ['Monday 1-3-2-4']);
       final undoLater = (await own().change(added, 'Tuesday', light))!;
       await own().delete(added);
       expect(await undoLater(), isNull);
@@ -129,7 +129,7 @@ void main() {
       final undo = (await own().change(added, 'Sunday', light))!;
       final other = await own().add('rainy day', third);
       expect(await undo(), other);
-      expect(await all(), ['rainy day 1-2-♭3', 'Sunday 1-2-3-4']);
+      expect(await all(), ['rainy day 1-2-♭3', 'Sunday 1-3-2-4']);
     });
 
     test('another one has the old loop by now, from another start: nothing changes', () async {
@@ -137,7 +137,7 @@ void main() {
       final undo = (await own().change(added, 'Sunday', light))!;
       final other = await own().add('Evening', steps('b6* 5* 1* b7*'));
       expect(await undo(), other);
-      expect(await all(), ['Evening ♭6-5-1-♭7', 'Sunday 1-2-3-4']);
+      expect(await all(), ['Evening ♭6-5-1-♭7', 'Sunday 1-3-2-4']);
     });
 
     test('a name that two had before the change comes back', () async {
@@ -163,7 +163,7 @@ void main() {
 
     await repository.bringUpToDate();
     expect((await now()).songCountsByName, {'axis': 1, added.id: 1});
-    await own().change(added, 'Rainy day', steps('1* 2* 3* 4*'));
+    await own().change(added, 'Rainy day', steps('1* 3* 2* 4*'));
     library = await now();
     expect(library.songCountsByName, {'axis': 1, added.id: 1});
 

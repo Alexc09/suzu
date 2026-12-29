@@ -9978,6 +9978,7 @@ class AppLocalizationsHi extends AppLocalizations {
       'tritoneTwoFiveOne': 'Tritone substitution',
       'tritoneTurnaround': 'Tritone turnaround',
       'aTrain': 'A Train प्रोग्रेशन',
+      'minorTurnaround': 'माइनर टर्नअराउंड',
       'other': '',
     });
     return '$_temp0';
@@ -10140,7 +10141,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get progressionsAbout => 'कॉर्ड प्रोग्रेशन के बारे में';
 
   @override
-  String get progressionCommonLoop => 'आम पॉप लूप';
+  String get progressionCommonLoop => 'आम लूप';
 
   @override
   String get progressionAddOwn => 'अपना प्रोग्रेशन जोड़ें';
@@ -10715,10 +10716,15 @@ class AppLocalizationsHi extends AppLocalizations {
     String _temp0 = intl.Intl.selectLogic(group, {
       'pop': 'पॉप',
       'japanesePop': 'जापानी पॉप',
+      'kPop': 'के-पॉप',
       'cityPop': 'सिटी पॉप',
       'jazz': 'जैज़',
       'gospelSoul': 'गॉस्पेल और सोल',
       'bluesRock': 'ब्लूज़ और रॉक',
+      'folkCountry': 'फ़ोक और कंट्री',
+      'latinFlamenco': 'लैटिन और फ़्लेमेंको',
+      'electronic': 'इलेक्ट्रॉनिक',
+      'filmGames': 'फ़िल्म और गेम',
       'classical': 'क्लासिकल और बरोक',
       'other': '',
     });
@@ -10726,7 +10732,7 @@ class AppLocalizationsHi extends AppLocalizations {
   }
 
   @override
-  String get progressionsPageLoops => 'आम पॉप लूप';
+  String get progressionsPageLoops => 'आम लूप';
 
   @override
   String get progressionsPageLoopsNote => 'कोई आम नाम नहीं, इसलिए सिर्फ़ संख्याएँ दिखती हैं।';
@@ -12631,8 +12637,8 @@ class AppLocalizationsHi extends AppLocalizations {
       'इस गाने का अपना लूप। यह कॉर्ड प्रोग्रेशन की सूची में नहीं है।';
 
   @override
-  String get progressionsPageAllGenres => 'All';
+  String get progressionsPageAllGenres => 'सभी';
 
   @override
-  String get progressionsPageGenres => 'Genres';
+  String get progressionsPageGenres => 'शैलियाँ';
 }

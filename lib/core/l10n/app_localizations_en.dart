@@ -9968,6 +9968,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'tritoneTwoFiveOne': 'Tritone substitution',
       'tritoneTurnaround': 'Tritone turnaround',
       'aTrain': 'A Train progression',
+      'minorTurnaround': 'Minor turnaround',
       'other': '',
     });
     return '$_temp0';
@@ -10130,7 +10131,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get progressionsAbout => 'About chord progressions';
 
   @override
-  String get progressionCommonLoop => 'Common pop loop';
+  String get progressionCommonLoop => 'Common loop';
 
   @override
   String get progressionAddOwn => 'Add your own progression';
@@ -10705,10 +10706,15 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.selectLogic(group, {
       'pop': 'Pop',
       'japanesePop': 'Japanese pop',
+      'kPop': 'K-pop',
       'cityPop': 'City pop',
       'jazz': 'Jazz',
       'gospelSoul': 'Gospel and soul',
       'bluesRock': 'Blues and rock',
+      'folkCountry': 'Folk and country',
+      'latinFlamenco': 'Latin and flamenco',
+      'electronic': 'Electronic',
+      'filmGames': 'Film and games',
       'classical': 'Classical and baroque',
       'other': '',
     });
@@ -10716,7 +10722,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get progressionsPageLoops => 'Common pop loops';
+  String get progressionsPageLoops => 'Common loops';
 
   @override
   String get progressionsPageLoopsNote => 'No usual name, so only the numbers show.';

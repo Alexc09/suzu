@@ -55,20 +55,26 @@ void main() {
   test('each name once, in the groups of the file; loops without a name apart', () {
     final lists = progressionListsOf(realKnownProgressions);
     expect(
-      {for (final group in ProgressionGroup.values) group: lists.named[group]!.length},
+      {for (final group in ProgressionGroup.values) group: lists.named[group]?.length ?? 0},
       {
-        ProgressionGroup.pop: 7,
+        ProgressionGroup.pop: 6,
         ProgressionGroup.japanesePop: 3,
+        ProgressionGroup.kPop: 0,
         ProgressionGroup.cityPop: 1,
-        ProgressionGroup.jazz: 10,
+        ProgressionGroup.jazz: 11,
         ProgressionGroup.gospelSoul: 2,
-        ProgressionGroup.bluesRock: 14,
+        ProgressionGroup.bluesRock: 13,
+        ProgressionGroup.folkCountry: 0,
+        ProgressionGroup.latinFlamenco: 1,
+        ProgressionGroup.electronic: 0,
+        ProgressionGroup.filmGames: 1,
         ProgressionGroup.classical: 4,
       },
     );
     expect(lists.loops.map((loop) => loop.numbers), [
       '1-5-4', '4-5-6', '6-4-1', '6-5-4', '2-3-6', '1-5-6', '6-5-4-1', '1-4-6-5', //
-      '1-3-6-4', '1-3-6-4', '1-4-5-4', '1-5-4-5', '1-3-4-5',
+      '1-3-6-4', '1-3-6-4', '1-4-5-4', '1-5-4-5', '1-3-4-5', '6-1-5-2', '1-5-2-4', '1-2-3-4', //
+      '1-6-4-2', '3-4-5-6', '4-4-3-6', '6-2-3', '1-♭3-4',
     ]);
   });
 
@@ -85,17 +91,19 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
-        expect(find.byType(ProgressionEntry), findsNWidgets(1 + 41 + 13));
+        expect(find.byType(ProgressionEntry), findsNWidgets(1 + 42 + 21));
         for (final heading in [
           'Yours',
           'Pop',
-          'Common pop loops',
           'Japanese pop',
           'City pop',
           'Jazz',
           'Gospel and soul',
           'Blues and rock',
+          'Latin and flamenco',
+          'Film and games',
           'Classical and baroque',
+          'Common loops',
         ]) {
           expect(find.widgetWithText(GroupLabel, heading), findsOneWidget);
         }
@@ -166,24 +174,33 @@ void main() {
 
     await tapGenre(tester, 'City pop');
     expect(genresOn(tester), {'City pop'});
-    expect(headings(tester), ['City pop']);
+    expect(headings(tester), ['City pop', 'Common loops']);
     expect(shownList(tester), [
       _heading,
+      'Royal road',
       'Turnaround',
       'A Train progression',
       'City pop descent',
       'Just the Two of Us progression',
+      'Plagal sigh',
+      'Stepwise descent',
       'Two-five-one',
+      _heading,
+      '1-2-3-4',
+      '4-4-3-6',
     ]);
     expect(find.text('Add your own progression'), findsNothing);
 
     await tapGenre(tester, 'Jazz');
     expect(genresOn(tester), {'City pop', 'Jazz'});
-    expect(headings(tester), ['City pop', 'Jazz']);
-    expect(shownList(tester).take(5), [
+    expect(headings(tester), ['City pop', 'Jazz', 'Common loops']);
+    expect(shownList(tester).take(8), [
       _heading,
+      'Royal road',
       'City pop descent',
       'Just the Two of Us progression',
+      'Plagal sigh',
+      'Stepwise descent',
       _heading,
       'Turnaround',
     ]);
@@ -195,7 +212,7 @@ void main() {
     expect(shownList(tester), all);
 
     await tapGenre(tester, 'Pop');
-    expect(headings(tester), ['Pop', 'Common pop loops']);
+    expect(headings(tester), ['Pop', 'Common loops']);
     await tapGenre(tester, 'Blues and rock');
     await tapGenre(tester, 'All');
     expect(genresOn(tester), {'All'});
@@ -213,11 +230,10 @@ void main() {
       'Axis progression',
       '50s progression',
       'Hopscotch progression',
-      'Mario cadence',
+      'Pachelbel’s Canon',
     ]);
-    expect(after('1-4-6-5', 5), ['1-4-6-5', '1-3-6-4', '1-3-4-5', '1-3-6-4', '1-4-5-4']);
-    expect(after('Andalusian cadence', 5), [
-      'Andalusian cadence',
+    expect(after('1-4-6-5', 5), ['1-4-6-5', '1-3-6-4', '1-2-3-4', '1-3-4-5', '1-3-6-4']);
+    expect(after('Mixolydian vamp', 4), [
       'Mixolydian vamp',
       '8-bar blues',
       '12-bar blues',
@@ -570,7 +586,7 @@ void main() {
       await tester.pumpAndSettle();
       await savePicture(tester, name);
       await tester.scrollUntilVisible(
-        find.text('Common pop loops'),
+        find.text('Common loops'),
         300,
         scrollable: find.byType(Scrollable).first,
       );

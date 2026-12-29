@@ -9081,6 +9081,7 @@ class AppLocalizationsJa extends AppLocalizations {
       'tritoneTwoFiveOne': '裏コード進行',
       'tritoneTurnaround': '裏コードの循環進行',
       'aTrain': 'A列車進行',
+      'minorTurnaround': 'マイナー・ターンアラウンド',
       'other': '',
     });
     return '$_temp0';
@@ -9224,7 +9225,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get progressionsAbout => 'コード進行について';
 
   @override
-  String get progressionCommonLoop => '定番のポップループ';
+  String get progressionCommonLoop => '定番のループ';
 
   @override
   String get progressionAddOwn => '自分の進行を追加';
@@ -9716,10 +9717,15 @@ class AppLocalizationsJa extends AppLocalizations {
     String _temp0 = intl.Intl.selectLogic(group, {
       'pop': 'ポップ',
       'japanesePop': 'J-pop',
+      'kPop': 'K-POP',
       'cityPop': 'シティポップ',
       'jazz': 'ジャズ',
       'gospelSoul': 'ゴスペルとソウル',
       'bluesRock': 'ブルースとロック',
+      'folkCountry': 'フォークとカントリー',
+      'latinFlamenco': 'ラテンとフラメンコ',
+      'electronic': 'エレクトロニック',
+      'filmGames': '映画とゲーム',
       'classical': 'クラシックとバロック',
       'other': '',
     });
@@ -9727,7 +9733,7 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get progressionsPageLoops => '定番のポップループ';
+  String get progressionsPageLoops => '定番のループ';
 
   @override
   String get progressionsPageLoopsNote => '通称がないため、数字のみ表示します。';
@@ -11483,8 +11489,8 @@ class AppLocalizationsJa extends AppLocalizations {
   String get chordProgressionOnlyThisSongs => 'この曲独自のループです。コード進行の一覧にはありません。';
 
   @override
-  String get progressionsPageAllGenres => 'All';
+  String get progressionsPageAllGenres => 'すべて';
 
   @override
-  String get progressionsPageGenres => 'Genres';
+  String get progressionsPageGenres => 'ジャンル';
 }

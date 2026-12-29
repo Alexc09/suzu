@@ -31,7 +31,20 @@ String stepNumber(int semitones, {bool isMinor = false}) {
 typedef KnownStep = ({int semitones, bool? isMinor});
 
 /// Where a list of all known progressions shows one. The names are the ones in the file.
-enum ProgressionGroup { pop, japanesePop, cityPop, jazz, gospelSoul, bluesRock, classical }
+enum ProgressionGroup {
+  pop,
+  japanesePop,
+  kPop,
+  cityPop,
+  jazz,
+  gospelSoul,
+  bluesRock,
+  folkCountry,
+  latinFlamenco,
+  electronic,
+  filmGames,
+  classical,
+}
 
 /// One entry of `assets/config/chord_progressions.json`.
 class KnownProgression {
@@ -141,8 +154,6 @@ abstract final class KnownProgressions {
     final bars = entry['bars'];
     final isChain = entry['isChain'] ?? false;
     if (name is! String || name.isEmpty || group == null || alsoIn == null) return null;
-    // The page shows them under "Common pop loops".
-    if (!hasUsualName && (group != ProgressionGroup.pop || alsoIn.isNotEmpty)) return null;
     if (steps is! List<Object?> || isChain is! bool) return null;
     final known = [for (final step in steps) ?_stepOf(step)];
     if (known.length != steps.length || known.length < 3) return null;

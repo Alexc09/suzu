@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/data/chords/known_progressions.dart';
 import 'package:music_player/data/chords/own_progression.dart' show isSameLoop;
 import 'package:music_player/data/chords/progression_finder.dart';
+import 'package:music_player/data/chords/progression_key.dart' show fitsKey;
 import 'package:music_player/data/config/tuning.dart';
 
 import 'library_progressions_kit.dart';
@@ -82,6 +83,8 @@ void main() {
       ('CM7 E♭7 D7 D♭7', '1-♭3-2-♭2', 'tritoneTurnaround'),
       ('CM7 E♭7 Dm7 D♭7', '1-♭3-2-♭2', 'tritoneTurnaround'),
       ('CM7 D7 Dm7 G7', '1-2-2-5', 'aTrain'),
+      ('Am7 FM7 Bm7-5 E7', '6-4-7-3', 'minorTurnaround'),
+      ('Em7 E♭7 Dm7 D♭7', '3-♭3-2-♭2', 'tritoneTurnaround'),
     ]) {
       final found = _find(times(8, chords));
       expect(_names(found), [(numbers, name)], reason: chords);
@@ -204,7 +207,7 @@ void main() {
   });
 
   test('a loop without a name shows its numbers, but only inside the key', () {
-    expect(_names(_find(times(8, 'C Dm Em F'))), [('1-2-3-4', null)]);
+    expect(_names(_find(times(8, 'C Em Dm F'))), [('1-3-2-4', null)]);
     expect(_find(times(8, 'C D♭ E♭ F')), isEmpty);
   });
 
@@ -216,6 +219,10 @@ void main() {
     }
     expect(_names(_find(times(8, 'C E Am F'))), [('1-3-6-4', 'loop-1-3-6m-4')]);
     expect(_names(_find(times(8, 'C Em Am F'))), [('1-3-6-4', 'loop-1-3m-6m-4')]);
+    // With a chord outside the key, too.
+    for (final chords in ['C E♭ F', 'E♭ F C']) {
+      expect(_names(_find(times(8, chords))), [('1-♭3-4', 'loop-1-b3-4')], reason: chords);
+    }
   });
 
   test('the loops without a usual name change nothing else in any song', () {
@@ -236,6 +243,22 @@ void main() {
         tuning: const ChordProgressionTuning(),
       );
       final after = findIn(timeline);
+      // A listed loop with a chord outside the key showed nothing at all before.
+      bool isOutsideKey(FoundProgression found) =>
+          idsWithoutName.contains(found.name) &&
+          !found.steps.every((step) => fitsKey(step.semitones, step.isMinor));
+      if (after.any(isOutsideKey)) {
+        expect(
+          after.map((found) => found.name),
+          containsAll([
+            for (final old in before)
+              if (old.name != null) old.name,
+          ]),
+          reason: text,
+        );
+        newIds++;
+        continue;
+      }
       expect(after, hasLength(before.length), reason: text);
       for (final (index, old) in before.indexed) {
         final now = after[index];

@@ -251,7 +251,7 @@ class _Cover {
 
   bool get isChain => _chain != null;
 
-  /// Null: not a loop to show, because it has no name and does not fit the key. Often the key is wrong
+  /// Null: not a loop to show, because it is not in the list and does not fit the key. Often the key is wrong
   /// then, and so are the numbers.
   late final _Shown? shown = _shown();
 
@@ -274,13 +274,17 @@ class _Cover {
         for (var start = 0; start < count; start++)
           if (_isAt(progression, start)) start,
     ];
-    if (named.isEmpty && !loop.every((step) => fitsKey(step.semitones, step.isMinor))) return null;
+    final common = named.isEmpty ? _commonLoop : null;
+    if (named.isEmpty &&
+        common == null &&
+        !loop.every((step) => fitsKey(step.semitones, step.isMinor))) {
+      return null;
+    }
     int likeliest(Iterable<int> steps) =>
         steps.reduce((best, step) => starts[step] > starts[best] ? step : best);
     final all = Iterable<int>.generate(count);
     if (named.isEmpty) {
       // Not known, so that such a short loop never wins against one with a name that it is part of.
-      final common = _commonLoop;
       final start = common?.start ?? likeliest(all);
       return (steps: _stepsFrom(start), name: common?.id, isKnown: false, start: start);
     }

@@ -160,7 +160,7 @@ void main() {
     });
     expect(
       [for (final row in _rows(tester)) (row.title, row.subtitle)],
-      [('1-5-6-4 · Axis progression', '1 song'), ('1-4-6-5', 'Common pop loop · 2 songs')],
+      [('1-5-6-4 · Axis progression', '1 song'), ('1-4-6-5', 'Common loop · 2 songs')],
       reason: 'the names first, though the loop has more songs',
     );
     final wording = SmartWording(AppLocalizationsEn(), realKnownProgressions);
@@ -370,7 +370,7 @@ void main() {
             ('4-5-3 · Bridge idea', 'Yours · 0 songs'),
             ('1-4-6-5 · Rainy day', 'Yours · 2 songs'),
             ('1-5-6-4 · Axis progression', '1 song'),
-            ('1-4-5-4', 'Common pop loop · 2 songs'),
+            ('1-4-5-4', 'Common loop · 2 songs'),
           ],
         );
         expect(tester.takeException(), isNull);

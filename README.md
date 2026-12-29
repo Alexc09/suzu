@@ -89,7 +89,7 @@ Want to play a song but don't know its chords? See the chords as the song plays,
 
 When a song keeps repeating the same few chords, Suzu shows them as numbers that work in any key, with a name when it is a
 well-known one, such as "1-5-6-4 · Axis progression". It shows in the chords view, under the seek bar, and in "Song info". Suzu
-knows 41 by name, from pop, city pop, Japanese pop, jazz, blues, rock, gospel and classical music, and 13 more common pop loops. You can add your own by
+knows 42 by name and 21 more common loops, from pop and K-pop to city pop, jazz, Latin, film and classical music, and you can pick the genres to see. You can add your own by
 tapping its numbers, such as "1-3-7-4", and giving it a name. Marks on a line show where in the song a progression plays:
 tap one to jump there. "Chord progressions" on Home lists them all, with how many of your songs repeat each one. Filter songs and build smart playlists by any of them,
 among the songs whose chords have been worked out.

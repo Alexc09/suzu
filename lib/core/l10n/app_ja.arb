@@ -2280,7 +2280,7 @@
   "chordsModelChip": "{model}コード。この曲の設定を変更",
   "chordsOfThisSong": "この曲のコード",
   "chordProgression": "コード進行",
-  "chordProgressionName": "{id, select, axis{Axis進行} fifties{50年代進行} komuro{小室進行} turnaround{循環進行} circleOfFifths{五度圏進行} twoFiveOne{ツーファイブワン} threeChords{スリーコード} royalRoad{王道進行} justTheTwoOfUs{Just the Two of Us進行} andalusian{アンダルシア終止} canon{カノン進行} mixolydian{ミクソリディアン・ヴァンプ} twelveBarBlues{12小節ブルース} hopscotch{ホップスコッチ進行} marioCadence{マリオ終止} junjo{純情進行} ragtime{ラグタイム進行} backdoor{バックドア進行} dameronTurnaround{タッド・ダメロン・ターンアラウンド} coltraneChanges{コルトレーン・チェンジ} minorTwoFiveOne{マイナー・ツーファイブワン} aeolianShuttle{エオリアン・シャトル} lament{ラメント} extendedPlagal{拡張プラガル進行} minorBlues{マイナーブルース} eightBarBlues{8小節ブルース} sixteenBarBlues{16小節ブルース} cityPopDescent{シティポップ下降進行} stepwiseDescent{順次下行進行} plagalSigh{サブドミナントマイナー終止} creep{Creep進行} lydianCadence{リディアン終止} chromaticDescent{半音下行進行} risingSun{朝日のあたる家進行} folia{ラ・フォリア} romanesca{ロマネスカ} passamezzoAntico{パッサメッツォ・アンティーコ} neapolitanCadence{ナポリの終止} tritoneTwoFiveOne{裏コード進行} tritoneTurnaround{裏コードの循環進行} aTrain{A列車進行} other{}}",
+  "chordProgressionName": "{id, select, axis{Axis進行} fifties{50年代進行} komuro{小室進行} turnaround{循環進行} circleOfFifths{五度圏進行} twoFiveOne{ツーファイブワン} threeChords{スリーコード} royalRoad{王道進行} justTheTwoOfUs{Just the Two of Us進行} andalusian{アンダルシア終止} canon{カノン進行} mixolydian{ミクソリディアン・ヴァンプ} twelveBarBlues{12小節ブルース} hopscotch{ホップスコッチ進行} marioCadence{マリオ終止} junjo{純情進行} ragtime{ラグタイム進行} backdoor{バックドア進行} dameronTurnaround{タッド・ダメロン・ターンアラウンド} coltraneChanges{コルトレーン・チェンジ} minorTwoFiveOne{マイナー・ツーファイブワン} aeolianShuttle{エオリアン・シャトル} lament{ラメント} extendedPlagal{拡張プラガル進行} minorBlues{マイナーブルース} eightBarBlues{8小節ブルース} sixteenBarBlues{16小節ブルース} cityPopDescent{シティポップ下降進行} stepwiseDescent{順次下行進行} plagalSigh{サブドミナントマイナー終止} creep{Creep進行} lydianCadence{リディアン終止} chromaticDescent{半音下行進行} risingSun{朝日のあたる家進行} folia{ラ・フォリア} romanesca{ロマネスカ} passamezzoAntico{パッサメッツォ・アンティーコ} neapolitanCadence{ナポリの終止} tritoneTwoFiveOne{裏コード進行} tritoneTurnaround{裏コードの循環進行} aTrain{A列車進行} minorTurnaround{マイナー・ターンアラウンド} other{}}",
   "chordProgressionLine": "{numbers} · {name}",
   "chordProgressionSpoken": "コード進行：{numbers}",
   "chordProgressionTwo": "この曲では2つのループがくり返されます。",
@@ -2309,7 +2309,7 @@
   "progressionNoChordsRule": "まだコードのある曲がありません。曲を再生して、再生中の画面で「コード」を開いてください。コードができると、この条件を使えます。",
   "progressionRuleHint": "{songs}数字は音階の度数です。",
   "progressionsAbout": "コード進行について",
-  "progressionCommonLoop": "定番のポップループ",
+  "progressionCommonLoop": "定番のループ",
   "progressionAddOwn": "自分の進行を追加",
   "progressionEditOwn": "{name}を編集",
   "progressionEditOwnAll": "自分の進行を追加・編集",
@@ -2413,8 +2413,8 @@
   "progressionsPageYours": "自作",
   "progressionsPageAdd": "自分の進行を追加",
   "progressionsPageEdit": "{name}を編集",
-  "progressionsPageGroup": "{group, select, pop{ポップ} japanesePop{J-pop} cityPop{シティポップ} jazz{ジャズ} gospelSoul{ゴスペルとソウル} bluesRock{ブルースとロック} classical{クラシックとバロック} other{}}",
-  "progressionsPageLoops": "定番のポップループ",
+  "progressionsPageGroup": "{group, select, pop{ポップ} japanesePop{J-pop} kPop{K-POP} cityPop{シティポップ} jazz{ジャズ} gospelSoul{ゴスペルとソウル} bluesRock{ブルースとロック} folkCountry{フォークとカントリー} latinFlamenco{ラテンとフラメンコ} electronic{エレクトロニック} filmGames{映画とゲーム} classical{クラシックとバロック} other{}}",
+  "progressionsPageLoops": "定番のループ",
   "progressionsPageLoopsNote": "通称がないため、数字のみ表示します。",
   "progressionsPageSongs": "{count, plural, =0{あなたの曲にはまだありません} other{{count}曲}}",
   "progressionsPageInMinor": "マイナーキーでは{numbers}",
@@ -2842,5 +2842,7 @@
   "playbackKeepQueueSubtitle": "Suzuを閉じたりスマートフォンを再起動したりしても、次に開くと曲とキューが一時停止のまま残っています。",
   "speedPitchPitchDown": "ピッチを下げる",
   "speedPitchPitchUp": "ピッチを上げる",
-  "chordProgressionOnlyThisSongs": "この曲独自のループです。コード進行の一覧にはありません。"
+  "chordProgressionOnlyThisSongs": "この曲独自のループです。コード進行の一覧にはありません。",
+  "progressionsPageAllGenres": "すべて",
+  "progressionsPageGenres": "ジャンル"
 }

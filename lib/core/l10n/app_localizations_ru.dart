@@ -10410,6 +10410,7 @@ class AppLocalizationsRu extends AppLocalizations {
       'tritoneTwoFiveOne': 'Тритоновая замена',
       'tritoneTurnaround': 'Тритоновый тёрнэраунд',
       'aTrain': 'Прогрессия A Train',
+      'minorTurnaround': 'Минорный тёрнэраунд',
       'other': '',
     });
     return '$_temp0';
@@ -10584,7 +10585,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get progressionsAbout => 'О последовательностях аккордов';
 
   @override
-  String get progressionCommonLoop => 'Частый поп-цикл';
+  String get progressionCommonLoop => 'Частый цикл';
 
   @override
   String get progressionAddOwn => 'Добавить свою последовательность';
@@ -11205,10 +11206,15 @@ class AppLocalizationsRu extends AppLocalizations {
     String _temp0 = intl.Intl.selectLogic(group, {
       'pop': 'Поп',
       'japanesePop': 'Японский поп',
+      'kPop': 'K-pop',
       'cityPop': 'Сити-поп',
       'jazz': 'Джаз',
       'gospelSoul': 'Госпел и соул',
       'bluesRock': 'Блюз и рок',
+      'folkCountry': 'Фолк и кантри',
+      'latinFlamenco': 'Латино и фламенко',
+      'electronic': 'Электронная',
+      'filmGames': 'Кино и игры',
       'classical': 'Классика и барокко',
       'other': '',
     });
@@ -11216,7 +11222,7 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
-  String get progressionsPageLoops => 'Частые поп-циклы';
+  String get progressionsPageLoops => 'Частые циклы';
 
   @override
   String get progressionsPageLoopsNote => 'Без привычного названия, поэтому показаны только числа.';
@@ -13219,8 +13225,8 @@ class AppLocalizationsRu extends AppLocalizations {
       'Собственный цикл этой песни. Его нет в списке последовательностей аккордов.';
 
   @override
-  String get progressionsPageAllGenres => 'All';
+  String get progressionsPageAllGenres => 'Все';
 
   @override
-  String get progressionsPageGenres => 'Genres';
+  String get progressionsPageGenres => 'Жанры';
 }

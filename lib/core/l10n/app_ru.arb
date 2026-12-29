@@ -2280,7 +2280,7 @@
   "chordsModelChip": "Аккорды «{model}». Изменить для этой песни",
   "chordsOfThisSong": "Аккорды этой песни",
   "chordProgression": "Последовательность аккордов",
-  "chordProgressionName": "{id, select, axis{Прогрессия Axis} fifties{Прогрессия 50-х} komuro{Прогрессия Комуро} turnaround{Тёрнэраунд} circleOfFifths{Квинтовый круг} twoFiveOne{Два-пять-один} threeChords{Три аккорда} royalRoad{Royal road} justTheTwoOfUs{Прогрессия Just the Two of Us} andalusian{Андалузская каденция} canon{Канон Пахельбеля} mixolydian{Миксолидийский вамп} twelveBarBlues{12-тактовый блюз} hopscotch{Прогрессия Hopscotch} marioCadence{Каденция Марио} junjo{Прогрессия Junjo} ragtime{Рэгтайм-прогрессия} backdoor{Бэкдор-прогрессия} dameronTurnaround{Тёрнэраунд Тэдда Дамерона} coltraneChanges{Колтрейновские замены} minorTwoFiveOne{Минорный два-пять-один} aeolianShuttle{Эолийское чередование} lament{Ламенто} extendedPlagal{Расширенная плагальная прогрессия} minorBlues{Минорный блюз} eightBarBlues{8-тактовый блюз} sixteenBarBlues{16-тактовый блюз} cityPopDescent{Сити-поп: ход вниз} stepwiseDescent{Поступенный ход вниз} plagalSigh{Плагальный вздох} creep{Прогрессия Creep} lydianCadence{Лидийская каденция} chromaticDescent{Хроматический ход вниз} risingSun{Прогрессия Rising Sun} folia{Фолия} romanesca{Романеска} passamezzoAntico{Пассамеццо антико} neapolitanCadence{Неаполитанская каденция} tritoneTwoFiveOne{Тритоновая замена} tritoneTurnaround{Тритоновый тёрнэраунд} aTrain{Прогрессия A Train} other{}}",
+  "chordProgressionName": "{id, select, axis{Прогрессия Axis} fifties{Прогрессия 50-х} komuro{Прогрессия Комуро} turnaround{Тёрнэраунд} circleOfFifths{Квинтовый круг} twoFiveOne{Два-пять-один} threeChords{Три аккорда} royalRoad{Royal road} justTheTwoOfUs{Прогрессия Just the Two of Us} andalusian{Андалузская каденция} canon{Канон Пахельбеля} mixolydian{Миксолидийский вамп} twelveBarBlues{12-тактовый блюз} hopscotch{Прогрессия Hopscotch} marioCadence{Каденция Марио} junjo{Прогрессия Junjo} ragtime{Рэгтайм-прогрессия} backdoor{Бэкдор-прогрессия} dameronTurnaround{Тёрнэраунд Тэдда Дамерона} coltraneChanges{Колтрейновские замены} minorTwoFiveOne{Минорный два-пять-один} aeolianShuttle{Эолийское чередование} lament{Ламенто} extendedPlagal{Расширенная плагальная прогрессия} minorBlues{Минорный блюз} eightBarBlues{8-тактовый блюз} sixteenBarBlues{16-тактовый блюз} cityPopDescent{Сити-поп: ход вниз} stepwiseDescent{Поступенный ход вниз} plagalSigh{Плагальный вздох} creep{Прогрессия Creep} lydianCadence{Лидийская каденция} chromaticDescent{Хроматический ход вниз} risingSun{Прогрессия Rising Sun} folia{Фолия} romanesca{Романеска} passamezzoAntico{Пассамеццо антико} neapolitanCadence{Неаполитанская каденция} tritoneTwoFiveOne{Тритоновая замена} tritoneTurnaround{Тритоновый тёрнэраунд} aTrain{Прогрессия A Train} minorTurnaround{Минорный тёрнэраунд} other{}}",
   "chordProgressionLine": "{numbers} · {name}",
   "chordProgressionSpoken": "Последовательность аккордов: {numbers}",
   "chordProgressionTwo": "В этой песне повторяются два цикла.",
@@ -2309,7 +2309,7 @@
   "progressionNoChordsRule": "Аккордов пока нет ни у одной песни. Включите песню и откройте «Аккорды» в «Сейчас играет». Когда аккорды будут готовы, это правило можно будет использовать.",
   "progressionRuleHint": "{songs} Каждое число — ступень гаммы.",
   "progressionsAbout": "О последовательностях аккордов",
-  "progressionCommonLoop": "Частый поп-цикл",
+  "progressionCommonLoop": "Частый цикл",
   "progressionAddOwn": "Добавить свою последовательность",
   "progressionEditOwn": "Изменить «{name}»",
   "progressionEditOwnAll": "Добавить или изменить свои последовательности",
@@ -2413,8 +2413,8 @@
   "progressionsPageYours": "Ваши",
   "progressionsPageAdd": "Добавить свою последовательность",
   "progressionsPageEdit": "Изменить «{name}»",
-  "progressionsPageGroup": "{group, select, pop{Поп} japanesePop{Японский поп} cityPop{Сити-поп} jazz{Джаз} gospelSoul{Госпел и соул} bluesRock{Блюз и рок} classical{Классика и барокко} other{}}",
-  "progressionsPageLoops": "Частые поп-циклы",
+  "progressionsPageGroup": "{group, select, pop{Поп} japanesePop{Японский поп} kPop{K-pop} cityPop{Сити-поп} jazz{Джаз} gospelSoul{Госпел и соул} bluesRock{Блюз и рок} folkCountry{Фолк и кантри} latinFlamenco{Латино и фламенко} electronic{Электронная} filmGames{Кино и игры} classical{Классика и барокко} other{}}",
+  "progressionsPageLoops": "Частые циклы",
   "progressionsPageLoopsNote": "Без привычного названия, поэтому показаны только числа.",
   "progressionsPageSongs": "{count, plural, =0{Пока ни в одной вашей песне} one{{count} песня} few{{count} песни} many{{count} песен} other{{count} песни}}",
   "progressionsPageInMinor": "В миноре {numbers}",
@@ -2842,5 +2842,7 @@
   "playbackKeepQueueSubtitle": "Если закрыть Suzu или перезапустить телефон, песня и очередь будут на месте в следующий раз, на паузе.",
   "speedPitchPitchDown": "Понизить тон",
   "speedPitchPitchUp": "Повысить тон",
-  "chordProgressionOnlyThisSongs": "Собственный цикл этой песни. Его нет в списке последовательностей аккордов."
+  "chordProgressionOnlyThisSongs": "Собственный цикл этой песни. Его нет в списке последовательностей аккордов.",
+  "progressionsPageAllGenres": "Все",
+  "progressionsPageGenres": "Жанры"
 }

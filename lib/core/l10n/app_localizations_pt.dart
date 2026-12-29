@@ -10025,6 +10025,7 @@ class AppLocalizationsPt extends AppLocalizations {
       'tritoneTwoFiveOne': 'Substituição de trítono',
       'tritoneTurnaround': 'Turnaround de trítono',
       'aTrain': 'Progressão A Train',
+      'minorTurnaround': 'Turnaround menor',
       'other': '',
     });
     return '$_temp0';
@@ -10187,7 +10188,7 @@ class AppLocalizationsPt extends AppLocalizations {
   String get progressionsAbout => 'Sobre as progressões de acordes';
 
   @override
-  String get progressionCommonLoop => 'Loop pop comum';
+  String get progressionCommonLoop => 'Loop comum';
 
   @override
   String get progressionAddOwn => 'Adicionar sua progressão';
@@ -10762,10 +10763,15 @@ class AppLocalizationsPt extends AppLocalizations {
     String _temp0 = intl.Intl.selectLogic(group, {
       'pop': 'Pop',
       'japanesePop': 'Pop japonês',
+      'kPop': 'K-pop',
       'cityPop': 'City pop',
       'jazz': 'Jazz',
       'gospelSoul': 'Gospel e soul',
       'bluesRock': 'Blues e rock',
+      'folkCountry': 'Folk e country',
+      'latinFlamenco': 'Latina e flamenco',
+      'electronic': 'Eletrônica',
+      'filmGames': 'Filmes e jogos',
       'classical': 'Clássica e barroca',
       'other': '',
     });
@@ -10773,7 +10779,7 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
-  String get progressionsPageLoops => 'Loops pop comuns';
+  String get progressionsPageLoops => 'Loops comuns';
 
   @override
   String get progressionsPageLoopsNote => 'Sem nome usual, então só os números aparecem.';
@@ -12693,8 +12699,8 @@ class AppLocalizationsPt extends AppLocalizations {
       'O loop próprio desta música. Não está na lista de progressões de acordes.';
 
   @override
-  String get progressionsPageAllGenres => 'All';
+  String get progressionsPageAllGenres => 'Todos';
 
   @override
-  String get progressionsPageGenres => 'Genres';
+  String get progressionsPageGenres => 'Gêneros';
 }

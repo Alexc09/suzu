@@ -9110,6 +9110,7 @@ class AppLocalizationsZh extends AppLocalizations {
       'tritoneTwoFiveOne': '三全音替代',
       'tritoneTurnaround': '三全音 Turnaround',
       'aTrain': 'A Train 进行',
+      'minorTurnaround': '小调回转',
       'other': '',
     });
     return '$_temp0';
@@ -9263,7 +9264,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get progressionsAbout => '关于和弦进行';
 
   @override
-  String get progressionCommonLoop => '常见流行循环';
+  String get progressionCommonLoop => '常见循环';
 
   @override
   String get progressionAddOwn => '添加你自己的和弦进行';
@@ -9764,10 +9765,15 @@ class AppLocalizationsZh extends AppLocalizations {
     String _temp0 = intl.Intl.selectLogic(group, {
       'pop': '流行',
       'japanesePop': '日本流行',
+      'kPop': 'K-pop',
       'cityPop': 'City Pop',
       'jazz': '爵士',
       'gospelSoul': '福音和灵魂乐',
       'bluesRock': '布鲁斯和摇滚',
+      'folkCountry': '民谣与乡村',
+      'latinFlamenco': '拉丁与弗拉门戈',
+      'electronic': '电子',
+      'filmGames': '影视与游戏',
       'classical': '古典与巴洛克',
       'other': '',
     });
@@ -9775,7 +9781,7 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get progressionsPageLoops => '常见流行循环';
+  String get progressionsPageLoops => '常见循环';
 
   @override
   String get progressionsPageLoopsNote => '没有通用名称，因此只显示数字。';
@@ -11529,8 +11535,8 @@ class AppLocalizationsZh extends AppLocalizations {
   String get chordProgressionOnlyThisSongs => '这首歌独有的循环，不在和弦进行列表中。';
 
   @override
-  String get progressionsPageAllGenres => 'All';
+  String get progressionsPageAllGenres => '全部';
 
   @override
-  String get progressionsPageGenres => 'Genres';
+  String get progressionsPageGenres => '流派';
 }

@@ -2280,7 +2280,7 @@
   "chordsModelChip": "Akkorde: {model}. Für diesen Song ändern",
   "chordsOfThisSong": "Akkorde dieses Songs",
   "chordProgression": "Akkordfolge",
-  "chordProgressionName": "{id, select, axis{Axis-Folge} fifties{50er-Jahre-Folge} komuro{Komuro-Folge} turnaround{Turnaround} circleOfFifths{Quintenzirkel} twoFiveOne{Zwei-Fünf-Eins} threeChords{Drei-Akkorde-Trick} royalRoad{Royal road} justTheTwoOfUs{Just-the-Two-of-Us-Folge} andalusian{Andalusische Kadenz} canon{Pachelbels Kanon} mixolydian{Mixolydischer Vamp} twelveBarBlues{12-Takt-Blues} hopscotch{Hopscotch-Folge} marioCadence{Mario-Kadenz} junjo{Junjo-Folge} ragtime{Ragtime-Folge} backdoor{Backdoor-Folge} dameronTurnaround{Tadd-Dameron-Turnaround} coltraneChanges{Coltrane Changes} minorTwoFiveOne{Moll-Zwei-Fünf-Eins} aeolianShuttle{Äolisches Pendel} lament{Lamento} extendedPlagal{Erweiterte plagale Folge} minorBlues{Moll-Blues} eightBarBlues{8-Takt-Blues} sixteenBarBlues{16-Takt-Blues} cityPopDescent{City-Pop-Abstieg} stepwiseDescent{Stufenweiser Abstieg} plagalSigh{Plagaler Seufzer} creep{Creep-Folge} lydianCadence{Lydische Kadenz} chromaticDescent{Chromatischer Abstieg} risingSun{Rising-Sun-Folge} folia{La Folia} romanesca{Romanesca} passamezzoAntico{Passamezzo antico} neapolitanCadence{Neapolitanische Kadenz} tritoneTwoFiveOne{Tritonussubstitution} tritoneTurnaround{Tritonus-Turnaround} aTrain{A-Train-Folge} other{}}",
+  "chordProgressionName": "{id, select, axis{Axis-Folge} fifties{50er-Jahre-Folge} komuro{Komuro-Folge} turnaround{Turnaround} circleOfFifths{Quintenzirkel} twoFiveOne{Zwei-Fünf-Eins} threeChords{Drei-Akkorde-Trick} royalRoad{Royal road} justTheTwoOfUs{Just-the-Two-of-Us-Folge} andalusian{Andalusische Kadenz} canon{Pachelbels Kanon} mixolydian{Mixolydischer Vamp} twelveBarBlues{12-Takt-Blues} hopscotch{Hopscotch-Folge} marioCadence{Mario-Kadenz} junjo{Junjo-Folge} ragtime{Ragtime-Folge} backdoor{Backdoor-Folge} dameronTurnaround{Tadd-Dameron-Turnaround} coltraneChanges{Coltrane Changes} minorTwoFiveOne{Moll-Zwei-Fünf-Eins} aeolianShuttle{Äolisches Pendel} lament{Lamento} extendedPlagal{Erweiterte plagale Folge} minorBlues{Moll-Blues} eightBarBlues{8-Takt-Blues} sixteenBarBlues{16-Takt-Blues} cityPopDescent{City-Pop-Abstieg} stepwiseDescent{Stufenweiser Abstieg} plagalSigh{Plagaler Seufzer} creep{Creep-Folge} lydianCadence{Lydische Kadenz} chromaticDescent{Chromatischer Abstieg} risingSun{Rising-Sun-Folge} folia{La Folia} romanesca{Romanesca} passamezzoAntico{Passamezzo antico} neapolitanCadence{Neapolitanische Kadenz} tritoneTwoFiveOne{Tritonussubstitution} tritoneTurnaround{Tritonus-Turnaround} aTrain{A-Train-Folge} minorTurnaround{Moll-Turnaround} other{}}",
   "chordProgressionLine": "{numbers} · {name}",
   "chordProgressionSpoken": "Akkordfolge: {numbers}",
   "chordProgressionTwo": "In diesem Song wiederholen sich zwei Schleifen.",
@@ -2309,7 +2309,7 @@
   "progressionNoChordsRule": "Noch haben keine Songs Akkorde. Spiel einen Song und öffne „Akkorde“ in „Läuft gerade“. Sobald die Akkorde fertig sind, kannst du diese Regel nutzen.",
   "progressionRuleHint": "{songs} Jede Zahl ist eine Stufe der Tonleiter.",
   "progressionsAbout": "Über Akkordfolgen",
-  "progressionCommonLoop": "Gängige Pop-Schleife",
+  "progressionCommonLoop": "Gängige Schleife",
   "progressionAddOwn": "Eigene Akkordfolge hinzufügen",
   "progressionEditOwn": "{name} bearbeiten",
   "progressionEditOwnAll": "Eigene Akkordfolgen hinzufügen oder bearbeiten",
@@ -2413,8 +2413,8 @@
   "progressionsPageYours": "Deine",
   "progressionsPageAdd": "Eigene Akkordfolge hinzufügen",
   "progressionsPageEdit": "{name} bearbeiten",
-  "progressionsPageGroup": "{group, select, pop{Pop} japanesePop{Japanischer Pop} cityPop{City Pop} jazz{Jazz} gospelSoul{Gospel und Soul} bluesRock{Blues und Rock} classical{Klassik und Barock} other{}}",
-  "progressionsPageLoops": "Gängige Pop-Schleifen",
+  "progressionsPageGroup": "{group, select, pop{Pop} japanesePop{Japanischer Pop} kPop{K-Pop} cityPop{City Pop} jazz{Jazz} gospelSoul{Gospel und Soul} bluesRock{Blues und Rock} folkCountry{Folk und Country} latinFlamenco{Latin und Flamenco} electronic{Elektronisch} filmGames{Film und Spiele} classical{Klassik und Barock} other{}}",
+  "progressionsPageLoops": "Gängige Schleifen",
   "progressionsPageLoopsNote": "Kein üblicher Name, daher stehen nur die Zahlen da.",
   "progressionsPageSongs": "{count, plural, =0{Noch keiner deiner Songs} =1{1 Song} other{{count} Songs}}",
   "progressionsPageInMinor": "In Moll {numbers}",
@@ -2842,5 +2842,7 @@
   "playbackKeepQueueSubtitle": "Wenn du Suzu schließt oder dein Handy neu startest, sind Song und Warteschlange beim nächsten Mal wieder da, pausiert.",
   "speedPitchPitchDown": "Tonhöhe senken",
   "speedPitchPitchUp": "Tonhöhe erhöhen",
-  "chordProgressionOnlyThisSongs": "Die eigene Schleife dieses Songs. Sie steht nicht in der Liste der Akkordfolgen."
+  "chordProgressionOnlyThisSongs": "Die eigene Schleife dieses Songs. Sie steht nicht in der Liste der Akkordfolgen.",
+  "progressionsPageAllGenres": "Alle",
+  "progressionsPageGenres": "Genres"
 }

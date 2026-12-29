@@ -73,7 +73,10 @@ void main() {
       expect(progression.group, groups[progression.name], reason: progression.name);
       expect(progression.alsoIn, alsoIn[progression.name], reason: progression.name);
     }
-    expect(groups.values.toSet(), ProgressionGroup.values.toSet());
+    expect({
+      ...groups.values,
+      ...alsoIn.values.expand((also) => also),
+    }, ProgressionGroup.values.toSet());
   });
 
   test('every name has a source in the README', () {
@@ -101,7 +104,7 @@ void main() {
     expect(result.problems, hasLength(2));
   });
 
-  test('further groups are known ones, each once, and only for a progression with a name', () {
+  test('further groups are known ones, each once, also for a loop without a name', () {
     KnownProgression? read(String keys) => KnownProgressions.parse(
       '{"version": 1, "progressions": [{$keys, "steps": ["1", "4", "5"]}]}',
     ).progressions.firstOrNull;
@@ -114,9 +117,9 @@ void main() {
     for (final wrong in ['["polka"]', '["jazz"]', '["pop", "pop"]', '"pop"', '[3]']) {
       expect(read('$jazz, "alsoIn": $wrong'), isNull, reason: wrong);
     }
-    expect(read('"id": "loop-1", "group": "pop"'), isNotNull);
-    expect(read('"id": "loop-1", "group": "jazz"'), isNull);
-    expect(read('"id": "loop-1", "group": "pop", "alsoIn": ["jazz"]'), isNull);
+    expect(read('"id": "loop-1", "group": "jazz", "alsoIn": ["pop"]')!.alsoIn, {
+      ProgressionGroup.pop,
+    });
   });
 
   test('reads major, minor, either and flat steps', () {

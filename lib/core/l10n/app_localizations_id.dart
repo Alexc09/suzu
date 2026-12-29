@@ -9429,6 +9429,7 @@ class AppLocalizationsId extends AppLocalizations {
       'tritoneTwoFiveOne': 'Substitusi tritonus',
       'tritoneTurnaround': 'Turnaround tritonus',
       'aTrain': 'Progresi A Train',
+      'minorTurnaround': 'Turnaround minor',
       'other': '',
     });
     return '$_temp0';
@@ -9581,7 +9582,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get progressionsAbout => 'Tentang progresi chord';
 
   @override
-  String get progressionCommonLoop => 'Loop pop umum';
+  String get progressionCommonLoop => 'Loop umum';
 
   @override
   String get progressionAddOwn => 'Tambah progresimu sendiri';
@@ -10113,10 +10114,15 @@ class AppLocalizationsId extends AppLocalizations {
     String _temp0 = intl.Intl.selectLogic(group, {
       'pop': 'Pop',
       'japanesePop': 'Pop Jepang',
+      'kPop': 'K-pop',
       'cityPop': 'City pop',
       'jazz': 'Jazz',
       'gospelSoul': 'Gospel dan soul',
       'bluesRock': 'Blues dan rock',
+      'folkCountry': 'Folk dan country',
+      'latinFlamenco': 'Latin dan flamenco',
+      'electronic': 'Elektronik',
+      'filmGames': 'Film dan gim',
       'classical': 'Klasik dan barok',
       'other': '',
     });
@@ -10124,7 +10130,7 @@ class AppLocalizationsId extends AppLocalizations {
   }
 
   @override
-  String get progressionsPageLoops => 'Loop pop umum';
+  String get progressionsPageLoops => 'Loop umum';
 
   @override
   String get progressionsPageLoopsNote => 'Tidak punya nama umum, jadi hanya angkanya yang tampil.';
@@ -11964,8 +11970,8 @@ class AppLocalizationsId extends AppLocalizations {
       'Loop khas lagu ini. Tidak ada di daftar progresi chord.';
 
   @override
-  String get progressionsPageAllGenres => 'All';
+  String get progressionsPageAllGenres => 'Semua';
 
   @override
-  String get progressionsPageGenres => 'Genres';
+  String get progressionsPageGenres => 'Genre';
 }

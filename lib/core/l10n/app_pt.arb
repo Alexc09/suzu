@@ -2280,7 +2280,7 @@
   "chordsModelChip": "Acordes: {model}. Alterar para esta música",
   "chordsOfThisSong": "Acordes desta música",
   "chordProgression": "Progressão de acordes",
-  "chordProgressionName": "{id, select, axis{Progressão Axis} fifties{Progressão dos anos 50} komuro{Progressão Komuro} turnaround{Turnaround} circleOfFifths{Círculo das quintas} twoFiveOne{Dois-cinco-um} threeChords{Truque dos três acordes} royalRoad{Royal road} justTheTwoOfUs{Progressão Just the Two of Us} andalusian{Cadência andaluza} canon{Cânone de Pachelbel} mixolydian{Vamp mixolídio} twelveBarBlues{Blues de 12 compassos} hopscotch{Progressão Hopscotch} marioCadence{Cadência Mario} junjo{Progressão Junjo} ragtime{Progressão ragtime} backdoor{Progressão backdoor} dameronTurnaround{Turnaround de Tadd Dameron} coltraneChanges{Coltrane changes} minorTwoFiveOne{Dois-cinco-um menor} aeolianShuttle{Vaivém eólio} lament{Lamento} extendedPlagal{Progressão plagal estendida} minorBlues{Blues menor} eightBarBlues{Blues de 8 compassos} sixteenBarBlues{Blues de 16 compassos} cityPopDescent{Descida city pop} stepwiseDescent{Descida por graus} plagalSigh{Suspiro plagal} creep{Progressão Creep} lydianCadence{Cadência lídia} chromaticDescent{Descida cromática} risingSun{Progressão Rising Sun} folia{La Folia} romanesca{Romanesca} passamezzoAntico{Passamezzo antico} neapolitanCadence{Cadência napolitana} tritoneTwoFiveOne{Substituição de trítono} tritoneTurnaround{Turnaround de trítono} aTrain{Progressão A Train} other{}}",
+  "chordProgressionName": "{id, select, axis{Progressão Axis} fifties{Progressão dos anos 50} komuro{Progressão Komuro} turnaround{Turnaround} circleOfFifths{Círculo das quintas} twoFiveOne{Dois-cinco-um} threeChords{Truque dos três acordes} royalRoad{Royal road} justTheTwoOfUs{Progressão Just the Two of Us} andalusian{Cadência andaluza} canon{Cânone de Pachelbel} mixolydian{Vamp mixolídio} twelveBarBlues{Blues de 12 compassos} hopscotch{Progressão Hopscotch} marioCadence{Cadência Mario} junjo{Progressão Junjo} ragtime{Progressão ragtime} backdoor{Progressão backdoor} dameronTurnaround{Turnaround de Tadd Dameron} coltraneChanges{Coltrane changes} minorTwoFiveOne{Dois-cinco-um menor} aeolianShuttle{Vaivém eólio} lament{Lamento} extendedPlagal{Progressão plagal estendida} minorBlues{Blues menor} eightBarBlues{Blues de 8 compassos} sixteenBarBlues{Blues de 16 compassos} cityPopDescent{Descida city pop} stepwiseDescent{Descida por graus} plagalSigh{Suspiro plagal} creep{Progressão Creep} lydianCadence{Cadência lídia} chromaticDescent{Descida cromática} risingSun{Progressão Rising Sun} folia{La Folia} romanesca{Romanesca} passamezzoAntico{Passamezzo antico} neapolitanCadence{Cadência napolitana} tritoneTwoFiveOne{Substituição de trítono} tritoneTurnaround{Turnaround de trítono} aTrain{Progressão A Train} minorTurnaround{Turnaround menor} other{}}",
   "chordProgressionLine": "{numbers} · {name}",
   "chordProgressionSpoken": "Progressão de acordes: {numbers}",
   "chordProgressionTwo": "Dois loops se repetem nesta música.",
@@ -2309,7 +2309,7 @@
   "progressionNoChordsRule": "Ainda não há músicas com acordes. Toque uma música e abra Acordes em Tocando agora. Quando os acordes dela estiverem prontos, você pode usar esta regra.",
   "progressionRuleHint": "{songs} Cada número é um grau da escala.",
   "progressionsAbout": "Sobre as progressões de acordes",
-  "progressionCommonLoop": "Loop pop comum",
+  "progressionCommonLoop": "Loop comum",
   "progressionAddOwn": "Adicionar sua progressão",
   "progressionEditOwn": "Editar {name}",
   "progressionEditOwnAll": "Adicionar ou editar suas progressões",
@@ -2413,8 +2413,8 @@
   "progressionsPageYours": "Suas",
   "progressionsPageAdd": "Adicionar sua progressão",
   "progressionsPageEdit": "Editar {name}",
-  "progressionsPageGroup": "{group, select, pop{Pop} japanesePop{Pop japonês} cityPop{City pop} jazz{Jazz} gospelSoul{Gospel e soul} bluesRock{Blues e rock} classical{Clássica e barroca} other{}}",
-  "progressionsPageLoops": "Loops pop comuns",
+  "progressionsPageGroup": "{group, select, pop{Pop} japanesePop{Pop japonês} kPop{K-pop} cityPop{City pop} jazz{Jazz} gospelSoul{Gospel e soul} bluesRock{Blues e rock} folkCountry{Folk e country} latinFlamenco{Latina e flamenco} electronic{Eletrônica} filmGames{Filmes e jogos} classical{Clássica e barroca} other{}}",
+  "progressionsPageLoops": "Loops comuns",
   "progressionsPageLoopsNote": "Sem nome usual, então só os números aparecem.",
   "progressionsPageSongs": "{count, plural, =0{Nenhuma das suas músicas ainda} =1{{count} música} other{{count} músicas}}",
   "progressionsPageInMinor": "Em um tom menor {numbers}",
@@ -2842,5 +2842,7 @@
   "playbackKeepQueueSubtitle": "Ao fechar o Suzu ou reiniciar o celular, sua música e a fila continuam lá na próxima vez, pausadas.",
   "speedPitchPitchDown": "Baixar a afinação",
   "speedPitchPitchUp": "Subir a afinação",
-  "chordProgressionOnlyThisSongs": "O loop próprio desta música. Não está na lista de progressões de acordes."
+  "chordProgressionOnlyThisSongs": "O loop próprio desta música. Não está na lista de progressões de acordes.",
+  "progressionsPageAllGenres": "Todos",
+  "progressionsPageGenres": "Gêneros"
 }

@@ -10031,6 +10031,7 @@ class AppLocalizationsFr extends AppLocalizations {
       'tritoneTwoFiveOne': 'Substitution tritonique',
       'tritoneTurnaround': 'Turnaround tritonique',
       'aTrain': 'Suite A Train',
+      'minorTurnaround': 'Turnaround mineur',
       'other': '',
     });
     return '$_temp0';
@@ -10193,7 +10194,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get progressionsAbout => 'À propos des suites d’accords';
 
   @override
-  String get progressionCommonLoop => 'Boucle pop courante';
+  String get progressionCommonLoop => 'Boucle courante';
 
   @override
   String get progressionAddOwn => 'Ajouter votre suite';
@@ -10769,10 +10770,15 @@ class AppLocalizationsFr extends AppLocalizations {
     String _temp0 = intl.Intl.selectLogic(group, {
       'pop': 'Pop',
       'japanesePop': 'Pop japonaise',
+      'kPop': 'K-pop',
       'cityPop': 'City pop',
       'jazz': 'Jazz',
       'gospelSoul': 'Gospel et soul',
       'bluesRock': 'Blues et rock',
+      'folkCountry': 'Folk et country',
+      'latinFlamenco': 'Latino et flamenco',
+      'electronic': 'Électronique',
+      'filmGames': 'Films et jeux',
       'classical': 'Classique et baroque',
       'other': '',
     });
@@ -10780,7 +10786,7 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String get progressionsPageLoops => 'Boucles pop courantes';
+  String get progressionsPageLoops => 'Boucles courantes';
 
   @override
   String get progressionsPageLoopsNote => 'Pas de nom usuel, seuls les chiffres s’affichent.';
@@ -12705,7 +12711,7 @@ class AppLocalizationsFr extends AppLocalizations {
       'La boucle propre à ce morceau. Elle ne figure pas dans la liste des suites d’accords.';
 
   @override
-  String get progressionsPageAllGenres => 'All';
+  String get progressionsPageAllGenres => 'Tout';
 
   @override
   String get progressionsPageGenres => 'Genres';

@@ -284,8 +284,8 @@ The chord progressions the Chords view knows by name. Read by `lib/data/chords/k
 - `name`: the id of the name on screen. The words are in `chordProgressionName` in `lib/core/l10n/app_en.arb`; a new id needs its words there. Several entries can have the same name.
 - `id`, instead of `name`: a common loop that musicians have no usual name for (see "Common loops without a usual name" below). It starts with `loop-`. Never change an `id` or a `name`: the user's smart playlists and backups hold it.
 - `group`: where a list of all known progressions shows the name: `pop`, `japanesePop`, `cityPop`, `jazz`, `gospelSoul`, `bluesRock` or `classical` (classical and baroque). All entries with one name have the same group. It decides no names, so another group does not make the app work out all songs again.
-- `alsoIn` (optional): further groups the name belongs to, such as `["cityPop"]` for the turnaround, whose `group` is `jazz`. The page "Chord progressions" shows each name once: under its `group`, or, when only some genres are picked there, under the first picked one it belongs to. All entries with one name have the same `alsoIn`. A loop with an `id` has none, and its `group` is `pop`.
-- A new group needs a value in `ProgressionGroup` (`known_progressions.dart`; the order there is the order on the page), its name in `progressionsPageGroup` in `app_en.arb`, and at least one entry here.
+- `alsoIn` (optional): further groups the name belongs to, such as `["cityPop"]` for the turnaround, whose `group` is `jazz`. The page "Chord progressions" shows each name once: under its `group`, or, when only some genres are picked there, under the first picked one it belongs to. All entries with one name or `id` have the same `alsoIn`. Which genres one belongs to is our reading of the sources, not a count of songs.
+- A new group needs a value in `ProgressionGroup` (`known_progressions.dart`; the order there is the order on the page), its name in `progressionsPageGroup` in `app_en.arb`, and at least one entry here that has it as its `group` or in `alsoIn`.
 - `steps`: the chords in the order to show, as steps of the major scale, 3 to 8 of them: `5` is major, `6m` is minor, `3*` is either, `b7` is a half step lower. Count a minor key from its relative major (A minor from C): Am–G–F–E is `6m 5 4 3`. All starting points of a loop are the same loop. Add a second entry of a name for more or other chords; the list then shows it after "Also". One that is only the same loop from another chord shows nowhere: the app writes the loop as the first such entry, and the second one only says that the name also counts when a song starts there.
 - `isChain` (optional): `true` when a stretch of at least 5 steps counts too, from any step, as in the circle of fifths.
 - `bars` (optional): how long each step lasts in relation to the others. Without it, any length fits. Two entries may have the same steps only with other `bars`.
@@ -337,12 +337,13 @@ Every name needs a published source that gives both the name and the chords. Add
 | `tritoneTwoFiveOne` | 2m-♭2-1 | [List of chord progressions](https://en.wikipedia.org/wiki/List_of_chord_progressions) |
 | `tritoneTurnaround` | 1-♭3-2-♭2; the source has a major 2 | [Turnaround](https://en.wikipedia.org/wiki/Turnaround_(music)) |
 | `aTrain` | 1-2-2m-5 | [FaChords](https://www.fachords.com/chord-progression/take-the-a-train-changes/) |
+| `minorTurnaround` | 6m-4-7m-3 (in the minor key 1m-♭6-2m-5) | [Jazz Piano Master](https://jazzpianomaster.com/progressions/minor-turnaround/), the chords also on [Learn Jazz Standards](https://www.learnjazzstandards.com/blog/minor-chord-progressions/) |
 
 Not in the list: 1-4-2-5 (Montgomery-Ward bridge) took songs from the 2-5-1; 1-4-1-5 (passamezzo moderno) and 1-3m-4 (Puff) are common chords that many songs play by chance.
 
 ### Common loops without a usual name
 
-These have an `id` instead of a `name`, and the app shows only their numbers. They rank below every name: the finder looks at them only when the loop it picked has no name, so they take no song away from one, however short they are. A song that starts one on another step still has it. Each needs a source that lists the loop as a common one. Pages call 1-4-5-4 after different songs and styles, so it has no usual name here. Not in the list: 1-4-5m-4, because 5m is outside the key and the same chords are 5-1-2m-1 in another key; 1-2m-4-5, because no source was found.
+These have an `id` instead of a `name`, and the app shows only their numbers. They rank below every name: the finder looks at them only when the loop it picked has no name, so they take no song away from one, however short they are. A song that starts one on another step still has it. Each needs a source that lists the loop as a common one. Pages call 1-4-5-4 after different songs and styles, so it has no usual name here. Not in the list: 1-7m-3-6m-5m-1-4, common in anime songs, because it is found as the circle of fifths or the minor two-five-one in it; 1-4-5m-4, because 5m is outside the key and the same chords are 5-1-2m-1 in another key; 1-2m-4-5, because no source was found.
 
 | `id` | Steps | Source |
 |---|---|---|
@@ -359,3 +360,11 @@ These have an `id` instead of a `name`, and the app shows only their numbers. Th
 | `loop-1-4-5-4` | 1-4-5-4 | [FaChords](https://www.fachords.com/chord-progression/wild-thing-loop/) |
 | `loop-1-5-4-5` | 1-5-4-5 | [FaChords](https://www.fachords.com/chord-progression/i-v-iv-v/) |
 | `loop-1-3m-4-5` | 1-3m-4-5 | [FaChords](https://www.fachords.com/chord-progression/i-iii-iv-v/) |
+| `loop-6m-1-5-2` | 6m-1-5-2; in the major key a fifth higher the same chords are 2m-4-1-5, the loop 1-5-2m-4 | [FaChords](https://www.fachords.com/chord-progression/dorian-i-biii-bvii-iv/), [Wikipedia](https://en.wikipedia.org/wiki/Dorian_mode) |
+| `loop-1-5-2m-4` | 1-5-2m-4 | [FaChords](https://www.fachords.com/chord-progression/i-v-ii-iv/) |
+| `loop-1-2m-3m-4` | 1-2m-3m-4 | [FaChords](https://www.fachords.com/chord-progression/i-ii-iii-iv/), [J-Sounds](https://j-sounds.com/piano-chords/progressions/) |
+| `loop-1-6m-4-2m` | 1-6m-4-2m | [FaChords](https://www.fachords.com/chord-progression/i-vi-iv-ii/) |
+| `loop-3m-4-5-6m` | 3m-4-5-6m | [sakky (3456)](https://sakky.tokyo/post-3586/), [tableaf](https://tableaf.app/howto/chord-progressions/) |
+| `loop-4-4m-3m-6m` | 4-4m-3m-6m or 6 | [otomo](https://otomo-music.com/chord/shinkou/), [hikigatarisuto-labo](https://hikigatarisuto-labo.jp/chord-progression/) |
+| `loop-6m-2m-3m` | 6m-2m-3m | [core-ms](https://core-ms.net/2026/04/25/vocaloid-chord-progression-patterns-10/) |
+| `loop-1-b3-4` | 1-♭3-4 | [FaChords](https://www.fachords.com/chord-progression/i-biii-iv/), [chordprogressions.org](https://chordprogressions.org/progressions/i-biii-iv/) |

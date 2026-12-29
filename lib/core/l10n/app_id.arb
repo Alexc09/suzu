@@ -2280,7 +2280,7 @@
   "chordsModelChip": "Chord {model}. Ubah untuk lagu ini",
   "chordsOfThisSong": "Chord lagu ini",
   "chordProgression": "Progresi chord",
-  "chordProgressionName": "{id, select, axis{Progresi Axis} fifties{Progresi 50-an} komuro{Progresi Komuro} turnaround{Turnaround} circleOfFifths{Circle of fifths} twoFiveOne{Two-five-one} threeChords{Trik tiga chord} royalRoad{Royal road} justTheTwoOfUs{Progresi Just the Two of Us} andalusian{Andalusian cadence} canon{Canon Pachelbel} mixolydian{Vamp Mixolydian} twelveBarBlues{Blues 12 birama} hopscotch{Progresi Hopscotch} marioCadence{Mario cadence} junjo{Progresi Junjo} ragtime{Progresi Ragtime} backdoor{Progresi Backdoor} dameronTurnaround{Turnaround Tadd Dameron} coltraneChanges{Coltrane changes} minorTwoFiveOne{Two-five-one minor} aeolianShuttle{Aeolian shuttle} lament{Lament} extendedPlagal{Progresi plagal diperluas} minorBlues{Blues minor} eightBarBlues{Blues 8 birama} sixteenBarBlues{Blues 16 birama} cityPopDescent{City pop descent} stepwiseDescent{Stepwise descent} plagalSigh{Plagal sigh} creep{Progresi Creep} lydianCadence{Lydian cadence} chromaticDescent{Chromatic descent} risingSun{Progresi Rising Sun} folia{La Folia} romanesca{Romanesca} passamezzoAntico{Passamezzo antico} neapolitanCadence{Neapolitan cadence} tritoneTwoFiveOne{Substitusi tritonus} tritoneTurnaround{Turnaround tritonus} aTrain{Progresi A Train} other{}}",
+  "chordProgressionName": "{id, select, axis{Progresi Axis} fifties{Progresi 50-an} komuro{Progresi Komuro} turnaround{Turnaround} circleOfFifths{Circle of fifths} twoFiveOne{Two-five-one} threeChords{Trik tiga chord} royalRoad{Royal road} justTheTwoOfUs{Progresi Just the Two of Us} andalusian{Andalusian cadence} canon{Canon Pachelbel} mixolydian{Vamp Mixolydian} twelveBarBlues{Blues 12 birama} hopscotch{Progresi Hopscotch} marioCadence{Mario cadence} junjo{Progresi Junjo} ragtime{Progresi Ragtime} backdoor{Progresi Backdoor} dameronTurnaround{Turnaround Tadd Dameron} coltraneChanges{Coltrane changes} minorTwoFiveOne{Two-five-one minor} aeolianShuttle{Aeolian shuttle} lament{Lament} extendedPlagal{Progresi plagal diperluas} minorBlues{Blues minor} eightBarBlues{Blues 8 birama} sixteenBarBlues{Blues 16 birama} cityPopDescent{City pop descent} stepwiseDescent{Stepwise descent} plagalSigh{Plagal sigh} creep{Progresi Creep} lydianCadence{Lydian cadence} chromaticDescent{Chromatic descent} risingSun{Progresi Rising Sun} folia{La Folia} romanesca{Romanesca} passamezzoAntico{Passamezzo antico} neapolitanCadence{Neapolitan cadence} tritoneTwoFiveOne{Substitusi tritonus} tritoneTurnaround{Turnaround tritonus} aTrain{Progresi A Train} minorTurnaround{Turnaround minor} other{}}",
   "chordProgressionLine": "{numbers} · {name}",
   "chordProgressionSpoken": "Progresi chord: {numbers}",
   "chordProgressionTwo": "Dua loop berulang di lagu ini.",
@@ -2309,7 +2309,7 @@
   "progressionNoChordsRule": "Belum ada lagu yang punya chord. Putar lagu dan buka Chord di Sedang diputar. Setelah chord-nya siap, syarat ini bisa dipakai.",
   "progressionRuleHint": "{songs} Tiap angka adalah tingkat tangga nada.",
   "progressionsAbout": "Tentang progresi chord",
-  "progressionCommonLoop": "Loop pop umum",
+  "progressionCommonLoop": "Loop umum",
   "progressionAddOwn": "Tambah progresimu sendiri",
   "progressionEditOwn": "Edit {name}",
   "progressionEditOwnAll": "Tambah atau edit progresimu sendiri",
@@ -2413,8 +2413,8 @@
   "progressionsPageYours": "Milikmu",
   "progressionsPageAdd": "Tambah progresimu sendiri",
   "progressionsPageEdit": "Edit {name}",
-  "progressionsPageGroup": "{group, select, pop{Pop} japanesePop{Pop Jepang} cityPop{City pop} jazz{Jazz} gospelSoul{Gospel dan soul} bluesRock{Blues dan rock} classical{Klasik dan barok} other{}}",
-  "progressionsPageLoops": "Loop pop umum",
+  "progressionsPageGroup": "{group, select, pop{Pop} japanesePop{Pop Jepang} kPop{K-pop} cityPop{City pop} jazz{Jazz} gospelSoul{Gospel dan soul} bluesRock{Blues dan rock} folkCountry{Folk dan country} latinFlamenco{Latin dan flamenco} electronic{Elektronik} filmGames{Film dan gim} classical{Klasik dan barok} other{}}",
+  "progressionsPageLoops": "Loop umum",
   "progressionsPageLoopsNote": "Tidak punya nama umum, jadi hanya angkanya yang tampil.",
   "progressionsPageSongs": "{count, plural, =0{Belum ada di lagumu} other{{count} lagu}}",
   "progressionsPageInMinor": "Di nada dasar minor {numbers}",
@@ -2842,5 +2842,7 @@
   "playbackKeepQueueSubtitle": "Saat kamu menutup Suzu atau memulai ulang ponsel, lagu dan antreanmu tetap ada saat dibuka lagi, dalam keadaan dijeda.",
   "speedPitchPitchDown": "Turunkan tinggi nada",
   "speedPitchPitchUp": "Naikkan tinggi nada",
-  "chordProgressionOnlyThisSongs": "Loop khas lagu ini. Tidak ada di daftar progresi chord."
+  "chordProgressionOnlyThisSongs": "Loop khas lagu ini. Tidak ada di daftar progresi chord.",
+  "progressionsPageAllGenres": "Semua",
+  "progressionsPageGenres": "Genre"
 }
