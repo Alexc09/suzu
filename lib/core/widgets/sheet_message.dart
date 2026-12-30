@@ -3,7 +3,9 @@ import 'package:flutter/rendering.dart';
 
 import '../delete/undo_countdown.dart';
 import '../l10n/app_localizations.dart';
+import '../theme/app_dimensions.dart';
 import 'floating_message.dart';
+import 'over_sheets.dart';
 import 'undo_snackbar.dart';
 
 typedef _ShownMessage = ({
@@ -16,7 +18,8 @@ typedef _ShownMessage = ({
 
 /// A message, with or without Undo or another action, over an open sheet: the page's own messages
 /// lie under it. When the sheet closes, [moveToPage] shows the message there, so its button still
-/// works; the time of an Undo goes on from where it was.
+/// works; the time of an Undo goes on from where it was. It stays near the bottom of the screen there,
+/// also on Now playing, whose own messages show over the cover (user, 2026-12-30).
 class SheetMessage {
   OverlayEntry? _entry;
   final _messengerKey = GlobalKey<ScaffoldMessengerState>();
@@ -45,6 +48,7 @@ class SheetMessage {
       if (page.mounted) {
         PageMessagePlace(
           page,
+          margin: AppSizes.sheetMessageMargin,
         ).show(message: message, onUndo: onUndo, action: action, stays: stays, waits: waits);
       }
       return;
@@ -71,7 +75,7 @@ class SheetMessage {
           ),
         ),
       );
-      Overlay.of(context, rootOverlay: true).insert(_entry!);
+      OverSheets.overlayOf(context).insert(_entry!);
     }
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       final messenger = _messengerKey.currentState;
@@ -106,7 +110,12 @@ class SheetMessage {
     _page = page;
     if (!page.mounted) return;
     if (shown != null && !shown.undoTime.isOver) _showOn(page, shown);
-    if (waiting != null) PageMessagePlace(page).show(message: waiting, waits: true);
+    if (waiting != null) {
+      PageMessagePlace(
+        page,
+        margin: AppSizes.sheetMessageMargin,
+      ).show(message: waiting, waits: true);
+    }
   }
 
   ScaffoldFeatureController<SnackBar, SnackBarClosedReason> _showOn(
@@ -131,6 +140,7 @@ class SheetMessage {
       action: action == null ? null : (label: action.label, onPressed: pressed(action.onPressed)),
       undoTime: undoTime,
       stays: stays,
+      margin: AppSizes.sheetMessageMargin,
     );
   }
 

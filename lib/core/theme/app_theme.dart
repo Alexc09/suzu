@@ -76,10 +76,7 @@ ThemeData buildAppTheme(AppThemeChoice theme, Brightness brightness, {double? co
       : null;
   if (nowPlaying == null) return data;
   return data.copyWith(
-    extensions: [
-      ...data.extensions.values,
-      NowPlayingTheme(buildAppThemeFromPalette(nowPlaying)),
-    ],
+    extensions: [...data.extensions.values, NowPlayingTheme(buildAppThemeFromPalette(nowPlaying))],
   );
 }
 
@@ -146,12 +143,7 @@ ThemeData buildAppThemeFromPalette(AppPalette palette) {
       behavior: SnackBarBehavior.floating,
       // 8 above the mini player (or the bottom bar), 12 from the sides (design `.snackbar`:
       // bottom = nav + mini + 16, the mini player itself sits 8 above the nav).
-      insetPadding: const EdgeInsets.fromLTRB(
-        AppSizes.snackbarSideMargin,
-        0,
-        AppSizes.snackbarSideMargin,
-        AppSizes.snackbarGapAbove,
-      ),
+      insetPadding: AppSizes.snackbarMargin,
     ),
     tooltipTheme: TooltipThemeData(
       decoration: BoxDecoration(color: palette.inverseSurface, borderRadius: AppRadii.chipRadius),

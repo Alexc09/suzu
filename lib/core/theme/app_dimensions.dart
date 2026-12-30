@@ -24,6 +24,7 @@ abstract final class AppSizes {
   /// Gap between the top bar's items: back, title, Stats, Settings, page actions (design `.topbar`
   /// and `.opage-bar` `gap: 4`).
   static const double topBarItemGap = 4;
+
   /// The bottom bar above the gesture area.
   static const double navBarHeight = 52;
 
@@ -40,6 +41,19 @@ abstract final class AppSizes {
 
   /// Gap between a floating snackbar and the mini player (or bottom bar) under it.
   static const double snackbarGapAbove = 8;
+
+  /// Round a floating snackbar near the bottom of the screen, its usual place.
+  static const EdgeInsets snackbarMargin = EdgeInsets.fromLTRB(
+    snackbarSideMargin,
+    0,
+    snackbarSideMargin,
+    snackbarGapAbove,
+  );
+
+  /// Round a message over a sheet: at the sides 8 inside the sheet's edge, which is 8 from the screen's.
+  /// Closer to it, a thin bright strip of the sheet shows round the message. Not higher than on a page,
+  /// or it covers a button at the sheet's foot.
+  static const EdgeInsets sheetMessageMargin = EdgeInsets.fromLTRB(16, 0, 16, snackbarGapAbove);
 
   /// The same on a page without bars, above the gesture area.
   static const double snackbarGapAboveGestureArea = 16;

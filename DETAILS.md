@@ -47,9 +47,10 @@ which Kotlin keeps and uses for both (`K/language/AppLanguage.kt`).
 Every Undo message has the same look and time: it fills up over 5 s, waits while you touch it, and a sideways swipe
 sends it away (`lib/core/widgets/undo_snackbar.dart`).
 
-Every message shows at the bottom of the screen: above the small player and the bar on a page, above the system bar on
-a sheet and on Now playing, and above the keyboard while it is open. Its distance is one value, the `insetPadding` of
-the theme's `snackBarTheme`.
+Messages show near the bottom of the screen: above the small player and the bar on a page, and above the system bar
+over a sheet, where they stay when it closes. A message over a sheet lies outside the sheet's glass scope
+(`lib/core/widgets/over_sheets.dart`), so its glass shows the sheet and not the page under it. Now playing shows its own (after Shuffle or the heart) over the lower
+edge of the cover, the lyrics or the chords, so they cover no button (`lib/features/now_playing/snack_bar_place.dart`).
 
 A damaged song file must not close the app. The readers of song files are wrapped (`K/songfile/SafeExtractors.kt`): an
 MP3 whose chapters lie inside each other without end counts as a damaged file, which the player skips.

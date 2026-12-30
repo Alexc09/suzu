@@ -7,6 +7,7 @@ import '../now_playing_controls.dart';
 import '../now_playing_head.dart';
 import '../opening/opening_part.dart';
 import '../pane_mode_cover.dart';
+import '../snack_bar_place.dart';
 
 /// Now playing with the chords in landscape (tonal-chords.css `.ch-land`): one slim line at the top,
 /// the chords, one slim line of controls. No bottom buttons: Back or the menu leaves the chords.
@@ -21,6 +22,7 @@ class ChordsLandscapeLayout extends StatelessWidget {
     required this.titleRow,
     required this.seekBar,
     required this.controls,
+    required this.onPaneRect,
   });
 
   final int songId;
@@ -31,6 +33,9 @@ class ChordsLandscapeLayout extends StatelessWidget {
   final Widget titleRow;
   final Widget seekBar;
   final Widget controls;
+
+  /// Where [pane] is on screen (Now playing floats its snackbars over it).
+  final ValueChanged<Rect> onPaneRect;
 
   static const double _coverSize = 40;
   static const double _topGap = 12;
@@ -60,7 +65,10 @@ class ChordsLandscapeLayout extends StatelessWidget {
               Expanded(
                 child: IntrinsicFloor(
                   minHeight: _minPaneHeight,
-                  child: OpeningPart(index: OpeningPart.title, child: swap.latePane(pane)),
+                  child: RectReporter(
+                    onRect: onPaneRect,
+                    child: OpeningPart(index: OpeningPart.title, child: swap.latePane(pane)),
+                  ),
                 ),
               ),
               const SizedBox(height: _rowGap),

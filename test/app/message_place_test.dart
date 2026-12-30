@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/app/wiring/app_navigation.dart';
 import 'package:music_player/core/glass/glass.dart';
+import 'package:music_player/core/glass/glass_scope.dart';
 import 'package:music_player/core/widgets/mini_player.dart';
 import 'package:music_player/core/widgets/sheet_message.dart';
 import 'package:music_player/core/widgets/undo_snackbar.dart';
@@ -11,6 +12,7 @@ import 'package:music_player/data/sound/effects_controller.dart';
 import 'package:music_player/data/sound/own_sounds.dart';
 import 'package:music_player/features/now_playing/chords/chord_progression_sheet.dart';
 import 'package:music_player/features/now_playing/now_playing_body.dart';
+import 'package:music_player/features/now_playing/now_playing_controls.dart';
 import 'package:music_player/features/now_playing/now_playing_cover.dart';
 import 'package:music_player/features/now_playing/now_playing_page.dart';
 import 'package:music_player/features/now_playing/now_playing_view_model.dart';
@@ -24,7 +26,8 @@ import '../core/ui_test_kit.dart';
 import '../features/library_scan/scan_test_kit.dart' show musicRoot;
 import 'app_test_kit.dart';
 
-/// In the whole app: messages show at the bottom of the screen, over a page, a sheet and the player.
+/// In the whole app: messages show at the bottom of the screen, over a page, over a sheet and after it.
+/// The player's own show over the lower edge of the cover, the lyrics or the chords.
 void main() {
   setUpAll(loadAppFonts);
 
@@ -107,15 +110,23 @@ void main() {
     });
   }
 
-  testWidgets('on the player with the lyrics or the chords open', (tester) async {
+  testWidgets('on the player: over the cover, the lyrics or the chords, and over no button', (
+    tester,
+  ) async {
     final (_, page, _) = await start(tester);
     await openPlayer(tester, page);
-    for (final view in ['Lyrics', 'Chords']) {
-      await tester.tap(find.text(view));
+    for (final view in ['Cover', 'Lyrics', 'Chords']) {
+      if (view != 'Cover') await tester.tap(find.text(view));
       await wait(tester);
       showAppSnackBar(tester.element(find.byType(NowPlayingBody)), message: 'Over $view');
       await wait(tester);
-      expectJustAbove(screen.height - systemBar, messageRect(tester, 'Over $view'), reason: view);
+      final message = messageRect(tester, 'Over $view');
+      final controls = tester.getRect(find.byType(NowPlayingControls));
+      expect(message.bottom, lessThan(controls.top), reason: view);
+      if (view == 'Cover') {
+        final cover = tester.getRect(find.byType(NowPlayingBigCover));
+        expect(message.bottom, moreOrLessEquals(cover.bottom - 12, epsilon: 0.5));
+      }
       await tester.pump(const Duration(seconds: 8));
       await wait(tester);
     }
@@ -151,6 +162,21 @@ void main() {
       await wait(tester);
       final floor = screen.height - systemBar;
       expectJustAbove(floor, messageRect(tester, 'Changed'), reason: 'over the sheet');
+      final sheet = find.ancestor(
+        of: find.byElementPredicate((e) => e == inSheet),
+        matching: find.byType(GlassPane),
+      );
+      final sheetGlass = tester.getRect(sheet.last);
+      final message = messageRect(tester, 'Changed');
+      expect(message.left - sheetGlass.left, 8, reason: 'no thin strip of the sheet round it');
+      expect(sheetGlass.bottom - message.bottom, greaterThanOrEqualTo(8), reason: 'nor under it');
+      // Glass sees nothing of its own scope: in the sheet's, the message would show what is under the sheet.
+      final messageScope = tester
+          .element(find.text('Changed').hitTestable())
+          .findAncestorRenderObjectOfType<RenderGlassScope>()!;
+      final sheetScope = inSheet.findAncestorRenderObjectOfType<RenderGlassScope>()!;
+      expect(messageScope, isNot(sheetScope));
+      expect(sheetScope.getTransformTo(messageScope), Matrix4.identity());
 
       tester.view.viewInsets = FakeViewPadding(bottom: keyboard * tester.view.devicePixelRatio);
       await tester.pump(const Duration(milliseconds: 300));
@@ -173,4 +199,4 @@ void main() {
 }
 
 /// The most room between a message and what is under it.
-const double _gap = 16;
+const double _gap = 8;

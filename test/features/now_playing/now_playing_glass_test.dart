@@ -13,7 +13,7 @@ import 'package:music_player/features/now_playing/pane_mode_layout.dart';
 import 'package:music_player/features/now_playing/now_playing_controls.dart';
 import 'package:music_player/features/now_playing/now_playing_host.dart';
 import 'package:music_player/features/now_playing/now_playing_page.dart';
-import 'package:music_player/features/now_playing/rect_reporter.dart';
+import 'package:music_player/features/now_playing/snack_bar_place.dart';
 import 'package:music_player/platform/fake_library_service.dart';
 import 'package:music_player/platform/fake_player_service.dart';
 import 'package:music_player/platform/providers.dart';

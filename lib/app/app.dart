@@ -12,6 +12,7 @@ import '../features/settings/app_languages.dart';
 import '../features/settings/app_settings_view_model.dart';
 import '../platform/providers.dart';
 import '../core/widgets/double_tap_guard.dart';
+import '../core/widgets/over_sheets.dart';
 import 'app_gate.dart';
 import 'theme_settings.dart';
 import 'wiring/app_language_sync.dart';
@@ -61,7 +62,10 @@ class MusicPlayerApp extends ConsumerWidget {
         child: DoubleTapGuard(
           child: UndoStay(
             duration: ref.watch(undoStayProvider),
-            child: GlassHost(isTransparencyReduced: isHighContrastText, child: child!),
+            child: GlassHost(
+              isTransparencyReduced: isHighContrastText,
+              child: OverSheets(child: child!),
+            ),
           ),
         ),
       ),

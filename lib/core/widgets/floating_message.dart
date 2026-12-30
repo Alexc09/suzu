@@ -42,7 +42,8 @@ enum FloatingMessageKind {
 ///
 /// Glass must not fade (it would lose what is behind it), so a message moves and grows instead.
 /// Under "Remove animations" it only comes and goes. An [UndoCountdown] in it goes on from [undoTime]
-/// (a message that moves here from a sheet), or starts.
+/// (a message that moves here from a sheet), or starts. [margin] is for a message that does not go
+/// where the page puts its messages.
 ScaffoldFeatureController<SnackBar, SnackBarClosedReason> showFloatingMessage(
   ScaffoldMessengerState messenger, {
   required FloatingMessageKind kind,
@@ -51,6 +52,7 @@ ScaffoldFeatureController<SnackBar, SnackBarClosedReason> showFloatingMessage(
   bool persist = false,
   DismissDirection? dismissDirection,
   UndoTime? undoTime,
+  EdgeInsets? margin,
 }) {
   final shown = (messenger..removeCurrentSnackBar()).showSnackBar(
     SnackBar(
@@ -66,6 +68,7 @@ ScaffoldFeatureController<SnackBar, SnackBarClosedReason> showFloatingMessage(
         ),
       ),
       behavior: SnackBarBehavior.floating,
+      margin: margin,
       backgroundColor: Colors.transparent,
       elevation: 0,
       padding: EdgeInsets.zero,

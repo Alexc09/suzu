@@ -36,9 +36,12 @@ abstract interface class MessagePlace {
 }
 
 class PageMessagePlace implements MessagePlace {
-  const PageMessagePlace(this._messenger);
+  const PageMessagePlace(this._messenger, {this.margin});
 
   final ScaffoldMessengerState _messenger;
+
+  /// As in [showFloatingMessage].
+  final EdgeInsets? margin;
 
   @override
   AppLocalizations? get l10n => _messenger.mounted ? AppLocalizations.of(_messenger.context) : null;
@@ -58,6 +61,7 @@ class PageMessagePlace implements MessagePlace {
       onUndo: onUndo,
       action: action,
       stays: stays,
+      margin: margin,
     );
     if (!waits) return showNow();
     unawaited(
@@ -86,7 +90,7 @@ Future<void> undoOrTell(MessagePlace place, UndoAction onUndo) async {
 }
 
 /// Shows the app's snackbar: a message on glass that floats above the mini player or whichever bar
-/// is there, and at the bottom of the screen where there is none. Replaces any message already showing.
+/// is there, and on Now playing over the bottom of the cover. Replaces any message already showing.
 ///
 /// With [onUndo] it has the look and the time of the Undo card after a delete (user, 2026-12-25): it
 /// fills up from left to right in 5 s, waits while touched, and a sideways swipe sends it away. Any
@@ -109,7 +113,7 @@ ScaffoldFeatureController<SnackBar, SnackBarClosedReason> showAppSnackBar(
 );
 
 /// As [showAppSnackBar], for a messenger of its own (a message over a sheet). With [undoTime] the
-/// fill goes on from there.
+/// fill goes on from there. [margin] as in [showFloatingMessage].
 ScaffoldFeatureController<SnackBar, SnackBarClosedReason> showAppSnackBarOn(
   ScaffoldMessengerState messenger, {
   required String message,
@@ -117,6 +121,7 @@ ScaffoldFeatureController<SnackBar, SnackBarClosedReason> showAppSnackBarOn(
   MessageAction? action,
   UndoTime? undoTime,
   bool stays = false,
+  EdgeInsets? margin,
 }) {
   assert(onUndo == null || action == null, 'A message has one button: Undo or another action.');
   assert(
@@ -124,7 +129,13 @@ ScaffoldFeatureController<SnackBar, SnackBarClosedReason> showAppSnackBarOn(
     'Undo goes in onUndo, which shows the time left.',
   );
   if (onUndo != null) {
-    return _showUndoMessage(messenger, message: message, onUndo: onUndo, undoTime: undoTime);
+    return _showUndoMessage(
+      messenger,
+      message: message,
+      onUndo: onUndo,
+      undoTime: undoTime,
+      margin: margin,
+    );
   }
   return showFloatingMessage(
     messenger,
@@ -136,6 +147,7 @@ ScaffoldFeatureController<SnackBar, SnackBarClosedReason> showAppSnackBarOn(
     duration: AppMotion.snackbarVisible,
     persist: stays || (action != null && MediaQuery.accessibleNavigationOf(messenger.context)),
     dismissDirection: stays ? DismissDirection.horizontal : null,
+    margin: margin,
   );
 }
 
@@ -144,6 +156,7 @@ ScaffoldFeatureController<SnackBar, SnackBarClosedReason> _showUndoMessage(
   required String message,
   required UndoAction onUndo,
   required UndoTime? undoTime,
+  required EdgeInsets? margin,
 }) {
   var isShown = true;
   var isUndone = false;
@@ -177,6 +190,7 @@ ScaffoldFeatureController<SnackBar, SnackBarClosedReason> _showUndoMessage(
     persist: true,
     dismissDirection: DismissDirection.horizontal,
     undoTime: undoTime,
+    margin: margin,
   );
   unawaited(shown.closed.then((_) => isShown = false));
   return shown;

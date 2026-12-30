@@ -33,7 +33,7 @@ import 'now_playing_title.dart';
 import 'opening/opening_part.dart';
 import 'pane_mode_layout.dart';
 import 'shown_song.dart';
-import 'rect_reporter.dart';
+import 'snack_bar_place.dart';
 import 'song_info_sheet.dart';
 import 'song_tags_wording.dart';
 
@@ -45,6 +45,8 @@ class NowPlayingBody extends ConsumerStatefulWidget {
     required this.songId,
     required this.mode,
     required this.onToggle,
+    required this.onCoverRect,
+    required this.onPaneRect,
   });
 
   final int songId;
@@ -52,6 +54,8 @@ class NowPlayingBody extends ConsumerStatefulWidget {
 
   /// The button of a view was pressed.
   final ValueChanged<NowPlayingMode> onToggle;
+  final ValueChanged<Rect> onCoverRect;
+  final ValueChanged<Rect> onPaneRect;
 
   @override
   ConsumerState<NowPlayingBody> createState() => _NowPlayingBodyState();
@@ -134,6 +138,7 @@ class _NowPlayingBodyState extends ConsumerState<NowPlayingBody> with TickerProv
               fades: false,
               child: NowPlayingControls(size: NowPlayingControlsSize.slim),
             ),
+            onPaneRect: widget.onPaneRect,
           ),
         );
       }
@@ -160,6 +165,7 @@ class _NowPlayingBodyState extends ConsumerState<NowPlayingBody> with TickerProv
           controls: _controls,
           quickActions: quickActions,
           landscapeLeftShare: _landscapeLeftShare,
+          onPaneRect: widget.onPaneRect,
         ),
       );
     }
@@ -186,7 +192,10 @@ class _NowPlayingBodyState extends ConsumerState<NowPlayingBody> with TickerProv
 
   Widget _cover() => _swap.cover(
     RectReporter(
-      onRect: (rect) => _swap.coverRect = rect,
+      onRect: (rect) {
+        _swap.coverRect = rect;
+        widget.onCoverRect(rect);
+      },
       child: NowPlayingBigCover(songId: widget.songId),
     ),
   );

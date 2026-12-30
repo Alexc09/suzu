@@ -6,6 +6,7 @@ import 'intrinsic_floor.dart';
 import 'now_playing_gaps.dart';
 import 'opening/opening_part.dart';
 import 'pane_mode_cover.dart';
+import 'snack_bar_place.dart';
 
 /// Now playing with the lyrics (spec §4.10 "Lyrics mode") or the chords: the cover shrinks to 64
 /// beside the title, the tag chip and pill buttons hide, the view's own chips ([tools]) appear, and
@@ -30,6 +31,7 @@ class PaneModeLayout extends StatelessWidget {
     required this.controls,
     required this.quickActions,
     required this.landscapeLeftShare,
+    this.onPaneRect,
   });
 
   final int songId;
@@ -45,6 +47,11 @@ class PaneModeLayout extends StatelessWidget {
   /// Landscape: the left column's share of the width, the same as in cover mode, so the quick
   /// actions (and Lyrics or Chords, to close) stay where they were.
   final double landscapeLeftShare;
+
+  /// Where [pane] is on screen (Now playing floats its snackbars over it).
+  final ValueChanged<Rect>? onPaneRect;
+
+  static void _ignore(Rect _) {}
 
   /// The view never gets less than this, even at 200% text (the page scrolls instead).
   static const double _minPaneHeight = 240;
@@ -96,7 +103,10 @@ class PaneModeLayout extends StatelessWidget {
   Widget _pane({required double minHeight}) => Expanded(
     child: IntrinsicFloor(
       minHeight: minHeight,
-      child: OpeningPart(index: OpeningPart.title, child: swap.latePane(pane)),
+      child: RectReporter(
+        onRect: onPaneRect ?? _ignore,
+        child: OpeningPart(index: OpeningPart.title, child: swap.latePane(pane)),
+      ),
     ),
   );
 
