@@ -451,7 +451,7 @@ void main() {
       findsOne,
     );
     expect(find.byTooltip('Edit Slow evening'), findsOneWidget);
-    expect(find.semantics.byLabel(RegExp('The 3 is a major chord. In a minor key')), findsOne);
+    expect(find.semantics.byLabel(RegExp('^1, 3, 6, 4.*The 3 is a major chord. In a minor key')), findsOne);
     expect(find.semantics.byLabel(RegExp(r'\.\.')), findsNothing);
   });
 

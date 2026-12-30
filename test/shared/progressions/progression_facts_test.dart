@@ -1,5 +1,8 @@
+import 'package:flutter/widgets.dart' show Locale;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music_player/core/l10n/app_localizations.dart';
 import 'package:music_player/data/chords/known_progressions.dart';
+import 'package:music_player/data/chords/progression_numbers.dart';
 import 'package:music_player/shared/progressions/progression_facts.dart';
 
 import '../../data/chords/library_progressions_kit.dart';
@@ -87,6 +90,22 @@ void main() {
               progression.name,
         });
       }
+    }
+  });
+
+  test('two with the same numbers never look the same', () {
+    final l10n = lookupAppLocalizations(const Locale('en'));
+    final lists = progressionListsOf(realKnownProgressions);
+    final differencesByNumbers = <String, List<String?>>{};
+    for (final progression in [...lists.named.values.expand((group) => group), ...lists.loops]) {
+      for (final numbers in progressionFormsOf(progression.name, realKnownProgressions).major) {
+        differencesByNumbers
+            .putIfAbsent(numbers.join('-'), () => [])
+            .add(progressionDifference(l10n, progression));
+      }
+    }
+    for (final MapEntry(key: numbers, value: differences) in differencesByNumbers.entries) {
+      expect(differences.toSet(), hasLength(differences.length), reason: numbers);
     }
   });
 

@@ -73,9 +73,9 @@ const int _longestNumber = 4;
 /// What tells [progression] from another one with the same numbers; null when none has them.
 String? progressionDifference(AppLocalizations l10n, KnownProgression progression) =>
     switch (progression.name) {
-      'andalusian' => l10n.progressionsPageEndsMajor,
-      'lament' => l10n.progressionsPageEndsMinor,
-      'loop-1-3-6m-4' => l10n.progressionsPageMajorThree,
+      'andalusian' || 'marioCadence' => l10n.progressionsPageEndsMajor,
+      'lament' || 'loop-4-5-6m' => l10n.progressionsPageEndsMinor,
+      'ragtime' || 'loop-1-3-6m-4' => l10n.progressionsPageMajorThree,
       'loop-1-3m-6m-4' => l10n.progressionsPageMinorThree,
       'twelveBarBlues' || 'sixteenBarBlues' => _barsText(l10n, progression.bars),
       _ => null,
