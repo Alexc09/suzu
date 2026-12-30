@@ -240,13 +240,20 @@ Finder _downScroll() => find
     )
     .hitTestable();
 
+/// To the middle of the page: at its top or end the bars lie over a row, and a tap would miss it.
+Future<void> _scrollTo(WidgetTester tester, Finder row) async {
+  await tester.scrollUntilVisible(row, 200, scrollable: _downScroll());
+  await Scrollable.ensureVisible(tester.element(row), alignment: 0.5);
+  await _settle(tester);
+}
+
 Future<void> _openSongs(WidgetTester tester) async {
   await tester.runAsync(
     () => h.container.listen(libraryProgressionsProvider.future, (_, _) {}).read(),
   );
   await _settle(tester);
   final card = find.text('Axis progression');
-  await tester.scrollUntilVisible(card, 200, scrollable: _downScroll());
+  await _scrollTo(tester, card);
   await _tap(tester, card);
   expect(_page.hitTestable(), findsOneWidget);
 }
@@ -519,7 +526,7 @@ void main() {
     expect(find.textContaining('1 known chord progression detected.'), findsOneWidget);
 
     final card = find.text('Axis progression');
-    await tester.scrollUntilVisible(card, 200, scrollable: _downScroll());
+    await _scrollTo(tester, card);
     await _tap(tester, card);
     expect(_page.hitTestable(), findsOneWidget);
     expect(find.byType(PlayerBar).hitTestable(), findsOneWidget);
