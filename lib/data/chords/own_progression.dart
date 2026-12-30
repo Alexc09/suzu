@@ -170,6 +170,11 @@ bool isSameLoop(List<KnownStep> a, List<KnownStep> b) =>
       (start) => a.indexed.every((item) => _canBeSame(item.$2, b[(start + item.$1) % b.length])),
     );
 
+/// Whether [loop] is all of [usual], which has a usual name. A stretch of a chain, or a loop whose chords
+/// must last a certain time, is something else.
+bool isSameUsualLoop(List<KnownStep> loop, KnownProgression usual) =>
+    usual.hasUsualName && !usual.isChain && usual.bars == null && isSameLoop(loop, usual.steps);
+
 /// How the list writes [progression]: the first entry of [known] with its name that is the same loop from
 /// another chord, or itself. With fixed bars the start matters, so such a one is always itself.
 KnownProgression mainFormOf(KnownProgression progression, List<KnownProgression> known) =>
@@ -226,13 +231,18 @@ OwnLoopCheck checkOwnLoop(
 }) {
   final loop = simplestLoopOf(steps);
   if (loop.length < fewestOwnSteps) return OwnLoopTooShort(fewestOwnSteps - loop.length);
-  final usual = known.firstWhereOrNull(
-    (progression) =>
-        progression.hasUsualName &&
-        (progression.isChain
-            ? _isInChain(loop, progression.steps)
-            : isSameLoop(loop, progression.steps)),
-  );
+  // One from before Suzu knew its loop stays the user's.
+  final edited = own.firstWhereOrNull((mine) => mine.id == exceptId);
+  final isUnchanged = edited != null && isSameLoop(loop, simplestLoopOf(edited.steps));
+  final usual = isUnchanged
+      ? null
+      : known.firstWhereOrNull(
+          (progression) =>
+              progression.hasUsualName &&
+              (progression.isChain
+                  ? _isInChain(loop, progression.steps)
+                  : isSameLoop(loop, progression.steps)),
+        );
   if (usual != null) return OwnLoopHasUsualName(usual);
   final mine = own.firstWhereOrNull(
     (other) => other.id != exceptId && isSameLoop(loop, simplestLoopOf(other.steps)),

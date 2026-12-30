@@ -443,7 +443,8 @@ which chord plays now, so the two change in the same frame.
 `own_progressions_repository.dart`) are a name and 3 to 8 steps, each major, minor or either, counted on the major
 scale. They are looked for only in what the progressions with a usual name leave of a song, so they never take a song
 away from one. They are looked for before phrases. They may have chords outside the key. The same chord twice in a row
-is one step. A loop with a usual name can't be added, from any starting chord. A common loop without a name can: the
+is one step. A loop with a usual name can't be added, from any starting chord. One that the user made
+before a new version of the list knew its loop keeps its name and its songs: it takes the place of the usual one. A common loop without a name can: the
 song then has both ids, so older rules on that loop keep their songs. A change of the steps works all songs out again,
 as a change of the known progressions does; a new name does not. A rule or filter that only holds deleted ones matches
 no song, also with "is not", and says why. They show by their name everywhere, with "Yours" on a song; a deleted one

@@ -85,6 +85,15 @@ void main() {
       expect((check('b6 5 1 b7', mine: mine) as OwnLoopIsYoursAlready).progression, mine.single);
       expect(check('b6 5 1 b7', mine: mine, exceptId: 'own-1'), isA<OwnLoopIsFree>());
     });
+
+    test(
+      'one from before its loop had a usual name can still be renamed, but not turned into another',
+      () {
+        final mine = [own('1 3 4 4m')];
+        expect(check('1 3 4 4m', mine: mine, exceptId: 'own-1'), isA<OwnLoopIsFree>());
+        expect(check('1 5 6m 4', mine: mine, exceptId: 'own-1'), isA<OwnLoopHasUsualName>());
+      },
+    );
   });
 
   group('in a song', () {
@@ -147,6 +156,14 @@ void main() {
         'axis',
         'own-1',
       });
+    });
+
+    test('keeps its songs when a new version of the list knows its loop too', () {
+      final song = timelineOf(times(8, 'C E F Fm'));
+      expect(findIn(song).single.name, 'creep');
+      expect(findWith(song, [own('1 3 4 4m')]).single.name, 'own-1');
+      expect(findWith(song, [own('4 4m 1 3')]).single.name, 'own-1');
+      expect(findWith(song, [own('1* b7* b6* 5*')]).single.name, 'creep');
     });
 
     test('works in the background, as for a long song', () async {

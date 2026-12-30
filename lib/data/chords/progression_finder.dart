@@ -2,7 +2,7 @@ import '../config/tuning.dart';
 import 'chord_quality.dart';
 import 'chord_timeline.dart';
 import 'known_progressions.dart';
-import 'own_progression.dart' show isOwnProgressionId, isSameLoop, mainFormOf;
+import 'own_progression.dart' show isOwnProgressionId, isSameLoop, isSameUsualLoop, mainFormOf;
 import 'progression_key.dart';
 import 'progression_steps.dart';
 
@@ -53,7 +53,7 @@ List<FoundProgression> findProgressions(
   required ChordProgressionTuning tuning,
 }) {
   final own = known.where((progression) => progression.isOwn).toList();
-  final others = known.where((progression) => !progression.isOwn).toList();
+  final others = _besideOwn(known);
   final usual = _progressionsOf(timeline, known: others, tuning: tuning, keepsOutsideKey: false);
   final found = own.isEmpty
       ? usual
@@ -65,6 +65,17 @@ List<FoundProgression> findProgressions(
   return phrases.isEmpty
       ? _inBetterKey(timeline, own: own, others: others, tuning: tuning)
       : phrases;
+}
+
+/// [known] without the user's own, and without what the user has under a name of their own: they made it
+/// before Suzu knew that loop, and it keeps its songs.
+List<KnownProgression> _besideOwn(List<KnownProgression> known) {
+  final own = known.where((progression) => progression.isOwn).toList();
+  return [
+    for (final progression in known)
+      if (!progression.isOwn && !own.any((mine) => isSameUsualLoop(mine.steps, progression)))
+        progression,
+  ];
 }
 
 /// Those with a usual name, and the user's [own], in the key a fifth away, when the chords fit that one
@@ -112,12 +123,7 @@ List<FoundProgression> progressionsOutsideKey(
   required List<KnownProgression> known,
   required ChordProgressionTuning tuning,
 }) => findProgressions(timeline, known: known, tuning: tuning).isEmpty
-    ? _progressionsOf(
-        timeline,
-        known: known.where((progression) => !progression.isOwn).toList(),
-        tuning: tuning,
-        keepsOutsideKey: true,
-      )
+    ? _progressionsOf(timeline, known: _besideOwn(known), tuning: tuning, keepsOutsideKey: true)
     : const [];
 
 List<FoundProgression> _progressionsOf(
