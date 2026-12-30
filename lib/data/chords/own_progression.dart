@@ -135,14 +135,18 @@ class OwnProgression {
 }
 
 /// The loop that [steps] stand for in a song: the same chord twice in a row is one chord there, also from
-/// the end to the start, and a loop played twice is the loop once. It can be shorter than a progression.
+/// the end to the start, and a loop played twice is the loop once. In "4, 4 Minor" the two are not the same:
+/// the 4 that may be either is the major one then. It can be shorter than a progression.
 List<KnownStep> simplestLoopOf(List<OwnStep> steps) {
   final loop = <KnownStep>[];
   for (final step in steps.map((step) => step.step)) {
-    if (loop.isNotEmpty && _canBeSame(loop.last, step)) {
-      loop.last = _both(loop.last, step);
-    } else {
+    final before = loop.lastOrNull;
+    if (before == null || before.semitones != step.semitones) {
       loop.add(step);
+    } else if (before.isMinor != step.isMinor) {
+      loop
+        ..last = (semitones: step.semitones, isMinor: before.isMinor ?? !step.isMinor!)
+        ..add((semitones: step.semitones, isMinor: step.isMinor ?? !before.isMinor!));
     }
   }
   while (loop.length > 1 && _canBeSame(loop.first, loop.last)) {
@@ -231,21 +235,21 @@ OwnLoopCheck checkOwnLoop(
 }) {
   final loop = simplestLoopOf(steps);
   if (loop.length < fewestOwnSteps) return OwnLoopTooShort(fewestOwnSteps - loop.length);
-  // One from before Suzu knew its loop stays the user's.
-  final edited = own.firstWhereOrNull((mine) => mine.id == exceptId);
-  final isUnchanged = edited != null && isSameLoop(loop, simplestLoopOf(edited.steps));
-  final usual = isUnchanged
-      ? null
-      : known.firstWhereOrNull(
-          (progression) =>
-              progression.hasUsualName &&
-              (progression.isChain
-                  ? _isInChain(loop, progression.steps)
-                  : isSameLoop(loop, progression.steps)),
-        );
-  if (usual != null) return OwnLoopHasUsualName(usual);
   final mine = own.firstWhereOrNull(
     (other) => other.id != exceptId && isSameLoop(loop, simplestLoopOf(other.steps)),
   );
-  return mine == null ? const OwnLoopIsFree() : OwnLoopIsYoursAlready(mine);
+  if (mine != null) return OwnLoopIsYoursAlready(mine);
+  // One from before Suzu knew its loop stays the user's.
+  final edited = own.firstWhereOrNull((mine) => mine.id == exceptId);
+  if (edited != null && isSameLoop(loop, simplestLoopOf(edited.steps))) {
+    return const OwnLoopIsFree();
+  }
+  final usual = known.firstWhereOrNull(
+    (progression) =>
+        progression.hasUsualName &&
+        (progression.isChain
+            ? _isInChain(loop, progression.steps)
+            : isSameLoop(loop, progression.steps)),
+  );
+  return usual == null ? const OwnLoopIsFree() : OwnLoopHasUsualName(usual);
 }

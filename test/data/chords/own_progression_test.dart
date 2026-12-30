@@ -62,6 +62,15 @@ void main() {
       expect(missing('1* 1* 5*'), 1);
       expect(missing('1* 5* 1*'), 1);
       expect(missing('1* 4* 1* 4*'), 1);
+      expect(missing('1 4* 1*'), 1);
+    });
+
+    test('a chord twice in a row, once as Minor or Major: Either is then the other one', () {
+      final wanted = [own('1 3 4 4m').asKnown.steps[2], own('1 3 4 4m').asKnown.steps[3]];
+      for (final typed in ['1* 3* 4* 4m', '1* 3* 4 4*', '1* 3* 4 4* 4m', '1* 3* 4* 4* 4m']) {
+        expect(own(typed).asKnown.steps.skip(2), wanted, reason: typed);
+        expect(usual(typed), 'creep', reason: typed);
+      }
     });
 
     test('a usual name, from any starting chord, and where the user said "Either"', () {
@@ -84,6 +93,12 @@ void main() {
       final mine = [own('1* b7* b6* 5*')];
       expect((check('b6 5 1 b7', mine: mine) as OwnLoopIsYoursAlready).progression, mine.single);
       expect(check('b6 5 1 b7', mine: mine, exceptId: 'own-1'), isA<OwnLoopIsFree>());
+    });
+
+    test('one the user has from before its loop had a usual name is named as theirs', () {
+      final mine = [own('1 3 4 4m')];
+      final typed = check('1* 3* 4* 4m', mine: mine) as OwnLoopIsYoursAlready;
+      expect(typed.progression, mine.single);
     });
 
     test(
