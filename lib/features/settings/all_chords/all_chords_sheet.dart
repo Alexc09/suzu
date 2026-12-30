@@ -9,7 +9,6 @@ import '../../../core/widgets/bottom_sheet_frame.dart';
 import '../../../core/widgets/pill_button.dart';
 import '../../../core/widgets/save_or_tell.dart';
 import '../../../core/widgets/settings_group.dart';
-import '../../../data/chords/chords_settings.dart';
 import '../../../data/library_chords/library_chords_controller.dart';
 import '../../../data/library_chords/library_chords_plan.dart';
 import '../../../data/providers.dart';
@@ -93,7 +92,6 @@ class _AllChordsSheetState extends ConsumerState<AllChordsSheet> {
     final isChargingOnly = ref
         .read(analysisSettingsProvider.notifier)
         .isChargingOnly(analysisStart);
-    final shownModel = ref.watch(chordsSettingsProvider.select((settings) => settings.model));
     final hasSongs = plan.songs.isNotEmpty;
     return BottomSheetFrame(
       title: l10n.allChordsTitle,
@@ -159,12 +157,6 @@ class _AllChordsSheetState extends ConsumerState<AllChordsSheet> {
                   icon: AppIcons.info,
                   title: l10n.allChordsUnreadable(plan.unreadableCount),
                   text: l10n.allChordsUnreadableText,
-                ),
-              if (hasSongs && _model != shownModel)
-                (
-                  icon: AppIcons.info,
-                  title: l10n.allChordsOtherShown(chordModelName(l10n, shownModel)),
-                  text: l10n.allChordsOtherShownText(chordModelName(l10n, _model)),
                 ),
             ],
           ),

@@ -12,7 +12,6 @@ import 'package:music_player/data/providers.dart';
 import 'package:music_player/features/library/songs_tab_view_model.dart';
 import 'package:music_player/platform/fake_library_service.dart';
 import 'package:music_player/platform/fake_player_service.dart';
-import 'package:music_player/platform/models.dart' show ChordModel;
 import 'package:music_player/platform/providers.dart';
 import 'package:music_player/shared/song_lists/active_filter_chips.dart';
 import 'package:music_player/shared/song_lists/filter_parts.dart';
@@ -77,7 +76,7 @@ void main() {
         const ChordProgressionTuning(),
       );
       await repository.bringUpToDate();
-      expect((await repository.load(ChordModel.fast)).songsWithChordsCount, chords.length);
+      expect((await repository.load()).songsWithChordsCount, chords.length);
     });
     await tester.pumpWidget(
       ProviderScope(

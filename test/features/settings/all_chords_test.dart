@@ -121,14 +121,13 @@ void main() {
     expect(find.text('Couldn’t save. Nothing was changed.'), findsOneWidget);
   });
 
-  testWidgets('Detailed says its own time and that songs show Fast chords now', (tester) async {
+  testWidgets('Detailed says its own time', (tester) async {
     await pump(tester);
     await tester.tap(find.text(title));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Detailed'));
     await tester.pumpAndSettle();
     expect(find.textContaining('All 600 songs: about 34\u00A0h'), findsOneWidget);
-    expect(find.text('Your songs show Fast chords now'), findsOneWidget);
     await tester.tap(find.text('Analyse 600 songs'));
     await tester.pumpAndSettle();
     expect(service.model, ChordModel.detailed);

@@ -10521,16 +10521,6 @@ class AppLocalizationsFr extends AppLocalizations {
       'Suzu ne peut pas connaître leur durée, ou l’appli s’est fermée pendant leur analyse.';
 
   @override
-  String allChordsOtherShown(String shown) {
-    return 'Vos morceaux affichent maintenant les accords $shown';
-  }
-
-  @override
-  String allChordsOtherShownText(String model) {
-    return 'Pour voir les nouveaux partout, choisissez $model dans Paramètres › Accords.';
-  }
-
-  @override
   String get allChordsCancel => 'Annuler';
 
   @override

@@ -2361,8 +2361,6 @@
   "allChordsLengthMinutes": "{minutes, plural, other{{minutes} menit}}",
   "allChordsUnreadable": "{count, plural, other{{count} lagu tidak bisa dibaca dan dilewati}}",
   "allChordsUnreadableText": "Suzu tidak bisa mengetahui durasinya, atau aplikasi tertutup saat menganalisisnya.",
-  "allChordsOtherShown": "Lagumu sekarang menampilkan chord {shown}",
-  "allChordsOtherShownText": "Untuk melihat yang baru di mana saja, pilih {model} di Setelan › Chord.",
   "allChordsCancel": "Batal",
   "allChordsStart": "{count, plural, =0{Analisis} other{Analisis {count} lagu}}",
   "chordsNext": "Berikutnya",

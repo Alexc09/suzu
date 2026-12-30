@@ -164,7 +164,7 @@ void main() {
       db,
       realKnownProgressions,
       const ChordProgressionTuning(),
-    ).watch(ChordModel.fast, const []).listen(reads.add);
+    ).watch(const []).listen(reads.add);
     addTearDown(watching.cancel);
     await waitFor(() => reads.length == 1);
     // A change of nothing that shows.
@@ -231,7 +231,7 @@ void main() {
             songDurationMs: _songMs + difference,
           );
           expect(
-            await db.songsByProgressions(ChordModel.fast, _rulesKey),
+            await db.songsByProgressions(_rulesKey),
             isChordResultUsable(
                   model,
                   modelVersion: version,
@@ -253,8 +253,8 @@ void main() {
       final random = Random(7);
       ids = await seedSongs(db, [for (var i = 1; i <= 300; i++) scannedSong(i)]);
       const nameTexts = [null, '[]', '["axis"]', '["turnaround","axis"]', '["own-1","axis"]'];
-      final expectedNames = {for (final model in ChordModel.values) model: <int, Set<String>>{}};
-      final expectedWaiting = {for (final model in ChordModel.values) model: <int>{}};
+      final expectedNames = <int, Set<String>>{};
+      final expectedWaiting = <int>{};
       final expectedToWorkOut = <int>{};
       await db.transaction(() async {
         for (final id in ids) {
@@ -274,27 +274,23 @@ void main() {
           if (pick != null) await db.chordQueries.savePick(id, pick);
           if (usable.values.any((chords) => !chords.isReady)) expectedToWorkOut.add(id);
           if (usable.isEmpty) continue;
-          for (final setting in ChordModel.values) {
-            final shown = usable[pick ?? setting] ?? usable.values.single;
-            if (!shown.isReady) expectedWaiting[setting]!.add(id);
-            if (shown.names case final names?) {
-              expectedNames[setting]![id] = {
-                for (final name in ['axis', 'turnaround', if (shown.isReady) 'own-1'])
-                  if (names.contains('"$name"')) name,
-              };
-            }
+          final shown = usable[pick] ?? usable[ChordModel.detailed] ?? usable[ChordModel.fast]!;
+          if (!shown.isReady) expectedWaiting.add(id);
+          if (shown.names case final names?) {
+            expectedNames[id] = {
+              for (final name in ['axis', 'turnaround', if (shown.isReady) 'own-1'])
+                if (names.contains('"$name"')) name,
+            };
           }
         }
       });
-      for (final setting in ChordModel.values) {
-        final library = libraryProgressionsOf(await db.songsByProgressions(setting, _rulesKey));
-        expect(library.namesBySongId, expectedNames[setting]);
-        expect(library.waitingSongIds, expectedWaiting[setting]);
-        final detected = await db.watchDetectedProgressions(setting, _rulesKey).first;
-        expect(detected.ids, containsAll(library.songCountsByName.keys));
-        expect(detected.ids.difference(library.songCountsByName.keys.toSet()), isEmpty);
-        expect(detected.hasWaitingSongs, isTrue);
-      }
+      final library = libraryProgressionsOf(await db.songsByProgressions(_rulesKey));
+      expect(library.namesBySongId, expectedNames);
+      expect(library.waitingSongIds, expectedWaiting);
+      final detected = await db.watchDetectedProgressions(_rulesKey).first;
+      expect(detected.ids, containsAll(library.songCountsByName.keys));
+      expect(detected.ids.difference(library.songCountsByName.keys.toSet()), isEmpty);
+      expect(detected.hasWaitingSongs, isTrue);
       final toWorkOut = <int>[];
       while (true) {
         final step = await db.songIdsToWorkOut(
@@ -311,9 +307,9 @@ void main() {
 
   test('without chords there is nothing', () async {
     ids = await seedSongs(db, [scannedSong(1)]);
-    expect(await db.songsByProgressions(ChordModel.fast, _rulesKey), isEmpty);
-    expect(await db.songIdsByShownModel(ChordModel.fast), isEmpty);
-    final detected = await db.watchDetectedProgressions(ChordModel.fast, _rulesKey).first;
+    expect(await db.songsByProgressions(_rulesKey), isEmpty);
+    expect(await db.songIdsByShownModel(), isEmpty);
+    final detected = await db.watchDetectedProgressions(_rulesKey).first;
     expect(detected.ids, isEmpty);
     expect(detected.hasWaitingSongs, isFalse);
   });

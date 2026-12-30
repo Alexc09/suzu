@@ -2361,8 +2361,6 @@
   "allChordsLengthMinutes": "{minutes, plural, other{{minutes}分}}",
   "allChordsUnreadable": "{count, plural, other{{count}曲は読み取れないため対象外です}}",
   "allChordsUnreadableText": "Suzuが長さを判別できないか、解析中にアプリが終了しました。",
-  "allChordsOtherShown": "現在、曲には{shown}コードが表示されます",
-  "allChordsOtherShownText": "新しいコードをすべてで表示するには、「設定」›「コード」で{model}を選んでください。",
   "allChordsCancel": "キャンセル",
   "allChordsStart": "{count, plural, =0{解析} other{{count}曲を解析}}",
   "chordsNext": "次",

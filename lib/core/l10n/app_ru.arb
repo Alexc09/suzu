@@ -2361,8 +2361,6 @@
   "allChordsLengthMinutes": "{minutes, plural, one{{minutes} минута} few{{minutes} минуты} many{{minutes} минут} other{{minutes} минуты}}",
   "allChordsUnreadable": "{count, plural, one{{count} песня не читается и пропущена} few{{count} песни не читаются и пропущены} many{{count} песен не читаются и пропущены} other{{count} песни не читаются и пропущены}}",
   "allChordsUnreadableText": "Suzu не может определить их длительность, или приложение закрылось во время их анализа.",
-  "allChordsOtherShown": "Сейчас в ваших песнях аккорды «{shown}»",
-  "allChordsOtherShownText": "Чтобы видеть новые везде, выберите «{model}» в «Настройки › Аккорды».",
   "allChordsCancel": "Отмена",
   "allChordsStart": "{count, plural, =0{Анализировать} one{Анализировать {count} песню} few{Анализировать {count} песни} many{Анализировать {count} песен} other{Анализировать {count} песни}}",
   "chordsNext": "Далее",

@@ -9498,16 +9498,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get allChordsUnreadableText => 'Suzu가 길이를 알 수 없거나, 분석하는 중에 앱이 종료됐어요.';
 
   @override
-  String allChordsOtherShown(String shown) {
-    return '지금 곡에는 $shown 코드가 표시돼요';
-  }
-
-  @override
-  String allChordsOtherShownText(String model) {
-    return '모든 곳에서 새 코드를 보려면 설정 › 코드에서 $model을(를) 선택하세요.';
-  }
-
-  @override
   String get allChordsCancel => '취소';
 
   @override

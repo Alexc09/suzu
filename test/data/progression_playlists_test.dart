@@ -10,7 +10,6 @@ import 'package:music_player/data/config/tuning.dart';
 import 'package:music_player/data/database/app_database.dart';
 import 'package:music_player/data/providers.dart';
 import 'package:music_player/data/smart_playlist_providers.dart';
-import 'package:music_player/platform/models.dart' show ChordModel;
 
 import 'chords/library_progressions_kit.dart';
 import 'chords/progression_test_kit.dart';
@@ -40,9 +39,9 @@ class _HeldRepository extends LibraryProgressionsRepository {
   }
 
   @override
-  Stream<LibraryProgressions> watch(ChordModel setting, List<OwnProgression> own) {
+  Stream<LibraryProgressions> watch(List<OwnProgression> own) {
     watches++;
-    return super.watch(setting, own);
+    return super.watch(own);
   }
 }
 

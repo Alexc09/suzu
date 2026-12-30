@@ -10514,16 +10514,6 @@ class AppLocalizationsPt extends AppLocalizations {
       'O Suzu não consegue saber a duração delas, ou o app fechou enquanto as analisava.';
 
   @override
-  String allChordsOtherShown(String shown) {
-    return 'Suas músicas agora mostram os acordes no modo $shown';
-  }
-
-  @override
-  String allChordsOtherShownText(String model) {
-    return 'Para ver os novos em todo lugar, escolha $model em Configurações › Acordes.';
-  }
-
-  @override
   String get allChordsCancel => 'Cancelar';
 
   @override

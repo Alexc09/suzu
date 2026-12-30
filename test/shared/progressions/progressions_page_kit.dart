@@ -14,7 +14,6 @@ import 'package:music_player/data/chords/library_progressions_repository.dart';
 import 'package:music_player/data/chords/own_progression.dart';
 import 'package:music_player/data/chords/own_progressions_repository.dart';
 import 'package:music_player/data/providers.dart';
-import 'package:music_player/platform/models.dart' show ChordModel;
 import 'package:music_player/shared/progressions/open_progressions.dart';
 
 import '../../core/ui_test_kit.dart';
@@ -193,8 +192,7 @@ class FakeSongCounter implements LibraryProgressionsRepository {
 
   @override
   Future<int?> countSongsWith(
-    List<OwnStep> steps,
-    ChordModel setting, {
+    List<OwnStep> steps, {
     String? replacesId,
     bool Function()? isCancelled,
   }) {

@@ -9878,16 +9878,6 @@ class AppLocalizationsId extends AppLocalizations {
       'Suzu tidak bisa mengetahui durasinya, atau aplikasi tertutup saat menganalisisnya.';
 
   @override
-  String allChordsOtherShown(String shown) {
-    return 'Lagumu sekarang menampilkan chord $shown';
-  }
-
-  @override
-  String allChordsOtherShownText(String model) {
-    return 'Untuk melihat yang baru di mana saja, pilih $model di Setelan › Chord.';
-  }
-
-  @override
   String get allChordsCancel => 'Batal';
 
   @override

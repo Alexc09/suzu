@@ -1,7 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../data/chords/chords_settings.dart';
 import '../../data/chords/library_progressions_repository.dart';
 import '../../data/chords/own_progression.dart';
 import '../../data/chords/own_progressions_repository.dart';
@@ -185,7 +184,6 @@ class OwnProgressionEditor extends Notifier<OwnProgressionDraft> {
           .read(libraryProgressionsRepositoryProvider)
           .countSongsWith(
             state.steps,
-            ref.read(chordsSettingsProvider).model,
             replacesId: edited?.id,
             isCancelled: () => thisCount != _lastCount,
           );

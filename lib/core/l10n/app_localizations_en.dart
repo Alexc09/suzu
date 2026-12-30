@@ -10457,16 +10457,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Suzu can’t tell how long they are, or the app closed while analysing them.';
 
   @override
-  String allChordsOtherShown(String shown) {
-    return 'Your songs show $shown chords now';
-  }
-
-  @override
-  String allChordsOtherShownText(String model) {
-    return 'To see the new ones everywhere, pick $model in Settings › Chords.';
-  }
-
-  @override
   String get allChordsCancel => 'Cancel';
 
   @override

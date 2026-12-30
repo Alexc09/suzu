@@ -65,6 +65,32 @@ void main() {
     await kit.close();
   });
 
+  testWidgets(
+    'while Fast is the setting, a song shows its detailed chords once it has them, unless Fast '
+    'is its own pick',
+    (tester) async {
+      final kit = ChordsKit(tester);
+      await kit.open(chords: usualChords);
+      expect(kit.settings.model, ChordModel.fast);
+      expect(find.text('Fast'), findsOneWidget);
+      // Worked out for all songs, or brought from the computer: nobody picked them for this song.
+      await tester.runAsync(
+        () => ChordsRepository(
+          kit.db,
+          DateTime.now,
+        ).save(kit.ids[0], _detailed, songDurationMs: 200000),
+      );
+      await kit.settle();
+      expect(find.text('Detailed'), findsOneWidget);
+      expect(find.text('Detailed chords are ready'), findsNothing);
+      unawaited(kit.container.read(songChordActionsProvider).pick(kit.ids[0], ChordModel.fast));
+      await kit.settle();
+      expect(find.text('Fast'), findsOneWidget);
+      expect(kit.service.started, isEmpty);
+      await kit.close();
+    },
+  );
+
   testWidgets('Detailed alone: the wait, then the chords without a message', (tester) async {
     final kit = ChordsKit(tester);
     await kit.open(saved: _detailedSetting);

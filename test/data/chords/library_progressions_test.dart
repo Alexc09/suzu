@@ -67,9 +67,9 @@ void main() {
     ChordProgressionTuning tuning = _tuning,
   }) => LibraryProgressionsRepository(db, known ?? realKnownProgressions, tuning);
 
-  Future<Map<int, Set<String>>> namesAfterUpdate({ChordModel setting = ChordModel.fast}) async {
+  Future<Map<int, Set<String>>> namesAfterUpdate() async {
     await repository().bringUpToDate();
-    final loaded = await repository().load(setting);
+    final loaded = await repository().load();
     expect(loaded.waitingSongIds, isEmpty);
     return loaded.namesBySongId;
   }
@@ -78,7 +78,7 @@ void main() {
     await seedChords(db, ids[0], _axis);
     await seedChords(db, ids[1], times(12, 'C Em Dm F'));
     await seedChords(db, ids[2], '');
-    final before = await repository().load(ChordModel.fast);
+    final before = await repository().load();
     expect(before.songsWithChordsCount, 3);
     expect(before.waitingSongIds, {ids[0], ids[1], ids[2]});
     expect(before.namesBySongId, isEmpty, reason: 'not worked out is not the same as no name');
@@ -98,20 +98,29 @@ void main() {
     });
   });
 
-  test('the names are those of the chords the song shows', () async {
-    await seedChords(db, ids[0], _axis);
-    await seedChords(db, ids[0], _turnaround, model: ChordModel.detailed);
-    await seedChords(db, ids[1], _turnaround, model: ChordModel.detailed);
-    const onlyTurnaround = {'turnaround'};
-    // Only Detailed is there for the second song.
-    expect(await namesAfterUpdate(), {
-      ids[0]: {'axis'},
-      ids[1]: onlyTurnaround,
-    });
-    expect((await namesAfterUpdate(setting: ChordModel.detailed))[ids[0]], onlyTurnaround);
-    await db.chordQueries.savePick(ids[0], ChordModel.detailed);
-    expect((await namesAfterUpdate())[ids[0]], onlyTurnaround);
-  });
+  test(
+    'the names are those of the detailed chords once a song has them, or of its own pick',
+    () async {
+      await seedChords(db, ids[0], _axis);
+      await seedChords(db, ids[0], _turnaround, model: ChordModel.detailed);
+      await seedChords(db, ids[1], _turnaround, model: ChordModel.detailed);
+      const onlyTurnaround = {'turnaround'};
+      await seedChords(db, ids[2], _axis);
+      expect(await namesAfterUpdate(), {
+        ids[0]: onlyTurnaround,
+        ids[1]: onlyTurnaround,
+        ids[2]: {'axis'},
+      });
+      await db.chordQueries.savePick(ids[0], ChordModel.fast);
+      // It has no fast chords.
+      await db.chordQueries.savePick(ids[1], ChordModel.fast);
+      expect(await namesAfterUpdate(), {
+        ids[0]: {'axis'},
+        ids[1]: onlyTurnaround,
+        ids[2]: {'axis'},
+      });
+    },
+  );
 
   test('chords the app no longer shows and missing songs do not count', () async {
     await seedChords(db, ids[0], _axis, songDurationMs: 100000);
@@ -136,12 +145,12 @@ void main() {
         ),
     ];
     final other = repository(known: renamed);
-    expect((await other.load(ChordModel.fast)).waitingSongIds, {ids[0]});
+    expect((await other.load()).waitingSongIds, {ids[0]});
     await other.bringUpToDate();
-    expect((await other.load(ChordModel.fast)).namesBySongId[ids[0]], {'pop'});
+    expect((await other.load()).namesBySongId[ids[0]], {'pop'});
     expect(await db.select(db.songProgressionResults).get(), hasLength(1));
     const strict = ChordProgressionTuning(minShare: 0.9);
-    expect((await repository(tuning: strict).load(ChordModel.fast)).waitingSongIds, {ids[0]});
+    expect((await repository(tuning: strict).load()).waitingSongIds, {ids[0]});
   });
 
   test(
@@ -151,7 +160,7 @@ void main() {
       await seedChords(db, ids[1], _axis);
       final broken = repository(known: [_ThrowsOnce(), ...realKnownProgressions]);
       await broken.bringUpToDate();
-      final loaded = await broken.load(ChordModel.fast);
+      final loaded = await broken.load();
       expect(loaded.namesBySongId, {
         ids[1]: {'axis'},
       });
@@ -175,7 +184,7 @@ void main() {
     await seedChords(db, ids[0], _axis);
     await repository().bringUpToDate();
     final seen = <LibraryProgressions>[];
-    final subscription = repository().watch(ChordModel.fast, const []).listen(seen.add);
+    final subscription = repository().watch(const []).listen(seen.add);
     addTearDown(subscription.cancel);
     Future<void> hideSong(int id) async {
       await db.customUpdate('UPDATE songs SET is_missing = 1 WHERE id = $id', updates: {db.songs});

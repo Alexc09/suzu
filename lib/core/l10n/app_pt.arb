@@ -2361,8 +2361,6 @@
   "allChordsLengthMinutes": "{minutes, plural, =1{{minutes} minuto} other{{minutes} minutos}}",
   "allChordsUnreadable": "{count, plural, =1{{count} música não pode ser lida e fica de fora} other{{count} músicas não podem ser lidas e ficam de fora}}",
   "allChordsUnreadableText": "O Suzu não consegue saber a duração delas, ou o app fechou enquanto as analisava.",
-  "allChordsOtherShown": "Suas músicas agora mostram os acordes no modo {shown}",
-  "allChordsOtherShownText": "Para ver os novos em todo lugar, escolha {model} em Configurações › Acordes.",
   "allChordsCancel": "Cancelar",
   "allChordsStart": "{count, plural, =0{Analisar} =1{Analisar {count} música} other{Analisar {count} músicas}}",
   "chordsNext": "Próximo",

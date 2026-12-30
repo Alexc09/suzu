@@ -10533,16 +10533,6 @@ class AppLocalizationsDe extends AppLocalizations {
       'Suzu kann ihre Länge nicht ermitteln, oder die App wurde beim Analysieren geschlossen.';
 
   @override
-  String allChordsOtherShown(String shown) {
-    return 'Deine Songs zeigen jetzt $shown-Akkorde';
-  }
-
-  @override
-  String allChordsOtherShownText(String model) {
-    return 'Um überall die neuen zu sehen, wähle $model unter Einstellungen › Akkorde.';
-  }
-
-  @override
   String get allChordsCancel => 'Abbrechen';
 
   @override

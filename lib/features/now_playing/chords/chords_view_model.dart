@@ -146,14 +146,17 @@ final chordTimeLeftProvider = Provider.autoDispose.family<Duration?, ChordJob>(
   ),
 );
 
-/// Fast or Detailed for one song; null while the saved chords are being read.
+/// Fast or Detailed for one song; null while the saved chords are being read. Without a pick of its own
+/// a song shows its detailed chords once it has them, also while Fast is the setting (user, 2026-12-30).
+/// The chord progressions of the library follow the same rule (`ProgressionQueries`).
 final songChordChoiceProvider = Provider.autoDispose.family<SongChordChoice?, int>((ref, songId) {
   final setting = ref.watch(chordsSettingsProvider.select((settings) => settings.model));
   final pick = ref.watch(_pickProvider(songId));
   final fast = ref.watch(_workProvider((songId: songId, model: ChordModel.fast)));
   final detailed = ref.watch(_workProvider((songId: songId, model: ChordModel.detailed)));
   if (fast == null || detailed == null || (pick.isLoading && !pick.hasValue)) return null;
-  return SongChordChoice(wanted: pick.value ?? setting, fast: fast, detailed: detailed);
+  final usual = detailed.stage == ChordWorkStage.ready ? ChordModel.detailed : setting;
+  return SongChordChoice(wanted: pick.value ?? usual, fast: fast, detailed: detailed);
 });
 
 /// The chords on the song's beats. Apart from [chordsViewProvider], so that progress of a later

@@ -6,7 +6,6 @@ import 'package:music_player/data/chords/library_progressions_repository.dart';
 import 'package:music_player/data/chords/own_progressions_repository.dart';
 import 'package:music_player/data/database/app_database.dart';
 import 'package:music_player/data/providers.dart';
-import 'package:music_player/platform/models.dart';
 
 import '../test_kit.dart';
 import 'library_progressions_kit.dart';
@@ -151,7 +150,7 @@ void main() {
 
   test('until the songs are worked out again, they keep the names they had', () async {
     final repository = container.read(libraryProgressionsRepositoryProvider);
-    Future<LibraryProgressions> now() => repository.load(ChordModel.fast);
+    Future<LibraryProgressions> now() => repository.load();
     await repository.bringUpToDate();
     final added = await own().add('Rainy day', steps('1* b7* b6* 5*'));
     var library = await now();
@@ -178,7 +177,7 @@ void main() {
     final repository = container.read(libraryProgressionsRepositoryProvider);
     await repository.bringUpToDate();
     await own().change(added, 'Sunday', added.steps);
-    expect((await repository.load(ChordModel.fast)).waitingSongIds, isEmpty);
+    expect((await repository.load()).waitingSongIds, isEmpty);
   });
 
   test(
@@ -195,13 +194,10 @@ void main() {
   test('how many songs repeat a loop that is not saved yet', () async {
     final repository = container.read(libraryProgressionsRepositoryProvider);
     final typed = steps('b6* 5* 1* b7*');
-    expect(await repository.countSongsWith(typed, ChordModel.fast), 1);
-    expect(await repository.countSongsWith(steps('1 2 b3'), ChordModel.fast), 0);
+    expect(await repository.countSongsWith(typed), 1);
+    expect(await repository.countSongsWith(steps('1 2 b3')), 0);
     final saved = await own().add('Rainy day', typed);
-    expect(await repository.countSongsWith(typed, ChordModel.fast, replacesId: saved.id), 1);
-    expect(
-      await repository.countSongsWith(typed, ChordModel.fast, isCancelled: () => true),
-      isNull,
-    );
+    expect(await repository.countSongsWith(typed, replacesId: saved.id), 1);
+    expect(await repository.countSongsWith(typed, isCancelled: () => true), isNull);
   });
 }

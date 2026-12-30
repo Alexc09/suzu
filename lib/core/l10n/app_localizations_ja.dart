@@ -9486,16 +9486,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get allChordsUnreadableText => 'Suzuが長さを判別できないか、解析中にアプリが終了しました。';
 
   @override
-  String allChordsOtherShown(String shown) {
-    return '現在、曲には$shownコードが表示されます';
-  }
-
-  @override
-  String allChordsOtherShownText(String model) {
-    return '新しいコードをすべてで表示するには、「設定」›「コード」で$modelを選んでください。';
-  }
-
-  @override
   String get allChordsCancel => 'キャンセル';
 
   @override

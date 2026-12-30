@@ -2361,8 +2361,6 @@
   "allChordsLengthMinutes": "{minutes, plural, one{{minutes} minute} other{{minutes} minutes}}",
   "allChordsUnreadable": "{count, plural, one{{count} morceau illisible est exclu} other{{count} morceaux illisibles sont exclus}}",
   "allChordsUnreadableText": "Suzu ne peut pas connaître leur durée, ou l’appli s’est fermée pendant leur analyse.",
-  "allChordsOtherShown": "Vos morceaux affichent maintenant les accords {shown}",
-  "allChordsOtherShownText": "Pour voir les nouveaux partout, choisissez {model} dans Paramètres › Accords.",
   "allChordsCancel": "Annuler",
   "allChordsStart": "{count, plural, =0{Analyser} one{Analyser {count} morceau} other{Analyser {count} morceaux}}",
   "chordsNext": "Suivant",

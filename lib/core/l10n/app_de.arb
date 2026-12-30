@@ -2361,8 +2361,6 @@
   "allChordsLengthMinutes": "{minutes, plural, =1{1 Minute} other{{minutes} Minuten}}",
   "allChordsUnreadable": "{count, plural, =1{1 Song ist nicht lesbar und wird ausgelassen} other{{count} Songs sind nicht lesbar und werden ausgelassen}}",
   "allChordsUnreadableText": "Suzu kann ihre Länge nicht ermitteln, oder die App wurde beim Analysieren geschlossen.",
-  "allChordsOtherShown": "Deine Songs zeigen jetzt {shown}-Akkorde",
-  "allChordsOtherShownText": "Um überall die neuen zu sehen, wähle {model} unter Einstellungen › Akkorde.",
   "allChordsCancel": "Abbrechen",
   "allChordsStart": "{count, plural, =0{Analysieren} =1{1 Song analysieren} other{{count} Songs analysieren}}",
   "chordsNext": "Nächster",

@@ -10947,16 +10947,6 @@ class AppLocalizationsRu extends AppLocalizations {
       'Suzu не может определить их длительность, или приложение закрылось во время их анализа.';
 
   @override
-  String allChordsOtherShown(String shown) {
-    return 'Сейчас в ваших песнях аккорды «$shown»';
-  }
-
-  @override
-  String allChordsOtherShownText(String model) {
-    return 'Чтобы видеть новые везде, выберите «$model» в «Настройки › Аккорды».';
-  }
-
-  @override
   String get allChordsCancel => 'Отмена';
 
   @override

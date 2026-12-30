@@ -10467,16 +10467,6 @@ class AppLocalizationsHi extends AppLocalizations {
       'Suzu बता नहीं सकता कि ये कितने लंबे हैं, या इनका विश्लेषण करते समय ऐप बंद हो गया था।';
 
   @override
-  String allChordsOtherShown(String shown) {
-    return 'आपके गानों में अभी $shown कॉर्ड दिखते हैं';
-  }
-
-  @override
-  String allChordsOtherShownText(String model) {
-    return 'नए कॉर्ड हर जगह देखने के लिए सेटिंग › कॉर्ड में $model चुनें।';
-  }
-
-  @override
   String get allChordsCancel => 'रद्द करें';
 
   @override

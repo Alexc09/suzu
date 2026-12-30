@@ -6,13 +6,11 @@ import 'package:drift/drift.dart' show TableUpdateQuery;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../platform/models.dart' show ChordModel;
 import '../config/tuning.dart';
 import '../database/app_database.dart';
 import '../providers.dart';
 import '../queries/own_progression_queries.dart';
 import '../queries/progression_queries.dart';
-import 'chords_settings.dart';
 import 'known_progressions.dart';
 import 'library_progressions.dart';
 import 'own_progression.dart';
@@ -39,34 +37,33 @@ class LibraryProgressionsRepository {
 
   String _rulesKeyOf(List<OwnProgression> own) => progressionRulesKey(_withOwn(own), _tuning);
 
-  /// As they are stored now. [setting]: the chords a song without its own pick shows.
-  Future<LibraryProgressions> load(ChordModel setting) async {
+  /// As they are stored now.
+  Future<LibraryProgressions> load() async {
     final own = await _db.readOwnProgressions();
     return libraryProgressionsOf(
-      await _db.songsByProgressions(setting, _rulesKeyOf(own)),
+      await _db.songsByProgressions(_rulesKeyOf(own)),
       ownIds: {for (final progression in own) progression.id},
     );
   }
 
   /// [load], again after each change of songs and chords; the same progressions are not sent again. [own]:
   /// the user's own as they are now.
-  Stream<LibraryProgressions> watch(ChordModel setting, List<OwnProgression> own) {
+  Stream<LibraryProgressions> watch(List<OwnProgression> own) {
     final ownIds = {for (final progression in own) progression.id};
     return _db
-        .watchSongsByProgressions(setting, _rulesKeyOf(own))
+        .watchSongsByProgressions(_rulesKeyOf(own))
         .map((groups) => libraryProgressionsOf(groups, ownIds: ownIds));
   }
 
   /// Only which progressions the songs have, for what shows no songs; otherwise as [watch].
-  Stream<DetectedProgressions> watchDetected(ChordModel setting, List<OwnProgression> own) =>
-      _db.watchDetectedProgressions(setting, _rulesKeyOf(own));
+  Stream<DetectedProgressions> watchDetected(List<OwnProgression> own) =>
+      _db.watchDetectedProgressions(_rulesKeyOf(own));
 
   /// How many songs would repeat a loop that the user is typing, as they would count once it is saved.
   /// Null when [isCancelled] says that nobody waits for it any more. [replacesId]: the own progression
   /// being edited.
   Future<int?> countSongsWith(
-    List<OwnStep> steps,
-    ChordModel setting, {
+    List<OwnStep> steps, {
     String? replacesId,
     bool Function()? isCancelled,
   }) async {
@@ -79,9 +76,7 @@ class LibraryProgressionsRepository {
     final others = (await _db.readOwnProgressions()).where((own) => own.id != replacesId);
     final known = _withOwn([...others, draft]);
     var count = 0;
-    for (final MapEntry(key: model, value: songIds) in (await _db.songIdsByShownModel(
-      setting,
-    )).entries) {
+    for (final MapEntry(key: model, value: songIds) in (await _db.songIdsByShownModel()).entries) {
       for (final step in songIds.slices(_songsPerStep)) {
         if (isCancelled?.call() ?? false) return null;
         final chords = await _db.savedChordTexts(step);
@@ -231,27 +226,21 @@ final hasProgressionsFailedProvider = Provider<bool>(
 /// The progressions of all songs with chords, live; equal ones are not sent again. For what shows or
 /// picks songs by them: it takes a moment in a large library, [detectedProgressionsProvider] does not.
 final libraryProgressionsProvider = StreamProvider<LibraryProgressions>(
-  (ref) => _live(ref, (repository, setting, own) => repository.watch(setting, own)),
+  (ref) => _live(ref, (repository, own) => repository.watch(own)),
 );
 
 /// Which progressions the songs have, live, for a number of them.
 final detectedProgressionsProvider = StreamProvider<DetectedProgressions>(
-  (ref) => _live(ref, (repository, setting, own) => repository.watchDetected(setting, own)),
+  (ref) => _live(ref, (repository, own) => repository.watchDetected(own)),
 );
 
 /// The first use starts the updater but does not wait for it: names it has still to work out come in
 /// later.
 Stream<T> _live<T>(
   Ref ref,
-  Stream<T> Function(
-    LibraryProgressionsRepository repository,
-    ChordModel setting,
-    List<OwnProgression> own,
-  )
-  watch,
+  Stream<T> Function(LibraryProgressionsRepository repository, List<OwnProgression> own) watch,
 ) async* {
   ref.listen(progressionsUpdaterProvider, (_, _) {});
-  final setting = ref.watch(chordsSettingsProvider.select((settings) => settings.model));
   final repository = ref.watch(libraryProgressionsRepositoryProvider);
-  yield* watch(repository, setting, await ref.watch(ownProgressionsProvider.future));
+  yield* watch(repository, await ref.watch(ownProgressionsProvider.future));
 }

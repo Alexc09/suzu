@@ -14286,18 +14286,6 @@ abstract class AppLocalizations {
   /// **'Suzu can’t tell how long they are, or the app closed while analysing them.'**
   String get allChordsUnreadableText;
 
-  /// When the user picks the other kind than the one in Settings › Chords.
-  ///
-  /// In en, this message translates to:
-  /// **'Your songs show {shown} chords now'**
-  String allChordsOtherShown(String shown);
-
-  /// No description provided for @allChordsOtherShownText.
-  ///
-  /// In en, this message translates to:
-  /// **'To see the new ones everywhere, pick {model} in Settings › Chords.'**
-  String allChordsOtherShownText(String model);
-
   /// No description provided for @allChordsCancel.
   ///
   /// In en, this message translates to:

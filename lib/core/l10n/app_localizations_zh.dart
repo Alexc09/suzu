@@ -9534,16 +9534,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get allChordsUnreadableText => 'Suzu 无法得知它们的时长，或应用在分析它们时关闭了。';
 
   @override
-  String allChordsOtherShown(String shown) {
-    return '你的歌曲现在显示“$shown”和弦';
-  }
-
-  @override
-  String allChordsOtherShownText(String model) {
-    return '要在各处看到新和弦，请在设置 › 和弦中选择“$model”。';
-  }
-
-  @override
   String get allChordsCancel => '取消';
 
   @override

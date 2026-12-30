@@ -30,7 +30,7 @@ const ChordWork noChordWork = (stage: ChordWorkStage.missing, progress: 0);
 class SongChordChoice {
   const SongChordChoice({required this.wanted, required this.fast, required this.detailed});
 
-  /// The song's own pick, otherwise the setting.
+  /// The song's own pick, otherwise Detailed when that is there, otherwise the setting.
   final ChordModel wanted;
   final ChordWork fast;
   final ChordWork detailed;

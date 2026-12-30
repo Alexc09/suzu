@@ -2361,8 +2361,6 @@
   "allChordsLengthMinutes": "{minutes, plural, =1{{minutes} मिनट} other{{minutes} मिनट}}",
   "allChordsUnreadable": "{count, plural, =1{{count} गाना पढ़ा नहीं जा सकता और छोड़ा गया है} other{{count} गाने पढ़े नहीं जा सकते और छोड़े गए हैं}}",
   "allChordsUnreadableText": "Suzu बता नहीं सकता कि ये कितने लंबे हैं, या इनका विश्लेषण करते समय ऐप बंद हो गया था।",
-  "allChordsOtherShown": "आपके गानों में अभी {shown} कॉर्ड दिखते हैं",
-  "allChordsOtherShownText": "नए कॉर्ड हर जगह देखने के लिए सेटिंग › कॉर्ड में {model} चुनें।",
   "allChordsCancel": "रद्द करें",
   "allChordsStart": "{count, plural, =0{विश्लेषण करें} =1{{count} गाने का विश्लेषण करें} other{{count} गानों का विश्लेषण करें}}",
   "chordsNext": "अगला",

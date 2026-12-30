@@ -2361,8 +2361,6 @@
   "allChordsLengthMinutes": "{minutes, plural, other{{minutes} 分钟}}",
   "allChordsUnreadable": "{count, plural, other{{count} 首歌曲无法读取，未包含在内}}",
   "allChordsUnreadableText": "Suzu 无法得知它们的时长，或应用在分析它们时关闭了。",
-  "allChordsOtherShown": "你的歌曲现在显示“{shown}”和弦",
-  "allChordsOtherShownText": "要在各处看到新和弦，请在设置 › 和弦中选择“{model}”。",
   "allChordsCancel": "取消",
   "allChordsStart": "{count, plural, =0{分析} other{分析 {count} 首歌曲}}",
   "chordsNext": "下一个",
