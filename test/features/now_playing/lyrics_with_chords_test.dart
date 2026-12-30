@@ -105,6 +105,30 @@ void main() {
     await kit.close();
   });
 
+  testWidgets('the names are in the notation picked', (tester) async {
+    usePhoneWindow(tester);
+    for (final (notation, isShort) in [('full', false), ('jazz', true)]) {
+      final kit = ChordsKit(tester);
+      await kit.open(
+        chords: usualChords,
+        positionMs: 4500,
+        opensChords: false,
+        lrc: madeUpLrc,
+        saved: {'chords.isWithLyrics': true, 'chords.notation': notation},
+      );
+      await openLyrics(tester, kit);
+      final names = [
+        for (final text in tester.widgetList<RichText>(
+          find.descendant(of: find.byType(LyricChordNames), matching: find.byType(RichText)),
+        ))
+          text.text.toPlainText().replaceAll('\uFFFC', ''),
+      ];
+      expect(names, contains(isShort ? 'BM7' : 'Bmaj7'));
+      expect(names, contains('Gm7'));
+      await kit.close();
+    }
+  });
+
   testWidgets('no chip before the analysis or for lyrics without times', (tester) async {
     usePhoneWindow(tester);
     for (final (chords, lrc) in [(null, madeUpLrc), (usualChords, 'Words without any times')]) {

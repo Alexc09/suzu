@@ -10726,11 +10726,22 @@ class AppLocalizationsEs extends AppLocalizations {
   String get chordsLeftHandedText => 'Voltea las posiciones';
 
   @override
-  String get chordsShowNumbers => 'Mostrar números';
+  String get chordsInTable => 'En la tabla';
 
   @override
-  String get chordsShowNumbersText =>
-      'Debajo de cada acorde, su número en la tonalidad, como I, IV o ii7';
+  String get chordsInTableBoth => 'Ambos';
+
+  @override
+  String get chordsInTableNumbers => 'Números';
+
+  @override
+  String get chordsNotation => 'Notación';
+
+  @override
+  String get chordsNotationFull => 'Completa';
+
+  @override
+  String get chordsNotationJazz => 'Jazz';
 
   @override
   String chordsSpokenNumber(String number) {

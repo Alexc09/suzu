@@ -9689,10 +9689,22 @@ class AppLocalizationsKo extends AppLocalizations {
   String get chordsLeftHandedText => '운지를 좌우로 뒤집어요';
 
   @override
-  String get chordsShowNumbers => '숫자 표시';
+  String get chordsInTable => '표에 표시';
 
   @override
-  String get chordsShowNumbersText => '각 코드 아래에 키에서의 번호를 표시해요(예: I, IV, ii7)';
+  String get chordsInTableBoth => '둘 다';
+
+  @override
+  String get chordsInTableNumbers => '숫자';
+
+  @override
+  String get chordsNotation => '표기법';
+
+  @override
+  String get chordsNotationFull => '전체';
+
+  @override
+  String get chordsNotationJazz => '재즈';
 
   @override
   String chordsSpokenNumber(String number) {

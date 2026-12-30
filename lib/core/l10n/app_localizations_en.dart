@@ -10664,11 +10664,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chordsLeftHandedText => 'Turns the shapes around';
 
   @override
-  String get chordsShowNumbers => 'Show numbers';
+  String get chordsInTable => 'In the table';
 
   @override
-  String get chordsShowNumbersText =>
-      'Under each chord, its number in the key, such as I, IV or ii7';
+  String get chordsInTableBoth => 'Both';
+
+  @override
+  String get chordsInTableNumbers => 'Numbers';
+
+  @override
+  String get chordsNotation => 'Notation';
+
+  @override
+  String get chordsNotationFull => 'Full';
+
+  @override
+  String get chordsNotationJazz => 'Jazz';
 
   @override
   String chordsSpokenNumber(String number) {

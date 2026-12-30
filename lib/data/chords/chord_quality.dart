@@ -17,6 +17,15 @@ const int semitonesInOctave = 12;
 /// Higher than this above the root, a note moves down an octave so one hand can reach the chord.
 const int _highestNoteAboveRoot = 15;
 
+/// How the app writes chord names.
+enum ChordNotation {
+  /// Cmaj7, Cdim, Cm7♭5, Caug.
+  full,
+
+  /// CM7, C°, Cø, C+.
+  jazz,
+}
+
 /// Base of a kind: its notes above the root, and what is written after the root.
 const Map<String, ({List<int> notes, String text})> _bases = {
   '': (notes: [0, 4, 7], text: ''),
@@ -46,13 +55,25 @@ const Map<String, ({List<int> notes, String text})> _bases = {
   'm69': (notes: [0, 3, 7, 9, 14], text: 'm6/9'),
 };
 
+/// The bases that [ChordNotation.jazz] writes in another way.
+const Map<String, String> _jazzTexts = {
+  'M7': 'M7',
+  'mM7': 'm(M7)',
+  'dim': '°',
+  'dim7': '°7',
+  'm7-5': 'ø',
+  'aug': '+',
+  'aug7': '+7',
+  'augM7': '+(M7)',
+};
+
 const Map<String, int> _addedNotes = {
   'b9': 13, '9': 14, '#9': 15, '11': 17, '#11': 18, 'b13': 20, '13': 21, //
 };
 
 /// What a kind of chord is made of.
 class ChordQuality {
-  const ChordQuality._(this.name, this.notes, this.text);
+  const ChordQuality._(this.name, this.notes);
 
   /// The analysis' own name.
   final String name;
@@ -61,19 +82,42 @@ class ChordQuality {
   final List<int> notes;
 
   /// What is written after the root, with ♯ and ♭.
-  final String text;
-
-  /// [text] without what is in brackets, in the analysis' name and as written: m(maj7) is m.
-  String get textWithoutBrackets {
-    final bracket = name.indexOf('(');
-    final base = _bases[bracket < 0 ? name : name.substring(0, bracket)]!.text;
-    return base.replaceFirst(RegExp(r'\(.*\)'), '');
+  String text([ChordNotation notation = ChordNotation.full]) {
+    final base = _baseText(notation);
+    // 7(9,13) is written 13: the highest plain number takes the 7's place, changed ones follow.
+    final plain = _added.where((note) => int.tryParse(note) != null).lastOrNull;
+    final changed = _added.where((note) => int.tryParse(note) == null);
+    return (plain == null ? base : base.replaceFirst('7', plain)) +
+        changed.map((note) => note.replaceFirst('b', '♭').replaceFirst('#', '♯')).join();
   }
 
+  /// [text] without what is in brackets, in the analysis' name and as written: m(maj7) is m.
+  String textWithoutBrackets([ChordNotation notation = ChordNotation.full]) =>
+      _baseText(notation).replaceFirst(RegExp(r'\(.*\)'), '');
+
   /// [text] for a small place: C9 is as short as C7, and says more.
-  String get shortText {
-    final plain = textWithoutBrackets;
-    return plain.length < text.length ? plain : text;
+  String shortText([ChordNotation notation = ChordNotation.full]) {
+    final full = text(notation);
+    final plain = textWithoutBrackets(notation);
+    return plain.length < full.length ? plain : full;
+  }
+
+  String _baseText(ChordNotation notation) {
+    final base = _baseNameOf(name);
+    return switch (notation) {
+      ChordNotation.full => _bases[base]!.text,
+      ChordNotation.jazz => _jazzTexts[base] ?? _bases[base]!.text,
+    };
+  }
+
+  /// The notes in the brackets of [name]: 9 and 13 for 7(9,13).
+  List<String> get _added => _addedIn(name);
+
+  static String _baseNameOf(String name) => name.split('(').first;
+
+  static List<String> _addedIn(String name) {
+    final bracket = name.indexOf('(');
+    return bracket < 0 ? const [] : name.substring(bracket + 1, name.length - 1).split(',');
   }
 
   /// The same notes inside one octave.
@@ -88,25 +132,13 @@ class ChordQuality {
   /// A name this app does not know reads as major: the root is still right.
   static ChordQuality of(String name) => _known[name] ?? _known['']!;
 
-  static ChordQuality _parse(String name) {
-    final bracket = name.indexOf('(');
-    final base = _bases[bracket < 0 ? name : name.substring(0, bracket)]!;
-    if (bracket < 0) return ChordQuality._(name, base.notes, base.text);
-    final added = name.substring(bracket + 1, name.length - 1).split(',');
-    // 7(9,13) is written 13: the highest plain number takes the 7's place, changed ones follow.
-    final plain = added.where((note) => int.tryParse(note) != null).lastOrNull;
-    final changed = added.where((note) => int.tryParse(note) == null);
-    final text =
-        (plain == null ? base.text : base.text.replaceFirst('7', plain)) +
-        changed.map((note) => note.replaceFirst('b', '♭').replaceFirst('#', '♯')).join();
-    return ChordQuality._(name, [
-      ...base.notes,
-      for (final note in added)
-        _addedNotes[note]! > _highestNoteAboveRoot
-            ? _addedNotes[note]! - semitonesInOctave
-            : _addedNotes[note]!,
-    ], text);
-  }
+  static ChordQuality _parse(String name) => ChordQuality._(name, [
+    ..._bases[_baseNameOf(name)]!.notes,
+    for (final note in _addedIn(name))
+      _addedNotes[note]! > _highestNoteAboveRoot
+          ? _addedNotes[note]! - semitonesInOctave
+          : _addedNotes[note]!,
+  ]);
 }
 
 /// The chord to show instead when [name] has no shape: the fullest of [available] with only notes

@@ -22,6 +22,7 @@ class ChordNameText extends StatelessWidget {
     this.alignment = Alignment.center,
     this.restShare = 0.46,
     this.shorterNames = const [],
+    this.spoken,
   });
 
   final ChordName name;
@@ -33,8 +34,10 @@ class ChordNameText extends StatelessWidget {
   final double restShare;
 
   /// Shown instead where [name] would be under [smallestText]: the first one that fits, else the last.
-  /// The screen reader always says [name].
   final List<ChordName> shorterNames;
+
+  /// For the screen reader, when [name] is a numeral. Null: [name] in full.
+  final String? spoken;
 
   static const double smallestText = 12;
 
@@ -42,13 +45,18 @@ class ChordNameText extends StatelessWidget {
   static const double _restGap = 0.04;
   static const double _restLetterSpacing = -0.01;
 
+  /// ° and ø are low letters without a stem: as small as the rest they are hard to read, and ° hangs
+  /// half way down the root.
+  static const double _smallSignGrowth = 1.45;
+  static final RegExp _smallSign = RegExp('^[°ø]');
+
   /// `.ch-root .ch-sign`: the root's sign is smaller and stands higher.
   static const double _rootSignHeight = 0.56;
   static const double _rootSignRise = 0.24;
 
   @override
   Widget build(BuildContext context) => Semantics(
-    label: spokenChord(AppLocalizations.of(context), name),
+    label: spoken ?? spokenChord(AppLocalizations.of(context), name),
     excludeSemantics: true,
     child: shorterNames.isEmpty
         ? _drawn(name)
@@ -66,10 +74,15 @@ class ChordNameText extends StatelessWidget {
     final smallest = name.rest.isEmpty ? size : size * restShare;
     final width =
         widthOf(name.root, AppChordsText.name(size), signHeight: _rootSignHeight) +
-        widthOf(name.rest, AppChordsText.name(size * restShare)) +
+        widthOf(_signOf(name), AppChordsText.name(_signSize)) +
+        widthOf(_afterSign(name), AppChordsText.name(size * restShare)) +
         size * restShare * _restGap;
     return smallest * min(1, room / width) >= min(smallestText, smallest);
   }
+
+  static String _signOf(ChordName name) => _smallSign.stringMatch(name.rest) ?? '';
+  static String _afterSign(ChordName name) => name.rest.substring(_signOf(name).length);
+  double get _signSize => min(size, size * restShare * _smallSignGrowth);
 
   /// How wide [text] is in one line, with its signs drawn.
   static double widthOf(String text, TextStyle style, {double signHeight = chordSignHeight}) {
@@ -103,7 +116,8 @@ class ChordNameText extends StatelessWidget {
       signHeight: _rootSignHeight,
       signRise: _rootSignRise,
     );
-    final rest = chordTextSpans(name.rest, size: restSize, color: color);
+    final rest = chordTextSpans(_afterSign(name), size: restSize, color: color);
+    final sign = _signOf(name);
     return FittedBox(
       fit: BoxFit.scaleDown,
       alignment: alignment,
@@ -114,6 +128,11 @@ class ChordNameText extends StatelessWidget {
             ...root,
             if (name.rest.isNotEmpty) ...[
               WidgetSpan(child: SizedBox(width: restSize * _restGap)),
+              if (sign.isNotEmpty)
+                TextSpan(
+                  text: sign,
+                  style: restStyle.copyWith(fontSize: _signSize),
+                ),
               TextSpan(style: restStyle, children: rest),
             ],
           ],

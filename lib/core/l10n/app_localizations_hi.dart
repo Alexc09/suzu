@@ -10674,10 +10674,22 @@ class AppLocalizationsHi extends AppLocalizations {
   String get chordsLeftHandedText => 'शेप को उलटा करता है';
 
   @override
-  String get chordsShowNumbers => 'संख्याएँ दिखाएँ';
+  String get chordsInTable => 'तालिका में';
 
   @override
-  String get chordsShowNumbersText => 'हर कॉर्ड के नीचे स्केल में उसकी संख्या, जैसे I, IV या ii7';
+  String get chordsInTableBoth => 'दोनों';
+
+  @override
+  String get chordsInTableNumbers => 'संख्याएँ';
+
+  @override
+  String get chordsNotation => 'लिखने का तरीका';
+
+  @override
+  String get chordsNotationFull => 'पूरा';
+
+  @override
+  String get chordsNotationJazz => 'जैज़';
 
   @override
   String chordsSpokenNumber(String number) {

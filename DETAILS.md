@@ -361,11 +361,16 @@ Shapes for guitar, ukulele, bass and piano come from tables (`lib/data/chords/ch
 `chord_shapes.dart`). The chords move with the Pitch setting: with Pitch at +2 semitones, a C is shown as a D. A capo
 then takes its frets off what the hand holds (`shown_chords.dart`, `chords_settings.dart`).
 
-**Numbers under the names.** "Show numbers" in the sheet Chords view (Overview › Table, off at first) writes each
-chord's Roman numeral under its name (`lib/data/chords/chord_numerals.dart`): upper case for major, lower case for minor
-and diminished, then the kind of chord, such as V7, ii7, vii° or ii7♭5. The bass note of a slash chord is left out. They
+**Numbers in the table.** "In the table" in the sheet Chords view (Overview › Table) has three choices: "Chords" (at
+first), "Both", with each chord's Roman numeral under its name, and "Numbers", with the numeral in the name's place
+(`lib/data/chords/chord_numerals.dart`): upper case for major, lower case for minor and diminished, then the kind of
+chord, such as V7, ii7, vii° or ii7♭5. The bass note of a slash chord is left out. They
 count from the same key as the numbers of the chord progressions below: in C minor, Cm is i, E♭ is III and A is ♯VI. So
-Pitch never changes them. A song without a key has none.
+Pitch never changes them. A song without a key has none, and its table shows the names.
+
+**Notation.** "Notation" in the same sheet is for every chord name and numeral of the app (`ChordNotation` in
+`lib/data/chords/chord_quality.dart`): "Cmaj7, Cdim" (at first) or "CM7, C°", the short signs of jazz: maj7 is M7, dim is
+°, m7♭5 is ø and aug is +. The rest, such as m7, sus4 and 6, is the same in both, and so is what the screen reader says.
 
 ### Chord progressions
 

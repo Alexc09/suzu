@@ -34,7 +34,7 @@ class ChordMoment {
   TimelineChord? get next => chords.timeline.nextOf(index);
 }
 
-/// The chord's name, or "No chord".
+/// The chord's name, or its numeral in the name's place, or "No chord".
 class ItemName extends StatelessWidget {
   const ItemName({
     super.key,
@@ -69,7 +69,8 @@ class ItemName extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final name = chords.nameOf(item);
+    final labels = chords.labelsOf(item);
+    final name = labels.firstOrNull;
     return SizedBox(
       height: height,
       width: fillsWidth ? double.infinity : null,
@@ -90,7 +91,8 @@ class ItemName extends StatelessWidget {
                 size: size,
                 color: color,
                 alignment: alignment,
-                shorterNames: canShorten ? chords.namesOf(item).skip(1).toList() : const [],
+                shorterNames: canShorten ? labels.skip(1).toList() : const [],
+                spoken: spokenLabel(AppLocalizations.of(context), chords, item),
               ),
       ),
     );

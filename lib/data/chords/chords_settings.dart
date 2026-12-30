@@ -4,13 +4,19 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../platform/models.dart' show ChordModel;
 import '../settings/key_value_settings.dart';
 import '../settings/settings_providers.dart';
+import 'chord_quality.dart' show ChordNotation;
 import 'chord_shapes.dart';
+
+export 'chord_quality.dart' show ChordNotation;
 
 /// How the shapes are shown.
 enum ChordStyle { bigChord, cards, table }
 
 /// How Overview (only the chords, no shapes) is shown.
 enum ChordOverview { table, bigLetters }
+
+/// What the table of Overview writes for a chord: its name, its Roman numeral in the key, or both.
+enum ChordTableLabels { chords, both, numbers }
 
 /// Capo: 0 is off.
 const int maxCapoFret = 7;
@@ -23,7 +29,8 @@ class ChordsSettings {
     this.instrument = ChordInstrument.guitar,
     this.style = ChordStyle.bigChord,
     this.overview = ChordOverview.table,
-    this.showsNumbers = false,
+    this.tableLabels = ChordTableLabels.chords,
+    this.notation = ChordNotation.full,
     this.guitarCapo = 0,
     this.ukuleleCapo = 0,
     this.isLeftHanded = false,
@@ -36,9 +43,8 @@ class ChordsSettings {
   final ChordInstrument instrument;
   final ChordStyle style;
   final ChordOverview overview;
-
-  /// The table of Overview: each chord's Roman numeral in the key under its name.
-  final bool showsNumbers;
+  final ChordTableLabels tableLabels;
+  final ChordNotation notation;
   final int guitarCapo;
   final int ukuleleCapo;
   final bool isLeftHanded;
@@ -72,7 +78,8 @@ class ChordsSettings {
     ChordInstrument? instrument,
     ChordStyle? style,
     ChordOverview? overview,
-    bool? showsNumbers,
+    ChordTableLabels? tableLabels,
+    ChordNotation? notation,
     int? guitarCapo,
     int? ukuleleCapo,
     bool? isLeftHanded,
@@ -83,7 +90,8 @@ class ChordsSettings {
     instrument: instrument ?? this.instrument,
     style: style ?? this.style,
     overview: overview ?? this.overview,
-    showsNumbers: showsNumbers ?? this.showsNumbers,
+    tableLabels: tableLabels ?? this.tableLabels,
+    notation: notation ?? this.notation,
     guitarCapo: guitarCapo ?? this.guitarCapo,
     ukuleleCapo: ukuleleCapo ?? this.ukuleleCapo,
     isLeftHanded: isLeftHanded ?? this.isLeftHanded,
@@ -96,7 +104,8 @@ class ChordsSettings {
     'chords.instrument': instrument.name,
     'chords.style': style.name,
     'chords.overview': overview.name,
-    'chords.showsNumbers': showsNumbers,
+    'chords.tableLabels': tableLabels.name,
+    'chords.notation': notation.name,
     'chords.guitarCapo': guitarCapo,
     'chords.ukuleleCapo': ukuleleCapo,
     'chords.isLeftHanded': isLeftHanded,
@@ -135,7 +144,8 @@ class ChordsSettingsStore {
       instrument: choice('chords.instrument', ChordInstrument.values),
       style: choice('chords.style', ChordStyle.values),
       overview: choice('chords.overview', ChordOverview.values),
-      showsNumbers: flag('chords.showsNumbers'),
+      tableLabels: choice('chords.tableLabels', ChordTableLabels.values),
+      notation: choice('chords.notation', ChordNotation.values),
       guitarCapo: fret('chords.guitarCapo'),
       ukuleleCapo: fret('chords.ukuleleCapo'),
       isLeftHanded: flag('chords.isLeftHanded'),

@@ -9677,10 +9677,22 @@ class AppLocalizationsJa extends AppLocalizations {
   String get chordsLeftHandedText => '押さえ方の図を左右反転します';
 
   @override
-  String get chordsShowNumbers => '数字を表示';
+  String get chordsInTable => '表の表示';
 
   @override
-  String get chordsShowNumbersText => '各コードの下に、キーの中での番号を表示します（I、IV、ii7など）';
+  String get chordsInTableBoth => '両方';
+
+  @override
+  String get chordsInTableNumbers => '数字';
+
+  @override
+  String get chordsNotation => '表記';
+
+  @override
+  String get chordsNotationFull => '標準';
+
+  @override
+  String get chordsNotationJazz => 'ジャズ';
 
   @override
   String chordsSpokenNumber(String number) {

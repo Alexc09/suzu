@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:music_player/core/widgets/settings_group.dart';
+import 'package:music_player/core/glass/glass.dart';
+import 'package:music_player/data/chords/chord_numerals.dart';
 import 'package:music_player/data/chords/chords_settings.dart';
 import 'package:music_player/data/playback/speed_pitch_controller.dart';
 import 'package:music_player/data/settings/settings_providers.dart';
@@ -32,7 +33,9 @@ void main() {
   setUpAll(loadAppFonts);
 
   const table = {'chords.isOverview': true, 'chords.overview': 'table'};
-  const numbered = {...table, 'chords.showsNumbers': true};
+  const numbered = {...table, 'chords.tableLabels': 'both'};
+  const onlyNumbers = {...table, 'chords.tableLabels': 'numbers'};
+  const jazz = {'chords.notation': 'jazz'};
 
   /// The numeral of one place, with its signs, as the numerals say it.
   List<String> numeralsIn(WidgetTester tester, Finder place) => [
@@ -52,46 +55,133 @@ void main() {
     return texts.last.text.toPlainText();
   }
 
-  testWidgets('the switch is under Overview, for the table only; off at first, and saved', (
+  /// What stands in the names' places, in full.
+  List<String> labelsIn(WidgetTester tester, Finder place) => [
+    for (final each in tester.widgetList<ChordNameText>(
+      find.descendant(of: place, matching: find.byType(ChordNameText)),
+    ))
+      each.name.root + each.name.rest,
+  ];
+  Future<void> openSheet(WidgetTester tester, ChordsKit kit) async {
+    showChordsViewSheet(tester.element(find.byType(Scaffold).first)).ignore();
+    await kit.settle();
+  }
+
+  Future<void> pick(WidgetTester tester, ChordsKit kit, Finder choice, String word) async {
+    final option = find.descendant(of: choice, matching: find.text(word));
+    await tester.ensureVisible(option);
+    await tester.pump();
+    await tester.tap(option);
+    await kit.settle();
+  }
+
+  final labelsChoice = find.byType(GlassChoice<ChordTableLabels>);
+  final notationChoice = find.byType(GlassChoice<ChordNotation>);
+
+  testWidgets('Chords, Both or Numbers: under Overview, for the table only, and saved', (
     tester,
   ) async {
     usePhoneWindow(tester);
     final kit = ChordsKit(tester);
-    await kit.open(chords: usualChords, saved: table);
-    expect(numeralsIn(tester, find.byType(ChordTable)), everyElement(isEmpty));
-    final bandBefore = tester.getSize(find.byType(ChordBand));
-    showChordsViewSheet(tester.element(find.byType(ChordTable))).ignore();
-    await kit.settle();
-    final row = find.widgetWithText(SettingsSwitchRow, 'Show numbers');
-    expect(tester.widget<SettingsSwitchRow>(row).value, isFalse);
-    await tester.tap(row);
-    await kit.settle();
-    expect(kit.settings.showsNumbers, isTrue);
-    expect(numeralsIn(tester, find.byType(ChordTable)), contains('IVmaj7'));
+    await kit.open(chords: usualChords, positionMs: 4100, saved: table);
+    final band = find.byType(ChordBand);
+    expect(labelsIn(tester, band), ['B♭maj7', 'Gm7']);
+    expect(numeralsIn(tester, band), everyElement(isEmpty));
+    final bandBefore = tester.getSize(band);
+    await openSheet(tester, kit);
     final store = kit.container.read(keyValueSettingsProvider);
-    expect((await store.readAll())['chords.showsNumbers'], isTrue);
+    Future<Object?> saved() async => (await store.readAll())['chords.tableLabels'];
+
+    await pick(tester, kit, labelsChoice, 'Both');
+    expect(kit.settings.tableLabels, ChordTableLabels.both);
+    expect(await saved(), 'both');
+    expect(labelsIn(tester, band), ['B♭maj7', 'Gm7']);
+    expect(numeralsIn(tester, band), ['IVmaj7', 'ii7']);
+
+    await pick(tester, kit, labelsChoice, 'Numbers');
+    expect(await saved(), 'numbers');
+    expect(labelsIn(tester, band), ['IVmaj7', 'ii7']);
+    expect(labelsIn(tester, box(8)), ['IVmaj7']);
+    expect(tester.getSize(band), bandBefore);
+
+    await tester.ensureVisible(find.text('Big letters'));
     await tester.tap(find.text('Big letters'));
     await kit.settle();
-    expect(row, findsNothing);
+    expect(labelsChoice, findsNothing);
+    expect(notationChoice, findsOneWidget);
     await tester.tap(find.text('Table'));
     await kit.settle();
-    await tester.tap(row);
-    await kit.settle();
-    expect(kit.settings.showsNumbers, isFalse);
-    expect((await store.readAll())['chords.showsNumbers'], isFalse);
-    expect(tester.getSize(find.byType(ChordBand)), bandBefore);
+    await pick(tester, kit, labelsChoice, 'Chords');
+    expect(await saved(), 'chords');
+    expect(labelsIn(tester, band), ['B♭maj7', 'Gm7']);
+    expect(tester.getSize(band), bandBefore);
+    await tester.ensureVisible(find.text('Shapes'));
     await tester.tap(find.text('Shapes'));
     await kit.settle();
-    expect(row, findsNothing);
+    expect(labelsChoice, findsNothing);
+    expect(notationChoice, findsOneWidget);
     await kit.close();
   });
 
-  testWidgets('a saved switch is read, also by the settings store', (tester) async {
+  testWidgets('Notation changes names and numerals at once, and is saved', (tester) async {
+    final semantics = tester.ensureSemantics();
     usePhoneWindow(tester);
     final kit = ChordsKit(tester);
-    await kit.open(chords: usualChords, saved: numbered);
-    expect((await kit.container.read(chordsSettingsStoreProvider).read()).showsNumbers, isTrue);
-    expect(kit.settings, isNot(kit.settings.copyWith(showsNumbers: false)));
+    await kit.open(chords: usualChords, positionMs: 4100, saved: numbered);
+    await openSheet(tester, kit);
+    await pick(tester, kit, notationChoice, 'CM7, C°');
+    expect(kit.settings.notation, ChordNotation.jazz);
+    final store = kit.container.read(keyValueSettingsProvider);
+    expect((await store.readAll())['chords.notation'], 'jazz');
+    final band = find.byType(ChordBand);
+    expect(labelsIn(tester, band), ['B♭M7', 'Gm7']);
+    expect(numeralsIn(tester, band), ['IVM7', 'ii7']);
+    expect(find.bySemanticsLabel('Full'), findsOneWidget);
+    expect(find.bySemanticsLabel('Jazz'), findsOneWidget);
+    await pick(tester, kit, notationChoice, 'Cmaj7, Cdim');
+    expect((await store.readAll())['chords.notation'], 'full');
+    expect(labelsIn(tester, band), ['B♭maj7', 'Gm7']);
+    await kit.close();
+    semantics.dispose();
+  });
+
+  testWidgets('saved choices are read, also by the settings store', (tester) async {
+    usePhoneWindow(tester);
+    final kit = ChordsKit(tester);
+    await kit.open(chords: usualChords, saved: {...onlyNumbers, ...jazz});
+    final read = await kit.container.read(chordsSettingsStoreProvider).read();
+    expect(read.tableLabels, ChordTableLabels.numbers);
+    expect(read.notation, ChordNotation.jazz);
+    expect(read, kit.settings);
+    expect(read, isNot(read.copyWith(tableLabels: ChordTableLabels.both)));
+    expect(read, isNot(read.copyWith(notation: ChordNotation.full)));
+    await kit.close();
+  });
+
+  testWidgets('jazz in every view of Shapes, in Big letters and in the capo line', (tester) async {
+    usePhoneWindow(tester);
+    for (final view in const [
+      {'chords.style': 'bigChord'},
+      {'chords.style': 'cards'},
+      {'chords.style': 'table'},
+      {'chords.isOverview': true, 'chords.overview': 'bigLetters'},
+    ]) {
+      final kit = ChordsKit(tester);
+      await kit.open(chords: usualChords, positionMs: 4100, saved: {...view, ...jazz});
+      final labels = labelsIn(tester, find.byType(Scaffold).first);
+      expect(labels, contains('B♭M7'), reason: '$view');
+      expect(labels.join(), isNot(contains('maj')), reason: '$view');
+      await kit.close();
+    }
+    final kit = ChordsKit(tester);
+    await kit.open(
+      chords: usualChords,
+      positionMs: 4100,
+      saved: {...jazz, 'chords.style': 'table', 'chords.guitarCapo': 3},
+    );
+    expect(labelsIn(tester, find.byType(ChordBand)).first, 'GM7');
+    expect(find.textContaining('M7', findRichText: true), findsWidgets);
+    expect(find.textContaining('maj', findRichText: true), findsNothing);
     await kit.close();
   });
 
@@ -147,26 +237,30 @@ void main() {
     await kit.close();
   });
 
-  testWidgets('a song without a key looks as with the switch off', (tester) async {
+  testWidgets('a song without a key shows the names', (tester) async {
     usePhoneWindow(tester);
     final chords = SongChords(
       model: usualChords.model,
       beats: usualChords.beats,
       chords: usualChords.chords,
     );
-    final kit = ChordsKit(tester);
-    await kit.open(chords: chords, positionMs: 4100, saved: numbered);
-    expect(find.byType(ChordTable), findsOneWidget);
-    expect(numeralsIn(tester, find.byType(ChordTable)), everyElement(isEmpty));
-    expect(tester.getSize(find.byType(ChordBand)).height, 76);
-    expect(tester.takeException(), isNull);
-    await kit.close();
+    // Without a key names have sharps.
+    for (final saved in [numbered, onlyNumbers]) {
+      final kit = ChordsKit(tester);
+      await kit.open(chords: chords, positionMs: 4100, saved: saved);
+      expect(numeralsIn(tester, find.byType(ChordTable)), everyElement(isEmpty));
+      expect(labelsIn(tester, find.byType(ChordBand)), ['A♯maj7', 'Gm7']);
+      expect(labelsIn(tester, box(8)), ['A♯maj7']);
+      expect(tester.getSize(find.byType(ChordBand)).height, 76);
+      expect(tester.takeException(), isNull);
+      await kit.close();
+    }
   });
 
   testWidgets('the table under Shapes and Big letters have none', (tester) async {
     usePhoneWindow(tester);
     for (final other in [
-      {'chords.style': 'table', 'chords.showsNumbers': true},
+      {'chords.style': 'table', 'chords.tableLabels': 'both'},
       {...numbered, 'chords.overview': 'bigLetters'},
     ]) {
       final kit = ChordsKit(tester);
@@ -198,6 +292,28 @@ void main() {
     semantics.dispose();
   });
 
+  testWidgets('only numbers: the screen reader says the number first, then the name', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    usePhoneWindow(tester);
+    final kit = ChordsKit(tester);
+    await kit.open(
+      chords: madeUpChords([(5, 'M7', 4), (3, '7', 4), (5, '', 380)]),
+      saved: {...onlyNumbers, ...jazz},
+    );
+    for (final label in [
+      'number flat 7, E flat seven, 4 beats, at 0:02. Jump there',
+      'Next: number flat 7, E flat seven, at 0:02. Jump there',
+      'number 1, F major seven. Next: number flat 7, E flat seven',
+      'number 1, F major seven',
+    ]) {
+      expect(find.bySemanticsLabel(label), findsOneWidget, reason: label);
+    }
+    await kit.close();
+    semantics.dispose();
+  });
+
   for (final (size, textScale) in const [
     (Size(384, 823), 1.0),
     (Size(360, 720), 1.0),
@@ -208,61 +324,69 @@ void main() {
     (Size(780, 360), 1.0),
     (Size(780, 360), 2.0),
   ]) {
-    testWidgets('nothing moves from chord to chord, ${size.width} x ${size.height}, '
-        'text $textScale', (tester) async {
-      usePhoneWindow(tester, size: size);
-      final kit = ChordsKit(tester);
-      await kit.open(chords: _longNames, textScale: textScale, opensChords: false, saved: numbered);
-      await tester.ensureVisible(find.text('Chords'));
-      await tester.pump();
-      await tester.tap(find.text('Chords'));
-      await kit.settle();
-      Map<String, Rect> places() {
-        final tableTop = tester.getTopLeft(find.byType(ChordTable));
-        return {
-          'band': tester.getRect(find.byType(ChordBand)),
-          'table': tester.getRect(find.byType(ChordTable)),
-          'next': tester.getRect(find.byType(NextChordCount)),
-          'name now': tester.getRect(
-            find.descendant(of: find.byType(ChordBand), matching: find.byType(NumberedName)).first,
-          ),
-          'name next': tester.getRect(
-            find.descendant(of: find.byType(ChordBand), matching: find.byType(NumberedName)).last,
-          ),
-          'row': tester.getRect(find.byType(ChordBeatBox).first).shift(-tableTop),
-        };
-      }
-
-      final before = places();
-      // In the middle of every chord but the last, which has no next one.
-      for (final positionMs in [1000, 3000, 5000, 6200, 6700, 7500, 9000]) {
-        await kit.player.seekTo(positionMs);
+    for (final (view, saved) in [
+      ('Both', numbered),
+      ('Numbers', onlyNumbers),
+      ('Numbers in jazz', {...onlyNumbers, ...jazz}),
+    ]) {
+      testWidgets('nothing moves from chord to chord, ${size.width} x ${size.height}, '
+          'text $textScale, $view', (tester) async {
+        usePhoneWindow(tester, size: size);
+        final kit = ChordsKit(tester);
+        await kit.open(chords: _longNames, textScale: textScale, opensChords: false, saved: saved);
+        await tester.ensureVisible(find.text('Chords'));
+        await tester.pump();
+        await tester.tap(find.text('Chords'));
         await kit.settle();
-        final now = places();
-        for (final part in ['band', 'table', 'name now', 'name next']) {
-          expect(now[part], before[part], reason: '$part at $positionMs');
+        Map<String, Rect> places() {
+          final tableTop = tester.getTopLeft(find.byType(ChordTable));
+          return {
+            'band': tester.getRect(find.byType(ChordBand)),
+            'table': tester.getRect(find.byType(ChordTable)),
+            'next': tester.getRect(find.byType(NextChordCount)),
+            'name now': tester.getRect(
+              find
+                  .descendant(of: find.byType(ChordBand), matching: find.byType(NumberedName))
+                  .first,
+            ),
+            'name next': tester.getRect(
+              find.descendant(of: find.byType(ChordBand), matching: find.byType(NumberedName)).last,
+            ),
+            'row': tester.getRect(find.byType(ChordBeatBox).first).shift(-tableTop),
+          };
         }
-        for (final each in tester.widgetList<ChordBeatBox>(find.byType(ChordBeatBox))) {
-          final rect = tester.getRect(box(each.box));
-          final reason = 'box ${each.box} at $positionMs';
-          expect(rect.width, closeTo(before['row']!.width, 0.01), reason: reason);
-          expect(rect.height, closeTo(before['row']!.height, 0.01), reason: reason);
-        }
-        for (final numbered in find.byType(NumberedName).evaluate()) {
-          final place = tester.getRect(find.byWidget(numbered.widget));
-          for (final text
-              in find
-                  .descendant(of: find.byWidget(numbered.widget), matching: find.byType(RichText))
-                  .evaluate()) {
-            final rect = tester.getRect(find.byWidget(text.widget));
-            expect(rect.left, greaterThanOrEqualTo(place.left - 0.01));
-            expect(rect.right, lessThanOrEqualTo(place.right + 0.01));
+
+        final before = places();
+        // In the middle of every chord but the last, which has no next one.
+        for (final positionMs in [1000, 3000, 5000, 6200, 6700, 7500, 9000]) {
+          await kit.player.seekTo(positionMs);
+          await kit.settle();
+          final now = places();
+          for (final part in ['band', 'table', 'name now', 'name next']) {
+            expect(now[part], before[part], reason: '$part at $positionMs');
           }
+          for (final each in tester.widgetList<ChordBeatBox>(find.byType(ChordBeatBox))) {
+            final rect = tester.getRect(box(each.box));
+            final reason = 'box ${each.box} at $positionMs';
+            expect(rect.width, closeTo(before['row']!.width, 0.01), reason: reason);
+            expect(rect.height, closeTo(before['row']!.height, 0.01), reason: reason);
+          }
+          for (final numbered in find.byType(NumberedName).evaluate()) {
+            final place = tester.getRect(find.byWidget(numbered.widget));
+            for (final text
+                in find
+                    .descendant(of: find.byWidget(numbered.widget), matching: find.byType(RichText))
+                    .evaluate()) {
+              final rect = tester.getRect(find.byWidget(text.widget));
+              expect(rect.left, greaterThanOrEqualTo(place.left - 0.01));
+              expect(rect.right, lessThanOrEqualTo(place.right + 0.01));
+            }
+          }
+          expect(tester.takeException(), isNull);
         }
-        expect(tester.takeException(), isNull);
-      }
-      await kit.close();
-    });
+        await kit.close();
+      });
+    }
 
     testWidgets('the sheet fits, ${size.width} x ${size.height}, text $textScale', (tester) async {
       usePhoneWindow(tester, size: size);
@@ -270,8 +394,15 @@ void main() {
       await kit.open(chords: usualChords, textScale: textScale, opensChords: false, saved: table);
       showChordsViewSheet(tester.element(find.byType(Scaffold).first)).ignore();
       await kit.settle();
-      await tester.ensureVisible(find.text('Show numbers'));
-      await tester.pump();
+      for (final choice in [labelsChoice, notationChoice]) {
+        await tester.ensureVisible(choice);
+        await tester.pump();
+        expect(tester.getRect(choice).right, lessThanOrEqualTo(size.width));
+        expect(tester.takeException(), isNull);
+      }
+      // The whole sheet in sight: what is half scrolled away counts as too small.
+      usePhoneWindow(tester, size: Size(size.width, 2000));
+      await kit.settle();
       await expectAccessibleTapTargets(tester);
       expect(tester.takeException(), isNull);
       await kit.close();
@@ -310,20 +441,22 @@ void main() {
       tester.view
         ..padding = bars
         ..viewPadding = bars;
-      final kit = ChordsKit(tester);
-      await kit.open(chords: usualChords, positionMs: 4100, opensChords: false, saved: numbered);
-      await tester.ensureVisible(find.text('Chords'));
-      await tester.pump();
-      await tester.tap(find.text('Chords'));
-      await kit.settle();
-      final band = find.byType(ChordBand);
-      final scroll = find.ancestor(of: band, matching: find.byType(Scrollable)).first;
-      expect(
-        tester.state<ScrollableState>(scroll).position.maxScrollExtent,
-        0,
-        reason: '$size: ${tester.getRect(band)} in ${tester.getRect(scroll)}',
-      );
-      await kit.close();
+      for (final saved in [numbered, onlyNumbers]) {
+        final kit = ChordsKit(tester);
+        await kit.open(chords: usualChords, positionMs: 4100, opensChords: false, saved: saved);
+        await tester.ensureVisible(find.text('Chords'));
+        await tester.pump();
+        await tester.tap(find.text('Chords'));
+        await kit.settle();
+        final band = find.byType(ChordBand);
+        final scroll = find.ancestor(of: band, matching: find.byType(Scrollable)).first;
+        expect(
+          tester.state<ScrollableState>(scroll).position.maxScrollExtent,
+          0,
+          reason: '$size, $saved: ${tester.getRect(band)} in ${tester.getRect(scroll)}',
+        );
+        await kit.close();
+      }
     }
   });
 }

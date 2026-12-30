@@ -10740,11 +10740,22 @@ class AppLocalizationsDe extends AppLocalizations {
   String get chordsLeftHandedText => 'Spiegelt die Griffe';
 
   @override
-  String get chordsShowNumbers => 'Zahlen anzeigen';
+  String get chordsInTable => 'In der Tabelle';
 
   @override
-  String get chordsShowNumbersText =>
-      'Unter jedem Akkord seine Stufe in der Tonart, zum Beispiel I, IV oder ii7';
+  String get chordsInTableBoth => 'Beides';
+
+  @override
+  String get chordsInTableNumbers => 'Zahlen';
+
+  @override
+  String get chordsNotation => 'Schreibweise';
+
+  @override
+  String get chordsNotationFull => 'Ausgeschrieben';
+
+  @override
+  String get chordsNotationJazz => 'Jazz';
 
   @override
   String chordsSpokenNumber(String number) {

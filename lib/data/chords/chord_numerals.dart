@@ -6,14 +6,30 @@ const List<String> _romanNumbers = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
 const int _minorThird = 3;
 const int _majorThird = 4;
 
-/// A chord's place in the key. [step] is its number there, as progressions write it: "♭7". [text] is its
-/// Roman numeral with the kind of chord: "♭VII7", "ii7", "vii°". [shortText] leaves out what the shorter
-/// names of [chordNames] do: "Imaj7" for "Imaj7♯11".
-typedef ChordNumeral = ({String step, String text, String shortText});
+/// A chord's place in the key. [step] is its number there, as progressions write it: "♭7". [roman] is it
+/// as a Roman numeral, and [kind] what follows for the kind of chord: "♭VII" and "7", "vii" and "°".
+/// [shortKind] leaves out what the shorter names of [chordNames] do: "maj7" for "maj7♯11".
+typedef ChordNumeral = ({String step, String roman, String kind, String shortKind});
+
+extension WrittenNumeral on ChordNumeral {
+  /// "♭VII7", "ii7", "vii°".
+  String get text => roman + kind;
+  String get shortText => roman + shortKind;
+
+  /// In the parts of a chord's name, to stand in its place: the full one first, then a shorter one.
+  List<ChordName> get names => [
+    (root: roman, rest: kind),
+    if (shortKind != kind) (root: roman, rest: shortKind),
+  ];
+}
 
 /// [chord] in [key], both as the song has them or both moved. The bass note is left out. Null without a
 /// key.
-ChordNumeral? chordNumeral(PlayedChord chord, ChordKey key) {
+ChordNumeral? chordNumeral(
+  PlayedChord chord,
+  ChordKey key, {
+  ChordNotation notation = ChordNotation.full,
+}) {
   final first = key.root;
   if (first == null) return null;
   final step = stepNumber(pitchClass(chord.root - first), isMinor: key.isMinor);
@@ -23,15 +39,15 @@ ChordNumeral? chordNumeral(PlayedChord chord, ChordKey key) {
   final notes = quality.pitchClasses;
   // 7♯9 has both thirds and is major.
   final isLowerCase = notes.contains(_minorThird) && !notes.contains(_majorThird);
-  final numeral = sign + (isLowerCase ? roman.toLowerCase() : roman);
   return (
     step: step,
-    text: numeral + _kindAfterNumeral(quality.text),
-    shortText: numeral + _kindAfterNumeral(quality.shortText),
+    roman: sign + (isLowerCase ? roman.toLowerCase() : roman),
+    kind: _kindAfterNumeral(quality.text(notation)),
+    shortKind: _kindAfterNumeral(quality.shortText(notation)),
   );
 }
 
 /// What is written after a chord's root, as it is written after its numeral: lower case already says
-/// minor, and diminished and augmented have a sign.
+/// minor, and diminished and augmented have a sign in each notation.
 String _kindAfterNumeral(String text) =>
     text.replaceFirst('dim', '°').replaceFirst('aug', '+').replaceFirst(RegExp('^m(?!aj)'), '');

@@ -14550,17 +14550,41 @@ abstract class AppLocalizations {
   /// **'Turns the shapes around'**
   String get chordsLeftHandedText;
 
-  /// Chords view sheet, Overview > Table: a switch.
+  /// Chords view sheet, Overview > Table: the heading over Chords, Both and Numbers, which say what stands in the table's boxes.
   ///
   /// In en, this message translates to:
-  /// **'Show numbers'**
-  String get chordsShowNumbers;
+  /// **'In the table'**
+  String get chordsInTable;
 
-  /// Chords view sheet, under Show numbers. The Roman numerals stay as they are in every language.
+  /// Chords view sheet, In the table: each chord's name and, under it, its Roman numeral in the key.
   ///
   /// In en, this message translates to:
-  /// **'Under each chord, its number in the key, such as I, IV or ii7'**
-  String get chordsShowNumbersText;
+  /// **'Both'**
+  String get chordsInTableBoth;
+
+  /// Chords view sheet, In the table: only each chord's Roman numeral in the key, such as I, IV or ii7.
+  ///
+  /// In en, this message translates to:
+  /// **'Numbers'**
+  String get chordsInTableNumbers;
+
+  /// Chords view sheet: the heading over the two ways to write chord names, shown as 'Cmaj7, Cdim' and 'CM7, C°'.
+  ///
+  /// In en, this message translates to:
+  /// **'Notation'**
+  String get chordsNotation;
+
+  /// Chords view sheet, Notation, for the screen reader: chord names with words, such as Cmaj7 and Cdim.
+  ///
+  /// In en, this message translates to:
+  /// **'Full'**
+  String get chordsNotationFull;
+
+  /// Chords view sheet, Notation, for the screen reader: chord names with the short signs of jazz, such as CM7 and C°.
+  ///
+  /// In en, this message translates to:
+  /// **'Jazz'**
+  String get chordsNotationJazz;
 
   /// Screen reader, after a chord's name: its number in the key.
   ///

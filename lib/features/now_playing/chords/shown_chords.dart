@@ -37,22 +37,30 @@ class ShownChords {
   PlayedChord? heldOf(TimelineChord item) => playedChord(item.chord, semitones: _heldBy);
 
   ChordName? nameOf(TimelineChord item) => switch (heldOf(item)) {
-    final held? => chordName(held, key),
+    final held? => chordName(held, key, notation: settings.notation),
     null => null,
   };
 
   /// The full name first, then shorter ones for a small place; empty for "no chord".
   List<ChordName> namesOf(TimelineChord item) => switch (heldOf(item)) {
-    final held? => chordNames(held, key),
+    final held? => chordNames(held, key, notation: settings.notation),
     null => const [],
   };
 
-  bool get hasNumerals => numeralsKey != null;
+  /// The numeral stands in the name's place.
+  bool get isNumbersOnly => numeralsKey != null && settings.tableLabels == ChordTableLabels.numbers;
+
+  /// The numeral stands under the name.
+  bool get hasNumeralsBelow => numeralsKey != null && !isNumbersOnly;
+
+  /// What stands in the name's place, as [namesOf].
+  List<ChordName> labelsOf(TimelineChord item) =>
+      isNumbersOnly ? numeralOf(item)?.names ?? const [] : namesOf(item);
 
   /// The chord's place in the key, the same with any Pitch and capo; null for "no chord", and when
   /// numerals are not shown.
   ChordNumeral? numeralOf(TimelineChord item) => switch ((playedChord(item.chord), numeralsKey)) {
-    (final chord?, final key?) => chordNumeral(chord, key),
+    (final chord?, final key?) => chordNumeral(chord, key, notation: settings.notation),
     _ => null,
   };
 
@@ -74,7 +82,7 @@ class ShownChords {
   ChordName? heardNameOf(TimelineChord item) {
     final heard = playedChord(item.chord, semitones: pitchSemitones);
     if (settings.capo == 0 || heard == null) return null;
-    return chordName(heard, timeline.key.movedBy(pitchSemitones));
+    return chordName(heard, timeline.key.movedBy(pitchSemitones), notation: settings.notation);
   }
 
   /// The chords of a progression in short, as the hand holds them: C, Am, Dm, G. Written with the
@@ -83,11 +91,15 @@ class ShownChords {
       switch (firstNoteOf(timeline)) {
         final first? => [
           for (final step in steps)
-            chordName((
-              root: pitchClass(first + step.semitones + _heldBy),
-              quality: plainQualityOf(timeline, step),
-              bass: null,
-            ), key),
+            chordName(
+              (
+                root: pitchClass(first + step.semitones + _heldBy),
+                quality: plainQualityOf(timeline, step),
+                bass: null,
+              ),
+              key,
+              notation: settings.notation,
+            ),
         ],
         null => const [],
       };

@@ -9,6 +9,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/widgets/bottom_sheet_frame.dart';
 import '../../../core/widgets/settings_group.dart';
+import '../../../data/chords/chord_quality.dart';
 import '../../../data/chords/chords_settings.dart';
 import 'chords_view_tiles.dart';
 
@@ -53,14 +54,15 @@ class ChordsViewSheet extends ConsumerWidget {
               onPicked: (overview) => change((s) => s.copyWith(overview: overview)),
             ),
             if (settings.overview == ChordOverview.table)
-              SettingsGroup(
-                label: '',
-                children: [
-                  _NumbersRow(
-                    isOn: settings.showsNumbers,
-                    onChanged: (isOn) => change((s) => s.copyWith(showsNumbers: isOn)),
-                  ),
+              _LabelledChoice<ChordTableLabels>(
+                label: l10n.chordsInTable,
+                options: [
+                  (ChordTableLabels.chords, l10n.chordsTitle),
+                  (ChordTableLabels.both, l10n.chordsInTableBoth),
+                  (ChordTableLabels.numbers, l10n.chordsInTableNumbers),
                 ],
+                picked: settings.tableLabels,
+                onPicked: (labels) => change((s) => s.copyWith(tableLabels: labels)),
               ),
           ] else ...[
             InstrumentTiles(
@@ -68,25 +70,15 @@ class ChordsViewSheet extends ConsumerWidget {
               isLeftHanded: settings.isLeftHanded,
               onPicked: (instrument) => change((s) => s.copyWith(instrument: instrument)),
             ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
-              child: Text(
-                l10n.chordsStyle,
-                style: context.appText.groupLabel.copyWith(color: context.colors.primary),
-              ),
-            ),
-            Padding(
-              padding: _choicePadding,
-              child: GlassChoice<ChordStyle>(
-                semanticLabel: l10n.chordsStyle,
-                options: [
-                  (ChordStyle.bigChord, l10n.chordsStyleBig),
-                  (ChordStyle.cards, l10n.chordsStyleCards),
-                  (ChordStyle.table, l10n.chordsStyleTable),
-                ],
-                picked: settings.style,
-                onPicked: (style) => change((s) => s.copyWith(style: style)),
-              ),
+            _LabelledChoice<ChordStyle>(
+              label: l10n.chordsStyle,
+              options: [
+                (ChordStyle.bigChord, l10n.chordsStyleBig),
+                (ChordStyle.cards, l10n.chordsStyleCards),
+                (ChordStyle.table, l10n.chordsStyleTable),
+              ],
+              picked: settings.style,
+              onPicked: (style) => change((s) => s.copyWith(style: style)),
             ),
             if (instrument.hasCapo || instrument.canBeLeftHanded)
               SettingsGroup(
@@ -105,28 +97,68 @@ class ChordsViewSheet extends ConsumerWidget {
                 ],
               ),
           ],
+          _LabelledChoice<ChordNotation>(
+            label: l10n.chordsNotation,
+            options: [
+              for (final notation in ChordNotation.values) (notation, _examplesOf(notation)),
+            ],
+            spokenOf: (notation) => switch (notation) {
+              ChordNotation.full => l10n.chordsNotationFull,
+              ChordNotation.jazz => l10n.chordsNotationJazz,
+            },
+            picked: settings.notation,
+            onPicked: (notation) => change((s) => s.copyWith(notation: notation)),
+          ),
         ],
       ),
     );
   }
+
+  /// "Cmaj7, Cdim".
+  static String _examplesOf(ChordNotation notation) => [
+    for (final quality in const ['M7', 'dim']) 'C${ChordQuality.of(quality).text(notation)}',
+  ].join(', ');
 }
 
-class _NumbersRow extends StatelessWidget {
-  const _NumbersRow({required this.isOn, required this.onChanged});
+/// A small heading, and under it the words to pick from.
+class _LabelledChoice<T> extends StatelessWidget {
+  const _LabelledChoice({
+    required this.label,
+    required this.options,
+    required this.picked,
+    required this.onPicked,
+    this.spokenOf,
+  });
 
-  final bool isOn;
-  final ValueChanged<bool> onChanged;
+  final String label;
+  final List<(T, String)> options;
+  final T picked;
+  final ValueChanged<T> onPicked;
+  final String Function(T value)? spokenOf;
 
   @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    return SettingsSwitchRow(
-      title: l10n.chordsShowNumbers,
-      subtitle: l10n.chordsShowNumbersText,
-      value: isOn,
-      onChanged: onChanged,
-    );
-  }
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
+        child: Text(
+          label,
+          style: context.appText.groupLabel.copyWith(color: context.colors.primary),
+        ),
+      ),
+      Padding(
+        padding: ChordsViewSheet._choicePadding,
+        child: GlassChoice<T>(
+          semanticLabel: label,
+          options: options,
+          picked: picked,
+          onPicked: onPicked,
+          spokenOf: spokenOf,
+        ),
+      ),
+    ],
+  );
 }
 
 class _LeftHandedRow extends StatelessWidget {

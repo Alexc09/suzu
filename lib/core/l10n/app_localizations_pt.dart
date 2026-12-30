@@ -10721,11 +10721,22 @@ class AppLocalizationsPt extends AppLocalizations {
   String get chordsLeftHandedText => 'Inverte as posições';
 
   @override
-  String get chordsShowNumbers => 'Mostrar números';
+  String get chordsInTable => 'Na tabela';
 
   @override
-  String get chordsShowNumbersText =>
-      'Embaixo de cada acorde, o número dele no tom, como I, IV ou ii7';
+  String get chordsInTableBoth => 'Ambos';
+
+  @override
+  String get chordsInTableNumbers => 'Números';
+
+  @override
+  String get chordsNotation => 'Notação';
+
+  @override
+  String get chordsNotationFull => 'Completa';
+
+  @override
+  String get chordsNotationJazz => 'Jazz';
 
   @override
   String chordsSpokenNumber(String number) {

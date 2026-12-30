@@ -10728,11 +10728,22 @@ class AppLocalizationsFr extends AppLocalizations {
   String get chordsLeftHandedText => 'Inverse les positions';
 
   @override
-  String get chordsShowNumbers => 'Afficher les chiffres';
+  String get chordsInTable => 'Dans le tableau';
 
   @override
-  String get chordsShowNumbersText =>
-      'Sous chaque accord, son chiffre dans la tonalité, comme I, IV ou ii7';
+  String get chordsInTableBoth => 'Les deux';
+
+  @override
+  String get chordsInTableNumbers => 'Chiffres';
+
+  @override
+  String get chordsNotation => 'Notation';
+
+  @override
+  String get chordsNotationFull => 'Complète';
+
+  @override
+  String get chordsNotationJazz => 'Jazz';
 
   @override
   String chordsSpokenNumber(String number) {

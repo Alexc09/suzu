@@ -25,7 +25,7 @@ class ChordTableView extends StatelessWidget {
       final room = ChordsRoom.of(context, constraints.maxHeight);
       final sizes = switch (room) {
         ChordsRoom.normal => ChordTableSizes.normal,
-        ChordsRoom.low when chords.hasNumerals => ChordTableSizes.lowWithNumerals,
+        ChordsRoom.low when chords.hasNumeralsBelow => ChordTableSizes.lowWithNumerals,
         ChordsRoom.low => ChordTableSizes.low,
         ChordsRoom.largeText => ChordTableSizes.largeText,
         ChordsRoom.landscape || ChordsRoom.lowestLandscape => ChordTableSizes.landscape,

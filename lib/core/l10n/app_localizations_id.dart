@@ -10073,11 +10073,22 @@ class AppLocalizationsId extends AppLocalizations {
   String get chordsLeftHandedText => 'Membalik posisi jari';
 
   @override
-  String get chordsShowNumbers => 'Tampilkan angka';
+  String get chordsInTable => 'Di tabel';
 
   @override
-  String get chordsShowNumbersText =>
-      'Di bawah setiap chord, angkanya dalam nada dasar, seperti I, IV, atau ii7';
+  String get chordsInTableBoth => 'Keduanya';
+
+  @override
+  String get chordsInTableNumbers => 'Angka';
+
+  @override
+  String get chordsNotation => 'Notasi';
+
+  @override
+  String get chordsNotationFull => 'Lengkap';
+
+  @override
+  String get chordsNotationJazz => 'Jazz';
 
   @override
   String chordsSpokenNumber(String number) {

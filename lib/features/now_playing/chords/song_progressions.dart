@@ -61,7 +61,9 @@ final numeralsKeyProvider = Provider.autoDispose.family<ChordKey?, int>((ref, so
   final areWanted = ref.watch(
     chordsSettingsProvider.select(
       (settings) =>
-          settings.isOverview && settings.overview == ChordOverview.table && settings.showsNumbers,
+          settings.isOverview &&
+          settings.overview == ChordOverview.table &&
+          settings.tableLabels != ChordTableLabels.chords,
     ),
   );
   if (!areWanted) return null;

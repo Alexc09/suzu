@@ -23,6 +23,17 @@ void main() {
     expect(spokenChord(l10n, null), 'No chord');
   });
 
+  test('both notations are said with the same words', () {
+    for (final quality in chordQualityNames) {
+      final jazzName = chordName(
+        (root: 0, quality: quality, bass: 4),
+        flatKey,
+        notation: ChordNotation.jazz,
+      );
+      expect(spokenChord(l10n, jazzName), spoken(0, quality, bass: 4), reason: quality);
+    }
+  });
+
   test('every kind of chord has only words', () {
     for (final quality in chordQualityNames) {
       final words = spoken(0, quality).split(' ');

@@ -11162,11 +11162,22 @@ class AppLocalizationsRu extends AppLocalizations {
   String get chordsLeftHandedText => 'Зеркально отражает аппликатуры';
 
   @override
-  String get chordsShowNumbers => 'Показывать ступени';
+  String get chordsInTable => 'В таблице';
 
   @override
-  String get chordsShowNumbersText =>
-      'Под каждым аккордом — его ступень в тональности, например I, IV или ii7';
+  String get chordsInTableBoth => 'Оба';
+
+  @override
+  String get chordsInTableNumbers => 'Ступени';
+
+  @override
+  String get chordsNotation => 'Запись аккордов';
+
+  @override
+  String get chordsNotationFull => 'Полная';
+
+  @override
+  String get chordsNotationJazz => 'Джазовая';
 
   @override
   String chordsSpokenNumber(String number) {

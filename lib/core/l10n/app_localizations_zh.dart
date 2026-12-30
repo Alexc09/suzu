@@ -9725,10 +9725,22 @@ class AppLocalizationsZh extends AppLocalizations {
   String get chordsLeftHandedText => '将指法图左右翻转';
 
   @override
-  String get chordsShowNumbers => '显示级数';
+  String get chordsInTable => '表格中显示';
 
   @override
-  String get chordsShowNumbersText => '在每个和弦下方显示它在调中的级数，例如 I、IV 或 ii7';
+  String get chordsInTableBoth => '两者';
+
+  @override
+  String get chordsInTableNumbers => '级数';
+
+  @override
+  String get chordsNotation => '记法';
+
+  @override
+  String get chordsNotationFull => '完整';
+
+  @override
+  String get chordsNotationJazz => '爵士';
 
   @override
   String chordsSpokenNumber(String number) {

@@ -82,7 +82,8 @@ class ChordBeatBox extends StatelessWidget {
   Widget _tile(BuildContext context, {required bool isFirst}) {
     final colors = ChordColors.of(context);
     final item = chords.timeline.items[chordIndex];
-    final name = chords.nameOf(item);
+    final labels = chords.labelsOf(item);
+    final name = labels.firstOrNull;
     final ink = isChordNow
         ? colors.text
         : name == null
@@ -118,14 +119,15 @@ class ChordBeatBox extends StatelessWidget {
               item: item,
               numeralSize: numeralSize,
               name: SizedBox(
-                height: chords.hasNumerals ? nameSize * NumberedName.nameHeight : null,
+                height: chords.hasNumeralsBelow ? nameSize * NumberedName.nameHeight : null,
                 child: ChordNameText(
                   name,
                   size: nameSize,
                   color: ink,
                   alignment: Alignment.centerLeft,
                   restShare: _restShare,
-                  shorterNames: chords.namesOf(item).skip(1).toList(),
+                  shorterNames: labels.skip(1).toList(),
+                  spoken: spokenLabel(AppLocalizations.of(context), chords, item),
                 ),
               ),
             ),

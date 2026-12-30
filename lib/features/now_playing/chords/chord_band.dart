@@ -32,7 +32,7 @@ class ChordBand extends StatelessWidget {
   bool get _isPiano => moment.chords.instrument == ChordInstrument.piano;
 
   double get _height => _isOverview
-      ? (!moment.chords.hasNumerals
+      ? (!moment.chords.hasNumeralsBelow
             ? 76
             : room == ChordsRoom.low
             ? 80
@@ -106,7 +106,7 @@ class _BandNow extends StatelessWidget {
   bool get _isOverview => moment.chords.settings.isOverview;
   bool get _isLandscape => room.isSideways;
   bool get _isLowest => room == ChordsRoom.lowestLandscape;
-  bool get _hasNumerals => moment.chords.hasNumerals;
+  bool get _hasNumerals => moment.chords.hasNumeralsBelow;
 
   double get _nameSize {
     if (_isOverview) {
@@ -128,7 +128,8 @@ class _BandNow extends StatelessWidget {
 
   /// Null: as high as the name.
   double? get _nameHeight {
-    if (_hasNumerals) return _nameSize * NumberedName.nameHeight;
+    // As high for every numeral, so that nothing moves when the chord changes.
+    if (_hasNumerals || moment.chords.isNumbersOnly) return _nameSize * NumberedName.nameHeight;
     // Above the keys: as high for every name, so that the keys don't move.
     return _isPiano && !_isOverview ? _nameSize * _keysNameHeight : null;
   }
@@ -265,7 +266,7 @@ class _BandNext extends StatelessWidget {
   static const double _labelGap = 5;
   static const double _countGap = 4;
 
-  double get _sidewaysMinHeight => switch ((room, moment.chords.hasNumerals)) {
+  double get _sidewaysMinHeight => switch ((room, moment.chords.hasNumeralsBelow)) {
     (ChordsRoom.lowestLandscape, false) => _lowestMinHeight,
     (ChordsRoom.lowestLandscape, true) => _numeralLowestMinHeight,
     (_, false) => _landscapeMinHeight,

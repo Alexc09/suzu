@@ -9,7 +9,7 @@ import 'chord_name_text.dart';
 import 'shown_chords.dart';
 import 'spoken_chord.dart';
 
-/// Overview › Table with "Show numbers": [name], and under it the chord's number in the key. Both have
+/// Overview › Table with "Both": [name], and under it the chord's number in the key. Both have
 /// places as high for every chord, so nothing moves when the chord changes. Without the numbers only
 /// [name].
 class NumberedName extends StatelessWidget {
@@ -31,7 +31,7 @@ class NumberedName extends StatelessWidget {
   final double numeralInset;
   final Alignment alignment;
 
-  /// Give it a fixed height when [ShownChords.hasNumerals].
+  /// Give it a fixed height when [ShownChords.hasNumeralsBelow].
   final Widget name;
 
   /// How high the place of a name is, as a share of its size: enough for every kind of chord.
@@ -43,7 +43,7 @@ class NumberedName extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (!chords.hasNumerals) return name;
+    if (!chords.hasNumeralsBelow) return name;
     final numeral = chords.numeralOf(item);
     return Column(
       mainAxisSize: MainAxisSize.min,
