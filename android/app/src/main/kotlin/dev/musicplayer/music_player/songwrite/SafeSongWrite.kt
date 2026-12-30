@@ -145,22 +145,9 @@ class SafeSongWrite(
         listOf(notes.newOf(note), notes.originalOf(note)).any { it.isFile && holdsStartOf(song, it) } ||
             isNewWithEndOfOld(song, note)
 
-    /** Zeros may follow the start: a file system leaves them where it had no time to write. */
     private fun holdsStartOf(song: SongFileInfo, whole: File): Boolean =
         try {
-            files.open(song).buffered().use { present ->
-                whole.inputStream().buffered().use { expected ->
-                    var isInZeros = false
-                    while (true) {
-                        val byte = present.read()
-                        if (byte < 0) break
-                        if (!isInZeros && byte == expected.read()) continue
-                        if (byte != 0) return false
-                        isInZeros = true
-                    }
-                }
-            }
-            true
+            files.open(song).holdsStartOf(whole.inputStream())
         } catch (e: IOException) {
             false
         } catch (e: SecurityException) {

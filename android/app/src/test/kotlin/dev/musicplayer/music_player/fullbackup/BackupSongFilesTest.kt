@@ -88,6 +88,22 @@ class BackupSongFilesTest {
     }
 
     @Test
+    fun `a file that the user copied to the place of a cut off song is read itself`() {
+        val ofTheUser = madeUpBytes(9, 5_000)
+        leaveUnfinishedWrite(kept = content)
+        store.addFileWithoutRow("a.mp3", ofTheUser)
+        assertArrayEquals("not sure without the new file", content, read(song))
+
+        notes.newFile(1, "mp3").writeBytes(madeUpBytes(6, 9_000))
+        assertArrayEquals(ofTheUser, read(song))
+        assertArrayEquals("under a new id", ofTheUser, read(song.copy(mediaStoreId = 9)))
+        for (cutOff in listOf(madeUpBytes(6, 9_000).copyOf(4_000), ByteArray(0), madeUpBytes(6, 9_000).copyOf(4_000) + ByteArray(500), content.copyOf(3_000))) {
+            store.addFileWithoutRow("a.mp3", cutOff)
+            assertArrayEquals("cut off after ${cutOff.size}", content, read(song))
+        }
+    }
+
+    @Test
     fun `a song whose id went to another file is found by its path, or not opened`() {
         val other = madeUpBytes(8, 3_000)
         store.giveNewId("a.mp3", 7)

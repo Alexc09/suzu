@@ -13,6 +13,7 @@ import dev.musicplayer.music_player.songwrite.FileSum
 import dev.musicplayer.music_player.songwrite.SongWriteNote
 import dev.musicplayer.music_player.songwrite.SongWriteNotes
 import dev.musicplayer.music_player.songwrite.SongsBeingWritten
+import dev.musicplayer.music_player.songwrite.holdsStartOf
 import dev.musicplayer.music_player.tageditor.MediaStoreSongFileStore
 import dev.musicplayer.music_player.tageditor.SongFileInfo
 import dev.musicplayer.music_player.tageditor.SongFileStore
@@ -48,12 +49,13 @@ class BackupSongFiles(
      * Android may have given the song's id to another file since the last scan, so the song is looked for by its path
      * then. Waits while the app itself writes the song. [isStopped] ends that wait with a
      * [java.util.concurrent.CancellationException]. Of a song that an earlier write left cut off, the whole copy that
-     * the app keeps is opened (SafeSongWrite), and without one the song can't be opened.
+     * the app keeps is opened (SafeSongWrite), and without one the song can't be opened. A file that the user copied to
+     * the place of such a song is opened itself.
      */
     fun open(song: BackupSong, isStopped: () -> Boolean): OpenBackupSong {
         beingWritten.waitFor(idOf(song) ?: song.mediaStoreId, isStopped)
         val note = writeNotes.all().firstOrNull { isSameFileName(it.dataPath, song.path) }
-        if (note != null && !isWhole(song, note)) return OpenFile(copyFrom(note))
+        if (note != null && !isWhole(song, note) && !isAnotherFile(song, note)) return OpenFile(copyFrom(note))
         return OpenFile(openFile(song))
     }
 
@@ -74,6 +76,19 @@ class BackupSongFiles(
     private fun isWhole(song: BackupSong, note: SongWriteNote): Boolean =
         try {
             FileSum.of(ParcelFileDescriptor.AutoCloseInputStream(openFile(song))).let { it == note.original || it == note.new }
+        } catch (e: IOException) {
+            false
+        } catch (e: SecurityException) {
+            false
+        }
+
+    /** Only when it is sure: without both kept files, or with a file that can't be read, the song counts as cut off. */
+    private fun isAnotherFile(song: BackupSong, note: SongWriteNote): Boolean =
+        try {
+            listOf(writeNotes.newOf(note), writeNotes.originalOf(note)).none { whole ->
+                val expected = whole.inputStream()
+                expected.use { ParcelFileDescriptor.AutoCloseInputStream(openFile(song)).holdsStartOf(it) }
+            }
         } catch (e: IOException) {
             false
         } catch (e: SecurityException) {
