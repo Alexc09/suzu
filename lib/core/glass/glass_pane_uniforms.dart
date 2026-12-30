@@ -22,6 +22,7 @@ List<double> glassPaneUniforms({
   GlassVeilUnder? veilUnder,
 }) {
   final isFull = kind.style == GlassStyle.full;
+  final light = kind.hasSoftEdge ? GlassLayers.softLight : 1.0;
   return [
     size.width, size.height, radius, pixelRatio, //
     origin.dx, origin.dy, scale.width, scale.height,
@@ -32,8 +33,9 @@ List<double> glassPaneUniforms({
     GlassLayers.rimBlur, GlassLayers.rimReach,
     tint.r, tint.g, tint.b, tint.a,
     tone.saturation, tone.contrast, tone.brightness,
-    tone.lensSaturation, tone.rimSaturation, tone.rimBrightness,
-    tone.topLight, tone.edgeLight,
+    // 0 leaves the rim out.
+    tone.lensSaturation, tone.rimSaturation, kind.hasSoftEdge ? 0 : tone.rimBrightness,
+    tone.topLight * light, tone.edgeLight * light,
     // The veil itself only needs its opacity.
     if (kind.style == GlassStyle.veil) ...[
       veilOpacity, 0, 0, 0, //

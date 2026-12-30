@@ -251,7 +251,7 @@ class RenderGlassPane extends RenderProxyBox implements GlassPiece {
         canvas,
         RRect.fromRectAndRadius(box, Radius.circular(_radius)),
         shadows: _config.shadows,
-        hairline: _config.tone.hairline(_config.colors),
+        hairline: _config.kind.hasSoftEdge ? null : _config.tone.hairline(_config.colors),
       );
     }
     isDrawnAsGlass = uniforms != null;

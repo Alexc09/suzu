@@ -45,7 +45,7 @@ enum GlassKind {
   topButton(radius: 22, blur: 5, tint: 0.44, bezel: 14, bend: 10),
   menu(radius: 24, blur: 7, tint: 0.62, bezel: 18, bend: 14, isCard: true),
   sheet(radius: 32, blur: 12, tint: 0.84, bezel: 26, bend: 18, clearEdge: 14, isCard: true),
-  snackbar(radius: 24, blur: 7, tint: 0.70, bezel: 16, bend: 12),
+  snackbar(radius: 24, blur: 7, tint: 0.70, bezel: 16, bend: 12, hasSoftEdge: true),
   undoCard(radius: 28, blur: 7, tint: 0.70, bezel: 18, bend: 13),
 
   /// A message with Undo that fills up, floating or in a list: as clear as the mini player, so that it
@@ -58,6 +58,7 @@ enum GlassKind {
     bezel: 20,
     bend: 18,
     clearEdge: 14,
+    hasSoftEdge: true,
   ),
 
   /// The capsule around Now playing's buttons.
@@ -86,6 +87,7 @@ enum GlassKind {
     this.clearEdge = 8,
     this.isTopEdgeOnly = false,
     this.isCard = false,
+    this.hasSoftEdge = false,
   });
 
   final GlassStyle style;
@@ -104,6 +106,10 @@ enum GlassKind {
   /// The glass is clearer over this many dp along the edge.
   final double clearEdge;
   final bool isTopEdgeOnly;
+
+  /// No line round it, and only a faint reflection: for messages, which lie over anything. On a screen
+  /// with few pixels the lines looked like a rough border there (user, 2026-12-30).
+  final bool hasSoftEdge;
 
   /// Tinted with the card colour instead of the page colour; solid, it is the card colour too.
   final bool isCard;
@@ -206,6 +212,9 @@ abstract final class GlassLayers {
   static const double rimBlur = 3;
   static const double rimReach = 14.4;
   static const double hairlineWidth = 0.5;
+
+  /// How much of the reflection is left on a piece with [GlassKind.hasSoftEdge].
+  static const double softLight = 0.3;
 }
 
 /// The fade at the lower edge of the top bar's veil. glass_pane.frag has the same numbers.

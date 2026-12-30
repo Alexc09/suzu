@@ -125,6 +125,32 @@ void main() {
     }
   });
 
+  test('messages have no rim and only a faint reflection, other pieces keep theirs', () {
+    List<double> edgeOf(GlassKind kind) => glassPaneUniforms(
+      kind: kind,
+      tone: GlassTone.light,
+      colors: buildAppTheme(AppThemeChoice.light, Brightness.light).colorScheme,
+      tint: const Color(0x80FFFFFF),
+      size: const Size(100, 50),
+      radius: 10,
+      pixelRatio: 2,
+      origin: Offset.zero,
+      scale: const Size(1, 1),
+      area: const Size(400, 800),
+      texels: const Size(416, 832),
+      // Brightness of the rim, then the reflection at the top and elsewhere.
+    ).sublist(30, 33);
+    const tone = GlassTone.light;
+    for (final kind in GlassKind.values) {
+      final isMessage = kind == GlassKind.snackbar || kind == GlassKind.timedUndo;
+      expect(kind.hasSoftEdge, isMessage, reason: '$kind');
+      final [rim, top, edge] = edgeOf(kind);
+      expect(rim, isMessage ? 0 : tone.rimBrightness, reason: '$kind');
+      expect(top, lessThanOrEqualTo(isMessage ? 0.3 : tone.topLight), reason: '$kind');
+      expect(edge, lessThanOrEqualTo(isMessage ? 0.12 : tone.edgeLight), reason: '$kind');
+    }
+  });
+
   test('the picture has whole texels at every level', () {
     final texels = GlassPicture.texelsFor(const Size(411, 891), 2.625 / 3);
     expect(texels.width % 32, 0);
