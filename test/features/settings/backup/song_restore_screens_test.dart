@@ -116,6 +116,37 @@ void main() {
     await screens.close();
   });
 
+  for (final (name, end) in [
+    ('Stop', const SongRestoreStopped(addedSongs: 1)),
+    ('no room', const SongRestoreNoRoom(addedSongs: 1, neededBytes: 1000)),
+    ('nobody counted', const SongRestoreFailed()),
+  ]) {
+    testWidgets('Not all songs came back ($name): the library has those that did', (tester) async {
+      final screens = await onRestorePage(tester);
+      await screens.pick();
+      await screens.tap('Restore');
+      final phone = screens.phone;
+      phone.library.songs = [...phone.library.songs, backupPop];
+      phone.restore.end(end);
+      await screens.settle();
+      final songs = await tester.runAsync(() => phone.db.select(phone.db.songs).get());
+      expect([
+        for (final song in songs!) song.path,
+      ], unorderedEquals([ownSong.path, backupPop.path]));
+      await screens.close();
+    });
+  }
+
+  testWidgets('Stop before the first song: the library is not read again', (tester) async {
+    final screens = await onRestorePage(tester);
+    await screens.pick();
+    await screens.tap('Restore');
+    screens.phone.restore.end(const SongRestoreStopped(addedSongs: 0));
+    await screens.settle();
+    expect(screens.phone.scanCount, 0);
+    await screens.close();
+  });
+
   for (final (end, title) in [
     (
       const SongRestoreNoRoom(addedSongs: 1, neededBytes: 1, freeBytes: 0),

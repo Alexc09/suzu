@@ -76,6 +76,8 @@ class SongRestoreViewModel extends Notifier<SongRestoreStage?> {
         _isStartedHere = false;
         _fileName = null;
         state = SongsNotAllBack(job);
+        // The songs that are back stay, and no playlists follow, which would look for them.
+        if (job.addedSongs != 0) unawaited(ref.read(restoreLibraryProvider).scan());
     }
   }
 
