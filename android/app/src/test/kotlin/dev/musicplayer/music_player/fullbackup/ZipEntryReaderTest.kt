@@ -11,6 +11,7 @@ import java.nio.ByteBuffer
 import java.nio.channels.SeekableByteChannel
 import java.util.zip.CRC32
 import java.util.zip.Deflater
+import kotlin.random.Random
 
 class ZipEntryReaderTest {
     private val song = madeUpBytes(2, 700_000)
@@ -61,6 +62,21 @@ class ZipEntryReaderTest {
         }
         val streamed = resource("mac-zip-streamed-zip64.zip")
         assertArrayEquals(files["backup.json"], readEntry(streamed, directoryOf(streamed).entries.single()))
+    }
+
+    /** The last packed byte can stand for more than the caller's buffer has room for. */
+    @Test
+    fun readsWhatIsLeftAfterTheLastPackedByte() {
+        val sizes = Random(1)
+        val refused = (1..5_000).map { sizes.nextInt(1, 200_000) }.filter { size ->
+            val zeros = ByteArray(size)
+            val zip = handMadeZip(HandMadeFile("a", deflated(zeros), method = 8, size = size.toLong(), crc = crcOf(zeros)))
+            val read = runCatching {
+                ZipEntryReader(BytesChannel(zip)).open(directoryOf(zip).entries.single(), Long.MAX_VALUE).use { it.readBytes() }
+            }
+            read.getOrNull()?.contentEquals(zeros) != true
+        }
+        assertEquals(emptyList<Int>(), refused)
     }
 
     @Test

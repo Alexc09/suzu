@@ -96,11 +96,7 @@ private class DeflatedContent(private val packed: PackedBytes, bufferBytes: Int)
 
     override fun read(into: ByteArray, at: Int, count: Int): Int {
         while (!inflater.finished()) {
-            if (inflater.needsInput()) {
-                val read = packed.read(buffer, 0, buffer.size)
-                if (read == 0) throw damagedZip("The packed bytes end too early")
-                inflater.setInput(buffer, 0, read)
-            }
+            // First what it still holds: it can have taken the last packed byte and not given all it made of it.
             val unpacked = try {
                 inflater.inflate(into, at, count)
             } catch (e: DataFormatException) {
@@ -109,6 +105,11 @@ private class DeflatedContent(private val packed: PackedBytes, bufferBytes: Int)
             if (unpacked > 0) return unpacked
             // Without this it would ask for ever.
             if (inflater.needsDictionary()) throw damagedZip("The packed bytes need a dictionary")
+            if (inflater.needsInput() && !inflater.finished()) {
+                val read = packed.read(buffer, 0, buffer.size)
+                if (read == 0) throw damagedZip("The packed bytes end too early")
+                inflater.setInput(buffer, 0, read)
+            }
         }
         return 0
     }
