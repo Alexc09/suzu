@@ -2,7 +2,9 @@ import 'package:collection/collection.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show ProviderListenable;
 
+import '../../../data/chords/chord_names.dart' show ChordKey;
 import '../../../data/chords/chord_quality.dart' show pitchClass;
+import '../../../data/chords/chords_settings.dart';
 import '../../../data/chords/known_progressions.dart' show ProgressionStep;
 import '../../../data/chords/own_progression.dart' show isSameLoop;
 import '../../../data/chords/progression_finder.dart';
@@ -41,6 +43,28 @@ final progressionLineJobProvider = Provider.autoDispose.family<ChordJob?, int>((
   if (other == null || hasSome(onScreen)) return onScreen;
   final rest = (songId: songId, model: other);
   return hasSome(rest) ? rest : onScreen;
+});
+
+/// The key that the numerals of Overview › Table count from, before Pitch and capo: the one of the numbers
+/// in the line under the seek bar, which names it when it is not the song's. All progressions of a song
+/// count from the same key. Null: the song has no key, the user does not want numerals there, or the
+/// progressions of a long song are still worked out.
+final numeralsKeyProvider = Provider.autoDispose.family<ChordKey?, int>((ref, songId) {
+  final areWanted = ref.watch(
+    chordsSettingsProvider.select(
+      (settings) =>
+          settings.isOverview &&
+          settings.overview == ChordOverview.table &&
+          settings.tableLabels != ChordTableLabels.chords,
+    ),
+  );
+  final shown = ref.watch(songChordKindsProvider(songId).select((kinds) => kinds.shown));
+  if (!areWanted || shown == null) return null;
+  if (ref.watch(songProgressionsProvider((songId: songId, model: shown))) == null) return null;
+  final job = ref.watch(progressionLineJobProvider(songId))!;
+  final stepNumbers = ref.watch(songStepNumbersProvider(job));
+  final progression = ref.watch(songProgressionsProvider(job))?.firstOrNull;
+  return progression == null ? stepNumbers?.key : stepNumbers?.keyOf(progression);
 });
 
 List<DetectedProgression>? _detectedBy(

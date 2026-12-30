@@ -9,6 +9,7 @@ import 'package:music_player/features/now_playing/chords/chord_band.dart';
 import 'package:music_player/features/now_playing/chords/chord_beat_box.dart';
 import 'package:music_player/features/now_playing/chords/chord_name_text.dart';
 import 'package:music_player/features/now_playing/chords/chord_numeral_text.dart';
+import 'package:music_player/features/now_playing/chords/chord_progression_line.dart';
 import 'package:music_player/features/now_playing/chords/chord_table.dart';
 import 'package:music_player/features/now_playing/chords/chords_view_sheet.dart';
 import 'package:music_player/features/now_playing/chords/next_chord_count.dart';
@@ -235,6 +236,39 @@ void main() {
     await kit.open(chords: usualChords, positionMs: 4100, keyTag: 'Bb major', saved: numbered);
     expect(numeralsIn(tester, find.byType(ChordBand)), ['Imaj7', 'vi7']);
     await kit.close();
+  });
+
+  testWidgets('they count from the key that the progression line names', (tester) async {
+    usePhoneWindow(tester);
+    // Dm7, G7, Cmaj7, Am7: G major was detected, and C major fits them better.
+    final chords = madeUpChords([
+      for (var round = 0; round < 12; round++) ...[
+        (2, 'm7', 4),
+        (7, '7', 4),
+        (0, 'M7', 4),
+        (9, 'm7', 4),
+      ],
+    ], keyPitchClass: 7);
+    for (final (keyTag, numerals, key) in [
+      ('G major', ['ii7', 'V7'], '(in C major)'),
+      // The user corrected the key: nothing to name.
+      ('C major', ['ii7', 'V7'], null),
+      // The user's own key counts as it is.
+      ('D major', ['i7', 'IV7'], null),
+    ]) {
+      final kit = ChordsKit(tester);
+      await kit.open(chords: chords, positionMs: 100, keyTag: keyTag, saved: numbered);
+      expect(numeralsIn(tester, find.byType(ChordBand)), numerals, reason: keyTag);
+      expect(
+        find.descendant(
+          of: find.byType(ChordProgressionLine),
+          matching: find.textContaining(key ?? '(in '),
+        ),
+        key == null ? findsNothing : findsWidgets,
+        reason: keyTag,
+      );
+      await kit.close();
+    }
   });
 
   testWidgets('a song without a key shows the names', (tester) async {

@@ -365,7 +365,8 @@ then takes its frets off what the hand holds (`shown_chords.dart`, `chords_setti
 first), "Both", with each chord's Roman numeral under its name, and "Numbers", with the numeral in the name's place
 (`lib/data/chords/chord_numerals.dart`): upper case for major, lower case for minor and diminished, then the kind of
 chord, such as V7, ii7, vii° or ii7♭5. The bass note of a slash chord is left out. They
-count from the same key as the numbers of the chord progressions below: in C minor, Cm is i, E♭ is III and A is ♯VI. So
+count from the same key as the numbers of the chord progressions below: in C minor, Cm is i, E♭ is III and A is ♯VI.
+Where those count from a key a fifth away, which the line under the seek bar names ("in C major"), the table does too.
 Pitch never changes them. A song without a key has none, and its table shows the names.
 
 **Notation.** "Notation" in the same sheet is for every chord name and numeral of the app (`ChordNotation` in

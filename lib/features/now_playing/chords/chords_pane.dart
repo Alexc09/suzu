@@ -24,8 +24,8 @@ import 'paused_chord_speech.dart';
 import 'playing_chord.dart';
 import 'shown_chords.dart';
 import 'song_chord_choice.dart';
+import 'song_detection.dart';
 import 'song_follower.dart';
-import 'song_progressions.dart';
 
 /// The middle of Now playing with the chords: the style the user picked, or why there are none.
 class ChordsPane extends ConsumerWidget {
