@@ -13,10 +13,11 @@ import '../../../core/widgets/min_touch_target.dart';
 import '../../../data/chords/own_progressions_repository.dart' show allProgressionsProvider;
 import 'chord_progression_sheet.dart';
 import 'playing_chord.dart';
+import 'song_detection.dart';
 import 'song_progressions.dart';
 
 /// "1-6-2-5 · Turnaround": the chords that the song repeats, between the two times under the seek bar,
-/// all through the song (user, 2026-12-27): the progression playing now, and in a part without one the
+/// all through the song (user, 2026-12-27; of the other model's chords when only those have one): the progression playing now, and in a part without one the
 /// last that played. That room is free in every style, so the chords never move for it. Where it does
 /// not fit on one line, the name goes first, then the whole line. A tap opens the sheet
 /// "Chord progression" with all of them. Numbers that count from another key than the song's have it
@@ -28,13 +29,15 @@ class ChordProgressionLine extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final times = ref.watch(progressionTimesProvider(songId));
+    final job = ref.watch(progressionLineJobProvider(songId));
+    if (job == null) return const SizedBox.shrink();
+    final times = ref.watch(progressionTimesProvider(job));
     final progression = ref.watch(
       playingChordStartProvider(
         songId,
       ).select((start) => start == null ? null : times?.nearest(start)),
     );
-    final stepNumbers = ref.watch(songStepNumbersProvider(songId));
+    final stepNumbers = ref.watch(songStepNumbersProvider(job));
     if (progression == null || stepNumbers == null) return const SizedBox.shrink();
     final l10n = AppLocalizations.of(context);
     final all = ref.watch(allProgressionsProvider);

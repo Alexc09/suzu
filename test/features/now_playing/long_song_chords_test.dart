@@ -7,6 +7,8 @@ import 'package:music_player/data/chords/progression_finder.dart';
 import 'package:music_player/data/config/tuning.dart';
 import 'package:music_player/data/database/app_database.dart';
 import 'package:music_player/data/providers.dart';
+import 'package:music_player/features/now_playing/chords/chord_analysis_controller.dart'
+    show ChordJob;
 import 'package:music_player/features/now_playing/chords/chords_view_model.dart';
 import 'package:music_player/features/now_playing/chords/song_progressions.dart';
 import 'package:music_player/platform/fake_chord_service.dart';
@@ -63,6 +65,8 @@ void main() {
     await db.close();
   });
 
+  ChordJob fastChords() => (songId: songId, model: ChordModel.fast);
+
   Future<void> save(SongChords chords, Duration length) async {
     await (db.update(db.songs)..where((song) => song.id.equals(songId))).write(
       SongsCompanion(durationMs: Value(length.inMilliseconds)),
@@ -80,19 +84,20 @@ void main() {
       final chords = _mix(length);
       await save(chords, length);
 
-      container.listen(songProgressionsProvider(songId), (_, _) {});
-      container.listen(progressionsOutsideKeyProvider(songId), (_, _) {});
+      container.listen(chordsViewProvider(songId), (_, _) {});
+      container.listen(songProgressionsProvider(fastChords()), (_, _) {});
+      container.listen(progressionsOutsideKeyProvider(fastChords()), (_, _) {});
       ChordsViewState? view;
       var showsBeforeSearch = false;
       List<FoundProgression>? found;
       while (found == null) {
         await Future<void>.delayed(const Duration(milliseconds: 5));
         view = container.read(chordsViewProvider(songId));
-        found = container.read(songProgressionsProvider(songId));
+        found = container.read(songProgressionsProvider(fastChords()));
         if (view is ChordsReady && found == null) {
           showsBeforeSearch = true;
           // Not empty, which would say "No repeating chords detected in this song."
-          expect(container.read(progressionsOutsideKeyProvider(songId)), isNull);
+          expect(container.read(progressionsOutsideKeyProvider(fastChords())), isNull);
         }
         expect(view, anyOf(isNull, isA<ChordsReady>()), reason: 'never "not analysed"');
       }
@@ -107,7 +112,7 @@ void main() {
         [for (final item in expected.items) item.startBeat],
       );
       expect([for (final step in found.single.steps) step.semitones], [0, 7, 9, 5]);
-      expect(container.read(progressionsOutsideKeyProvider(songId)), isEmpty);
+      expect(container.read(progressionsOutsideKeyProvider(fastChords())), isEmpty);
     },
   );
 
@@ -122,8 +127,8 @@ void main() {
         await Future<void>.delayed(const Duration(milliseconds: 5));
       }
       expect(views.nonNulls.first, isA<ChordsReady>());
-      container.listen(songProgressionsProvider(songId), (_, _) {});
-      expect(container.read(songProgressionsProvider(songId)), isNotNull);
+      container.listen(songProgressionsProvider(fastChords()), (_, _) {});
+      expect(container.read(songProgressionsProvider(fastChords())), isNotNull);
     },
   );
 }

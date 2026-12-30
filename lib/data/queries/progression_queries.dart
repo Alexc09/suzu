@@ -9,25 +9,23 @@ import '../chords/library_progressions.dart';
 import '../database/app_database.dart';
 
 /// As SQLite gives them: equal text means that nothing changed, so nothing is taken apart.
-typedef _SongGroup = ({String? namesJson, bool isReady, String songIds});
+typedef _SongGroup = ({String? detailed, String? fast, bool isReady, String songIds});
 
 /// The saved chords that the app can show, of the songs whose files are on the phone.
 final String _usableChords =
     'song_chord_results AS r JOIN songs AS s '
     'ON s.id = r.song_id AND s.is_missing = 0 AND ${usableChordResultSql(result: 'r', song: 's')}';
 
-/// `shown(song_id, model)`: the chords each song shows: its own pick, else Detailed, else Fast (as
-/// `songChordChoiceProvider`). The names of the models sort that way.
-final String _withShown =
-    'WITH usable AS (SELECT r.song_id, r.model, p.model AS pick '
-    'FROM $_usableChords LEFT JOIN song_chord_picks AS p ON p.song_id = r.song_id), '
-    'shown AS (SELECT song_id, CASE WHEN max(model = pick) THEN pick ELSE min(model) END AS model '
-    'FROM usable GROUP BY song_id)';
-
-/// The names saved for the chords in `shown`; `is_ready`: worked out with today's rules (`?1`).
-const String _shownWithNames =
-    'shown LEFT JOIN song_progression_results AS n '
-    'ON n.song_id = shown.song_id AND n.model = shown.model';
+/// `by_song(song_id, detailed, fast, is_ready)`: the names saved for each kind of a song's chords.
+/// A song has the progressions of both, whichever it shows (user, 2026-12-31), as in Song info
+/// (`songDetectedProgressionsProvider`). `is_ready`: all worked out with today's rules (`?1`).
+final String _namesBySong =
+    'WITH by_song AS (SELECT r.song_id, '
+    "max(CASE r.model WHEN 'detailed' THEN n.names_json END) AS detailed, "
+    "max(CASE r.model WHEN 'fast' THEN n.names_json END) AS fast, "
+    'min(n.rules_key IS ?1) AS is_ready '
+    'FROM $_usableChords LEFT JOIN song_progression_results AS n '
+    'ON n.song_id = r.song_id AND n.model = r.model GROUP BY r.song_id)';
 
 /// The stored progressions of the songs' chords. SQLite groups the songs in its own isolate, so that
 /// only a few rows come to the main one, however many songs there are.
@@ -37,14 +35,15 @@ extension ProgressionQueries on AppDatabase {
   Future<List<SongsWithProgressions>> songsByProgressions(String rulesKey) async =>
       _songsOf(await _songGroups(rulesKey).get(), {});
 
-  /// [songsByProgressions], again after each change of songs, chords, picks or names that changes it.
+  /// [songsByProgressions], again after each change of songs, chords or names that changes it.
   Stream<List<SongsWithProgressions>> watchSongsByProgressions(String rulesKey) {
     // Most songs keep theirs from one read to the next.
-    var namesByJson = <String, Set<String>>{};
+    var known = <(String?, String?), Set<String>>{};
     return _songGroups(rulesKey).watch().distinct(listEquals).map((groups) {
-      final songs = _songsOf(groups, namesByJson);
-      namesByJson = {
-        for (final (index, group) in groups.indexed) ?group.namesJson: ?songs[index].names,
+      final songs = _songsOf(groups, known);
+      known = {
+        for (final (index, group) in groups.indexed)
+          (group.detailed, group.fast): ?songs[index].names,
       };
       return songs;
     });
@@ -52,12 +51,13 @@ extension ProgressionQueries on AppDatabase {
 
   Selectable<_SongGroup> _songGroups(String rulesKey) =>
       _select(
-        '$_withShown SELECT n.names_json, n.rules_key IS ?1 AS is_ready, '
-        'group_concat(shown.song_id) AS song_ids FROM $_shownWithNames GROUP BY 1, 2',
+        '$_namesBySong SELECT detailed, fast, is_ready, group_concat(song_id) AS song_ids '
+        'FROM by_song GROUP BY 1, 2, 3',
         [rulesKey],
       ).map(
         (row) => (
-          namesJson: row.read<String?>('names_json'),
+          detailed: row.read<String?>('detailed'),
+          fast: row.read<String?>('fast'),
           isReady: row.read<bool>('is_ready'),
           songIds: row.read<String>('song_ids'),
         ),
@@ -65,25 +65,27 @@ extension ProgressionQueries on AppDatabase {
 
   static List<SongsWithProgressions> _songsOf(
     List<_SongGroup> groups,
-    Map<String, Set<String>> known,
+    Map<(String?, String?), Set<String>> known,
   ) => [
     for (final group in groups)
       (
         songIds: _idsOf(group.songIds),
-        names: switch (group.namesJson) {
-          null => null,
-          final json => known[json] ?? _namesOf(json),
+        names: switch ((group.detailed, group.fast)) {
+          (null, null) => null,
+          final both => known[both] ?? {..._namesOf(both.$1), ..._namesOf(both.$2)},
         },
         isReady: group.isReady,
       ),
   ];
 
-  /// The ids of all progressions that the songs' shown chords have, also those of older rules, and
+  /// The ids of all progressions that the songs' chords have, also those of older rules, and
   /// whether a song still waits for its own; again when that changes.
   Stream<DetectedProgressions> watchDetectedProgressions(String rulesKey) =>
       _select(
-            '$_withShown, found AS MATERIALIZED '
-            '(SELECT DISTINCT n.names_json, n.rules_key IS ?1 AS is_ready FROM $_shownWithNames) '
+            'WITH found AS MATERIALIZED '
+            '(SELECT DISTINCT n.names_json, n.rules_key IS ?1 AS is_ready FROM $_usableChords '
+            'LEFT JOIN song_progression_results AS n '
+            'ON n.song_id = r.song_id AND n.model = r.model) '
             'SELECT (SELECT json_group_array(id) FROM '
             '(SELECT DISTINCT value AS id FROM found, json_each(found.names_json) ORDER BY 1)) AS ids, '
             'EXISTS (SELECT 1 FROM found WHERE NOT is_ready) AS has_waiting_songs',
@@ -94,10 +96,10 @@ extension ProgressionQueries on AppDatabase {
           .distinct()
           .map((read) => (ids: _namesOf(read.$1), hasWaitingSongs: read.$2));
 
-  /// The songs of each model's chords that songs show.
-  Future<Map<ChordModel, List<int>>> songIdsByShownModel() async => {
+  /// The songs that have chords of each model.
+  Future<Map<ChordModel, List<int>>> songIdsByModel() async => {
     for (final row in await _select(
-      '$_withShown SELECT model, group_concat(song_id) AS song_ids FROM shown GROUP BY model',
+      'SELECT r.model, group_concat(r.song_id) AS song_ids FROM $_usableChords GROUP BY r.model',
       const [],
     ).get())
       ChordModel.values.byName(row.read<String>('model')): _idsOf(row.read<String>('song_ids')),
@@ -119,13 +121,13 @@ extension ProgressionQueries on AppDatabase {
   Selectable<QueryRow> _select(String sql, List<Object> values) => customSelect(
     sql,
     variables: [for (final value in values) Variable(value)],
-    readsFrom: {songs, songChordResults, songChordPicks, songProgressionResults},
+    readsFrom: {songs, songChordResults, songProgressionResults},
   );
 
   static List<int> _idsOf(String joined) => [for (final id in joined.split(',')) int.parse(id)];
 
-  static Set<String> _namesOf(String json) =>
-      (jsonDecode(json) as List<Object?>).cast<String>().toSet();
+  static Set<String> _namesOf(String? json) =>
+      json == null ? const {} : (jsonDecode(json) as List<Object?>).cast<String>().toSet();
 
   /// The saved chords of [songIds], of both models.
   Future<List<SavedChordsText>> savedChordTexts(List<int> songIds) async => [

@@ -1,3 +1,4 @@
+import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -148,7 +149,6 @@ final chordTimeLeftProvider = Provider.autoDispose.family<Duration?, ChordJob>(
 
 /// Fast or Detailed for one song; null while the saved chords are being read. Without a pick of its own
 /// a song shows its detailed chords once it has them, also while Fast is the setting (user, 2026-12-30).
-/// The chord progressions of the library follow the same rule (`ProgressionQueries`).
 final songChordChoiceProvider = Provider.autoDispose.family<SongChordChoice?, int>((ref, songId) {
   final setting = ref.watch(chordsSettingsProvider.select((settings) => settings.model));
   final pick = ref.watch(_pickProvider(songId));
@@ -159,9 +159,9 @@ final songChordChoiceProvider = Provider.autoDispose.family<SongChordChoice?, in
   return SongChordChoice(wanted: pick.value ?? usual, fast: fast, detailed: detailed);
 });
 
-/// The chords on the song's beats. Apart from [chordsViewProvider], so that progress of a later
-/// analysis does not lay them out again.
-final _timelineProvider = Provider.autoDispose.family<ChordsViewState?, ChordJob>((ref, job) {
+/// One model's chords on the song's beats; null while there are none. Apart from [chordsViewProvider], so
+/// that progress of a later analysis does not lay them out again.
+final chordTimelineProvider = Provider.autoDispose.family<ChordsViewState?, ChordJob>((ref, job) {
   final chords = ref.watch(_savedChordsProvider(job).select((saved) => saved.value));
   final durationMs = ref.watch(
     songRowProvider(job.songId).select((song) => song.value?.durationMs),
@@ -172,7 +172,7 @@ final _timelineProvider = Provider.autoDispose.family<ChordsViewState?, ChordJob
   return _laidOut(ChordTimeline.of(chords, length));
 });
 
-/// For [_timelineProvider], without holding up the screen.
+/// For [chordTimelineProvider], without holding up the screen.
 final _longTimelineProvider = FutureProvider.autoDispose.family<ChordsViewState, ChordJob>((
   ref,
   job,
@@ -192,7 +192,7 @@ final chordsViewProvider = Provider.autoDispose.family<ChordsViewState?, int>((r
   final choice = ref.watch(songChordChoiceProvider(songId));
   if (choice == null) return null;
   if (choice.shown case final model?) {
-    return ref.watch(_timelineProvider((songId: songId, model: model)));
+    return ref.watch(chordTimelineProvider((songId: songId, model: model)));
   }
   final model = choice.awaited;
   final work = choice.workOf(model);
@@ -208,6 +208,23 @@ final chordsViewProvider = Provider.autoDispose.family<ChordsViewState?, int>((r
     ChordWorkStage.ready || ChordWorkStage.missing => const ChordsNotAnalysed(),
   };
 });
+
+/// The models whose chords the song has: the one on screen, and the other one when that is there too.
+typedef ChordKinds = ({ChordModel? shown, ChordModel? other});
+
+final songChordKindsProvider = Provider.autoDispose.family<ChordKinds, int>(
+  (ref, songId) => ref.watch(
+    songChordChoiceProvider(songId).select((choice) {
+      final shown = choice?.shown;
+      final other = shown == null
+          ? null
+          : ChordModel.values.firstWhereOrNull(
+              (model) => model != shown && choice!.workOf(model).stage == ChordWorkStage.ready,
+            );
+      return (shown: shown, other: other);
+    }),
+  ),
+);
 
 /// The chords for "With chords" in the lyrics; null while the song has none.
 final lyricsChordsProvider = Provider.autoDispose.family<ChordTimeline?, int>((ref, songId) {

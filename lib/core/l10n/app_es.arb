@@ -2284,6 +2284,7 @@
   "chordProgressionLine": "{numbers} · {name}",
   "chordProgressionSpoken": "Progresión de acordes: {numbers}",
   "chordProgressionTwo": "En esta canción se repiten dos bucles.",
+  "chordProgressionDetectedWith": "Solo detectada con los acordes {model}",
   "chordProgressionPlaying": "Sonando ahora",
   "progressionPlaces": "{count, plural, =1{1 parte · tócala para escucharla} other{{count} partes · toca una para escucharla}}",
   "progressionPlacesOfSong": "{count, plural, =1{1 parte · tócala para reproducir esta canción} other{{count} partes · toca una para reproducir esta canción}}",

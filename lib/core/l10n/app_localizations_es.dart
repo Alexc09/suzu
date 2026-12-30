@@ -10050,6 +10050,11 @@ class AppLocalizationsEs extends AppLocalizations {
   String get chordProgressionTwo => 'En esta canción se repiten dos bucles.';
 
   @override
+  String chordProgressionDetectedWith(String model) {
+    return 'Solo detectada con los acordes $model';
+  }
+
+  @override
   String get chordProgressionPlaying => 'Sonando ahora';
 
   @override

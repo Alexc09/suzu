@@ -429,7 +429,10 @@ purpose, because a wrong name is worse than none.
 
 The progression shows on one line between the two times under the seek bar, where nothing else moves for it. A tap on
 the line opens the sheet "Chord progression", and Song info has a card with the same content: of two loops, the one
-heard first is on top. Each loop has a thin line of the whole song with a mark for each place where it plays. A tap on a
+heard first is on top. A song with both Fast and Detailed chords shows what either of them has, so up to four loops, and
+the page scrolls (`songDetectionProvider`). A loop that both have is there once; one that only one of them has says
+"Detected with Fast chords only". The line under the seek bar goes by the chords on screen, and by the other ones only
+when those on screen have no progression. Each loop has a thin line of the whole song with a mark for each place where it plays. A tap on a
 mark, or near it, plays the song from the start of that place, also when it is paused. If another song plays, the tap
 starts this one there: at its nearest copy in the queue, or alone when it is not in the queue. The loop that plays has
 "Playing now"; where there is only one card, only the words under the line say it, such as "Playing from 0:00". The card
@@ -475,7 +478,7 @@ names. The car keeps its last list of a smart playlist that needs them, also aft
 meanwhile. Play takes the songs on screen, which all match. A song that can't be worked through counts as
 one without chords: neither "is" nor "is not" matches it, and nothing waits for it. If the whole update fails, nothing waits for it. The next change of
 songs or chords, the next start and an export try again; the car never does. When an export's try fails too, it writes no
-file. A song counts with the chords it shows: its own pick, else Detailed when it has them, else Fast. Only songs whose chords were already worked out can match. The list has all
+file. A song has the progressions of both its Fast and its Detailed chords, whichever it shows. Only songs whose chords were already worked out can match. The list has all
 of the user's own first (the newest on top), then those of `chord_progressions.json` that songs have: the ones with a
 name, then the common loops as their numbers alone ("1-4-6-5"; two loops with the same numbers add "major 3" or "minor
 3"). In both parts the one most songs of the whole library have is first, also in a playlist. One that shows never moves

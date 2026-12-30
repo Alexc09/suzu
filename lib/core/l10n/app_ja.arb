@@ -2284,6 +2284,7 @@
   "chordProgressionLine": "{numbers} · {name}",
   "chordProgressionSpoken": "コード進行：{numbers}",
   "chordProgressionTwo": "この曲では2つのループがくり返されます。",
+  "chordProgressionDetectedWith": "{model}コードでのみ検出",
   "chordProgressionPlaying": "再生中",
   "progressionPlaces": "{count, plural, other{{count}か所 · タップで再生}}",
   "progressionPlacesOfSong": "{count, plural, other{{count}か所 · タップでこの曲を再生}}",

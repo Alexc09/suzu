@@ -2284,6 +2284,7 @@
   "chordProgressionLine": "{numbers} · {name}",
   "chordProgressionSpoken": "Последовательность аккордов: {numbers}",
   "chordProgressionTwo": "В этой песне повторяются два цикла.",
+  "chordProgressionDetectedWith": "Обнаружена только в аккордах «{model}»",
   "chordProgressionPlaying": "Играет сейчас",
   "progressionPlaces": "{count, plural, one{{count} место · нажмите, чтобы сыграть} few{{count} места · нажмите на одно, чтобы сыграть} many{{count} мест · нажмите на одно, чтобы сыграть} other{{count} места · нажмите на одно, чтобы сыграть}}",
   "progressionPlacesOfSong": "{count, plural, one{{count} место · нажмите, чтобы сыграть эту песню} few{{count} места · нажмите на одно, чтобы сыграть эту песню} many{{count} мест · нажмите на одно, чтобы сыграть эту песню} other{{count} места · нажмите на одно, чтобы сыграть эту песню}}",

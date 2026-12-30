@@ -13824,6 +13824,12 @@ abstract class AppLocalizations {
   /// **'Two loops repeat in this song.'**
   String get chordProgressionTwo;
 
+  /// The same place, for a song with both Fast and Detailed chords: under the name of a progression that only one of the two has. {model}: chordsModelFast or chordsModelDetailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Detected with {model} chords only'**
+  String chordProgressionDetectedWith(String model);
+
   /// The same place: on the progression that the song plays at this moment.
   ///
   /// In en, this message translates to:

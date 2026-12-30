@@ -2284,6 +2284,7 @@
   "chordProgressionLine": "{numbers} · {name}",
   "chordProgressionSpoken": "和弦进行：{numbers}",
   "chordProgressionTwo": "这首歌里有两个循环反复出现。",
+  "chordProgressionDetectedWith": "仅在“{model}”和弦中检测到",
   "chordProgressionPlaying": "正在播放",
   "progressionPlaces": "{count, plural, =1{1 处 · 点按播放} other{{count} 处 · 点按任一处播放}}",
   "progressionPlacesOfSong": "{count, plural, =1{1 处 · 点按播放这首歌} other{{count} 处 · 点按任一处播放这首歌}}",

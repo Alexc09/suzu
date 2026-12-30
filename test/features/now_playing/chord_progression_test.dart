@@ -19,6 +19,7 @@ import 'package:music_player/features/now_playing/chords/chords_note.dart';
 import 'package:music_player/features/now_playing/chords/chords_pane.dart';
 import 'package:music_player/features/now_playing/chords/paused_chord_speech.dart';
 import 'package:music_player/features/now_playing/chords/playing_chord.dart';
+import 'package:music_player/features/now_playing/chords/song_detection.dart';
 import 'package:music_player/features/now_playing/chords/song_progressions.dart';
 import 'package:music_player/platform/models.dart';
 
@@ -418,9 +419,12 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
-            progressionTimesProvider.overrideWith((ref, songId) => progressionTimes),
+            progressionLineJobProvider.overrideWith(
+              (ref, songId) => (songId: songId, model: ChordModel.fast),
+            ),
+            progressionTimesProvider.overrideWith((ref, job) => progressionTimes),
             allProgressionsProvider.overrideWithValue(realKnownProgressions),
-            songStepNumbersProvider.overrideWith((ref, songId) => SongStepNumbers.of(timeline)),
+            songStepNumbersProvider.overrideWith((ref, job) => SongStepNumbers.of(timeline)),
             playingChordStartProvider.overrideWith2((_) => _FirstChordPlays()),
           ],
           child: themedApp(
@@ -496,7 +500,9 @@ void main() {
         brightness: variant.brightness,
         textScale: variant.textScale,
       );
-      final shares = kit.container.read(songProgressionsProvider(kit.ids.first))!;
+      final shares = kit.container.read(
+        songProgressionsProvider((songId: kit.ids.first, model: ChordModel.fast)),
+      )!;
       expect([for (final progression in shares) progression.name], ['turnaround', 'royalRoad']);
       await _openSheet(tester, kit);
       expect(_inSheet(tester), ['4-5-3-6 Royal road', '1-6-2-5 Turnaround']);

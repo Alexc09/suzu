@@ -98,29 +98,26 @@ void main() {
     });
   });
 
-  test(
-    'the names are those of the detailed chords once a song has them, or of its own pick',
-    () async {
-      await seedChords(db, ids[0], _axis);
-      await seedChords(db, ids[0], _turnaround, model: ChordModel.detailed);
-      await seedChords(db, ids[1], _turnaround, model: ChordModel.detailed);
-      const onlyTurnaround = {'turnaround'};
-      await seedChords(db, ids[2], _axis);
-      expect(await namesAfterUpdate(), {
-        ids[0]: onlyTurnaround,
-        ids[1]: onlyTurnaround,
-        ids[2]: {'axis'},
-      });
-      await db.chordQueries.savePick(ids[0], ChordModel.fast);
-      // It has no fast chords.
-      await db.chordQueries.savePick(ids[1], ChordModel.fast);
-      expect(await namesAfterUpdate(), {
-        ids[0]: {'axis'},
-        ids[1]: onlyTurnaround,
-        ids[2]: {'axis'},
-      });
-    },
-  );
+  test('a song has the names of its fast and its detailed chords, whatever it shows', () async {
+    await seedChords(db, ids[0], _axis);
+    await seedChords(db, ids[0], _turnaround, model: ChordModel.detailed);
+    await seedChords(db, ids[1], _axis);
+    await seedChords(db, ids[1], times(12, 'C Em Dm F'), model: ChordModel.detailed);
+    await seedChords(db, ids[2], _axis);
+    await seedChords(db, ids[2], _axis, model: ChordModel.detailed);
+    await seedChords(db, ids[3], '');
+    await seedChords(db, ids[3], _turnaround, model: ChordModel.detailed);
+    final expected = {
+      ids[0]: {'axis', 'turnaround'},
+      ids[1]: {'axis'},
+      ids[2]: {'axis'},
+      ids[3]: {'turnaround'},
+    };
+    expect(await namesAfterUpdate(), expected);
+    expect((await repository().load()).songCountsByName, {'axis': 3, 'turnaround': 2});
+    await db.chordQueries.savePick(ids[0], ChordModel.fast);
+    expect(await namesAfterUpdate(), expected);
+  });
 
   test('chords the app no longer shows and missing songs do not count', () async {
     await seedChords(db, ids[0], _axis, songDurationMs: 100000);

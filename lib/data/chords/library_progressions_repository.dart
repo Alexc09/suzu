@@ -75,23 +75,23 @@ class LibraryProgressionsRepository {
     );
     final others = (await _db.readOwnProgressions()).where((own) => own.id != replacesId);
     final known = _withOwn([...others, draft]);
-    var count = 0;
-    for (final MapEntry(key: model, value: songIds) in (await _db.songIdsByShownModel()).entries) {
-      for (final step in songIds.slices(_songsPerStep)) {
+    final counted = <int>{};
+    for (final MapEntry(key: model, value: songIds) in (await _db.songIdsByModel()).entries) {
+      // A song counts once, whichever of its chords have the loop.
+      for (final step in songIds.whereNot(counted.contains).slices(_songsPerStep)) {
         if (isCancelled?.call() ?? false) return null;
-        final chords = await _db.savedChordTexts(step);
-        final names = await progressionNamesInBackground(
-          [
-            for (final song in chords)
-              if (song.model == model) song,
-          ],
-          known,
-          _tuning,
-        );
-        count += names.where((ids) => ids?.contains(draft.id) ?? false).length;
+        final chords = [
+          for (final song in await _db.savedChordTexts(step))
+            if (song.model == model) song,
+        ];
+        final names = await progressionNamesInBackground(chords, known, _tuning);
+        counted.addAll([
+          for (final (index, song) in chords.indexed)
+            if (names[index]?.contains(draft.id) ?? false) song.songId,
+        ]);
       }
     }
-    return isCancelled?.call() ?? false ? null : count;
+    return isCancelled?.call() ?? false ? null : counted.length;
   }
 
   /// Works out what is missing or was worked out with other rules, in a background isolate. Both

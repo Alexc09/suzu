@@ -9998,6 +9998,11 @@ class AppLocalizationsHi extends AppLocalizations {
   String get chordProgressionTwo => 'इस गाने में दो लूप दोहराए जाते हैं।';
 
   @override
+  String chordProgressionDetectedWith(String model) {
+    return 'सिर्फ़ $model कॉर्ड में मिला';
+  }
+
+  @override
   String get chordProgressionPlaying => 'अभी चल रहा है';
 
   @override

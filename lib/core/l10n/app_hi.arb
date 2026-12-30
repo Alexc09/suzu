@@ -2284,6 +2284,7 @@
   "chordProgressionLine": "{numbers} · {name}",
   "chordProgressionSpoken": "कॉर्ड प्रोग्रेशन: {numbers}",
   "chordProgressionTwo": "इस गाने में दो लूप दोहराए जाते हैं।",
+  "chordProgressionDetectedWith": "सिर्फ़ {model} कॉर्ड में मिला",
   "chordProgressionPlaying": "अभी चल रहा है",
   "progressionPlaces": "{count, plural, =1{{count} जगह · चलाने के लिए टैप करें} other{{count} जगहें · चलाने के लिए किसी पर टैप करें}}",
   "progressionPlacesOfSong": "{count, plural, =1{{count} जगह · यह गाना चलाने के लिए टैप करें} other{{count} जगहें · यह गाना चलाने के लिए किसी पर टैप करें}}",

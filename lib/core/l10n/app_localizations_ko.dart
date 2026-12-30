@@ -9106,6 +9106,11 @@ class AppLocalizationsKo extends AppLocalizations {
   String get chordProgressionTwo => '이 곡에는 두 가지 반복 진행이 있어요.';
 
   @override
+  String chordProgressionDetectedWith(String model) {
+    return '$model 코드에서만 감지했어요';
+  }
+
+  @override
   String get chordProgressionPlaying => '재생 중';
 
   @override

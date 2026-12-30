@@ -2284,6 +2284,7 @@
   "chordProgressionLine": "{numbers} · {name}",
   "chordProgressionSpoken": "Akkordfolge: {numbers}",
   "chordProgressionTwo": "In diesem Song wiederholen sich zwei Schleifen.",
+  "chordProgressionDetectedWith": "Nur in den Akkorden von „{model}“ erkannt",
   "chordProgressionPlaying": "Läuft gerade",
   "progressionPlaces": "{count, plural, =1{1 Stelle · zum Abspielen antippen} other{{count} Stellen · eine antippen zum Abspielen}}",
   "progressionPlacesOfSong": "{count, plural, =1{1 Stelle · antippen, um diesen Song zu spielen} other{{count} Stellen · eine antippen, um diesen Song zu spielen}}",

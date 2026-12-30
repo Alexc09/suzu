@@ -14,15 +14,20 @@ import '../../../data/chords/own_progressions_repository.dart' show allProgressi
 import '../../../data/chords/progression_finder.dart';
 import '../../../data/chords/progression_numbers.dart';
 import '../../../data/playback/speed_pitch_controller.dart';
+import '../../../platform/models.dart' show ChordModel;
 import '../../../shared/progressions/yours_badge.dart';
 import '../now_playing_view_model.dart';
 import 'all_progressions_link.dart';
+import 'chord_analysis_controller.dart' show ChordJob;
 import 'chord_name_text.dart';
 import 'chords_view_model.dart';
 import 'progression_marks_line.dart';
 import 'shown_chords.dart';
+import 'song_detection.dart';
 import 'song_progressions.dart';
 import 'spoken_chord.dart';
+
+part 'chord_progression_card.dart';
 
 /// Where the progression of a song shows (design tonal-progs.css `.pg-body`, `.pg-card`).
 enum ProgressionPlace {
@@ -42,6 +47,10 @@ enum ProgressionPlace {
     songInfo => AppChordsText.progressionCardNumbers,
   };
 }
+
+/// What the sentences about the numbers of some progressions name. [songKey]: the song's own key, when
+/// they count from another one. [unsureKey]: the song's key, when their chords don't fit it.
+typedef _KeyWords = ({ChordKey key, ChordKey? songKey, ChordKey? unsureKey});
 
 /// The chords that repeat in a song, by number, by name and by chord, or why there are none to show.
 /// Empty until that is known.
@@ -68,8 +77,7 @@ class ChordProgressionContent extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: switch (ref.watch(chordsViewProvider(songId))) {
         null => const [],
-        final ChordsReady view => _repeating(context, ref, view),
-        NoChordsDetected() => [_text(context, l10n.chordProgressionNone)],
+        ChordsReady() || NoChordsDetected() => _repeating(context, ref),
         ChordsNotAnalysed() || ChordsAnalysing() || ChordsFailed() => [
           _text(context, l10n.chordProgressionNotAnalysed, isQuiet: true),
           if (onOpenChords case final open?)
@@ -91,95 +99,124 @@ class ChordProgressionContent extends ConsumerWidget {
     );
   }
 
-  List<Widget> _repeating(BuildContext context, WidgetRef ref, ChordsReady view) {
+  /// In the order heard, together with what their numbers mean. Both models' chords can count from
+  /// different keys: then each has its own cards and sentence.
+  List<Widget> _repeating(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final chords = ShownChords(
-      timeline: view.timeline,
-      settings: ref.watch(chordsSettingsProvider),
-      pitchSemitones: ref.watch(speedPitchProvider.select((v) => v.pitchHeard.round())),
-    );
-    final found = ref.watch(songProgressionsProvider(songId));
-    if (found == null) return const [];
-    final progressions = _inOrderHeard(found);
-    if (progressions.isEmpty) return _noneOrOutsideKey(context, ref, chords);
-    final stepNumbers = ref.watch(songStepNumbersProvider(songId));
-    if (stepNumbers == null) return const [];
+    final detection = ref.watch(songDetectionProvider(songId));
+    if (detection == null) return const [];
+    final (:progressions, :isOutsideKey) = detection;
+    if (progressions.isEmpty) return [_text(context, l10n.chordProgressionNone)];
+    final jobs = {for (final detected in progressions) detected.job};
+    final cards = <_KeyWords, List<Widget>>{};
+    for (final detected in _inOrderHeard(progressions)) {
+      final job = detected.job;
+      final stepNumbers = ref.watch(songStepNumbersProvider(job));
+      final view = ref.watch(chordTimelineProvider(job));
+      if (stepNumbers == null || view is! ChordsReady) return const [];
+      final chords = ShownChords(
+        timeline: view.timeline,
+        settings: ref.watch(chordsSettingsProvider),
+        pitchSemitones: ref.watch(speedPitchProvider.select((v) => v.pitchHeard.round())),
+      );
+      final words = _keyWordsOf(stepNumbers, chords, [
+        for (final other in progressions)
+          if (other.job == job) other.progression,
+      ], isOutsideKey: isOutsideKey);
+      (cards[words] ??= []).add(
+        _card(
+          context,
+          ref,
+          detected,
+          stepNumbers,
+          chords,
+          words,
+          isOnlyLoop: progressions.length == 1,
+          isOutsideKey: isOutsideKey,
+        ),
+      );
+    }
     return [
-      if (progressions.length > 1) _text(context, l10n.chordProgressionTwo),
-      ..._cards(context, ref, chords, stepNumbers, progressions),
-      if (place == ProgressionPlace.sheet) const AllProgressionsLink(),
+      if (!isOutsideKey && jobs.length == 1 && progressions.length > 1)
+        _text(context, l10n.chordProgressionTwo),
+      for (final MapEntry(key: words, value: cards) in cards.entries) ...[
+        if (words.unsureKey case final key?)
+          _keyText(context, key, (key, _) => l10n.chordProgressionKeyUnsure(key)),
+        ...cards,
+        _keyText(context, words.key, l10n.chordProgressionText, isQuiet: true, isAfterLoop: true),
+        if (words.songKey case final songKey?)
+          _keyText(
+            context,
+            songKey,
+            (key, _) => l10n.chordProgressionOtherKey(key),
+            isQuiet: true,
+            isAfterLoop: true,
+          ),
+      ],
+      if (!isOutsideKey && place == ProgressionPlace.sheet) const AllProgressionsLink(),
     ];
   }
 
-  /// A card for each, and what their numbers mean.
-  List<Widget> _cards(
+  /// The key may be wrong when the loops don't fit it, and so may the numbers. Not when they count from
+  /// a key that the user corrected and that all the chords fit.
+  static _KeyWords _keyWordsOf(
+    SongStepNumbers stepNumbers,
+    ShownChords chords,
+    List<FoundProgression> progressions, {
+    required bool isOutsideKey,
+  }) {
+    // All progressions of the same chords count from the same key.
+    final first = progressions.first;
+    final fitsKey =
+        !isOutsideKey || progressions.expand((loop) => loop.steps).every(stepNumbers.isInKey);
+    final songKey = chords.held(stepNumbers.key);
+    return (
+      key: chords.held(stepNumbers.keyOf(first)),
+      songKey: stepNumbers.countsFromOtherKey(first) ? songKey : null,
+      unsureKey: fitsKey ? null : songKey,
+    );
+  }
+
+  Widget _card(
     BuildContext context,
     WidgetRef ref,
-    ShownChords chords,
+    DetectedProgression detected,
     SongStepNumbers stepNumbers,
-    List<FoundProgression> progressions, {
-    bool isOutsideKey = false,
+    ShownChords chords,
+    _KeyWords words, {
+    required bool isOnlyLoop,
+    required bool isOutsideKey,
   }) {
     final l10n = AppLocalizations.of(context);
-    // All of a song's progressions count from the same key.
-    final key = chords.held(stepNumbers.keyOf(progressions.first));
-    final otherKey = stepNumbers.countsFromOtherKey(progressions.first) ? key : null;
+    final (:progression, :job, :isOnlyThere) = detected;
     final all = ref.watch(allProgressionsProvider);
-    return [
-      for (final progression in progressions)
-        _LoopCard(
-          songId: songId,
-          progression: progression,
-          isOnlyLoop: progressions.length == 1,
-          place: place,
-          numbers: _Numbers(
-            stepNumbers.numbersOf(progression),
-            spoken: progression.spoken(l10n, stepNumbers, all, otherKey: otherKey),
-            style: place.numbers,
-          ),
-          name: _LoopName(
-            progression.nameIn(l10n, all),
-            isOwn: progression.isOwnIn(all),
-            isOnlyThisSongs: !isOutsideKey && progression.isOnlyThisSongsIn(all),
-            otherKey: otherKey,
-          ),
-          chords: chords.namesOfProgression(progression.steps, key: key),
-        ),
-      _keyText(context, key, l10n.chordProgressionText, isQuiet: true, isAfterLoop: true),
-      if (otherKey != null)
-        _keyText(
-          context,
-          chords.held(stepNumbers.key),
-          (songKey, _) => l10n.chordProgressionOtherKey(songKey),
-          isQuiet: true,
-          isAfterLoop: true,
-        ),
-    ];
+    final otherKey = words.songKey == null ? null : words.key;
+    return _LoopCard(
+      job: job,
+      progression: progression,
+      isOnlyLoop: isOnlyLoop,
+      place: place,
+      numbers: _Numbers(
+        stepNumbers.numbersOf(progression),
+        spoken: progression.spoken(l10n, stepNumbers, all, otherKey: otherKey),
+        style: place.numbers,
+      ),
+      name: _LoopName(
+        progression.nameIn(l10n, all),
+        isOwn: progression.isOwnIn(all),
+        isOnlyThisSongs: !isOutsideKey && progression.isOnlyThisSongsIn(all),
+        otherKey: otherKey,
+      ),
+      detectedWith: isOnlyThere ? job.model : null,
+      chords: chords.namesOfProgression(progression.steps, key: words.key),
+    );
   }
 
-  /// The key may be wrong then, and so may the numbers. Not when they count from a key that the user
-  /// corrected and that all the chords fit.
-  List<Widget> _noneOrOutsideKey(BuildContext context, WidgetRef ref, ShownChords chords) {
-    final l10n = AppLocalizations.of(context);
-    final outsideKey = ref.watch(progressionsOutsideKeyProvider(songId));
-    if (outsideKey == null) return const [];
-    if (outsideKey.isEmpty) return [_text(context, l10n.chordProgressionNone)];
-    final stepNumbers = ref.watch(songStepNumbersProvider(songId));
-    if (stepNumbers == null) return const [];
-    final fitsKey = outsideKey.expand((loop) => loop.steps).every(stepNumbers.isInKey);
-    return [
-      if (!fitsKey)
-        _keyText(
-          context,
-          chords.held(stepNumbers.key),
-          (key, _) => l10n.chordProgressionKeyUnsure(key),
-        ),
-      ..._cards(context, ref, chords, stepNumbers, _inOrderHeard(outsideKey), isOutsideKey: true),
-    ];
-  }
-
-  static List<FoundProgression> _inOrderHeard(List<FoundProgression> progressions) =>
-      [...progressions]..sort((a, b) => a.stretches.first.start.compareTo(b.stretches.first.start));
+  static List<DetectedProgression> _inOrderHeard(List<DetectedProgression> progressions) =>
+      [...progressions]..sort(
+        (a, b) =>
+            a.progression.stretches.first.start.compareTo(b.progression.stretches.first.start),
+      );
 
   Widget _text(BuildContext context, String text, {bool isQuiet = false}) => _line(
     _SpokenText(
@@ -224,360 +261,6 @@ class ChordProgressionContent extends ConsumerWidget {
     child: Align(
       alignment: AlignmentDirectional.centerStart,
       child: BalancedLines(child: text),
-    ),
-  );
-}
-
-/// One loop: its numbers and name, its chords, and the line with its places in the
-/// song. The one that plays has a ring and "Playing now", unless it is the only loop:
-/// "Playing from 0:00" under the line says it all. The screen reader reads all above the line as one.
-class _LoopCard extends ConsumerWidget {
-  const _LoopCard({
-    required this.songId,
-    required this.progression,
-    required this.isOnlyLoop,
-    required this.place,
-    required this.chords,
-    required this.numbers,
-    required this.name,
-  });
-
-  final int songId;
-  final FoundProgression progression;
-  final bool isOnlyLoop;
-  final ProgressionPlace place;
-  final Widget numbers;
-  final Widget name;
-  final List<ChordName> chords;
-
-  static const EdgeInsets _padding = EdgeInsets.fromLTRB(16, 12, 16, 14);
-  static const double _ringWidth = 2;
-  static const double _playingGap = 10;
-
-  /// `.pj-line { margin-top: 6px }`, less the 2 that a finger's height adds above the line.
-  static const double _lineTopGap = AppSpacing.xs;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final colors = context.colors;
-    final marks = ref.watch(progressionMarksProvider(songId));
-    final places = marks?.placesOf(progression) ?? const [];
-    final playingIndex = ref.watch(
-      playingPlaceProvider(
-        songId,
-      ).select((playing) => identical(playing?.progression, progression) ? playing!.index : null),
-    );
-    final isPlayingSong = ref.watch(nowPlayingSongIdProvider.select((id) => id == songId));
-    final canSayPlaying = isPlayingSong && !isOnlyLoop;
-    final saysPlaying = canSayPlaying && playingIndex != null;
-    return Padding(
-      padding: EdgeInsets.fromLTRB(place.loopSide, 0, place.loopSide, AppSpacing.sm),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: colors.surfaceContainerHigh,
-          borderRadius: AppRadii.cardRadius,
-          border: saysPlaying ? Border.all(color: colors.primary, width: _ringWidth) : null,
-        ),
-        child: Padding(
-          padding: _padding,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: AppSpacing.xs,
-            children: [
-              MergeSemantics(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  spacing: AppSpacing.xs,
-                  children: [
-                    // Large text on a narrow phone: "Playing now" goes under the numbers. It has its
-                    // room wherever it can come and go while the song plays, so that the marks never
-                    // move under the finger that taps one.
-                    Wrap(
-                      alignment: WrapAlignment.spaceBetween,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      spacing: _playingGap,
-                      runSpacing: AppSpacing.xs,
-                      children: [
-                        numbers,
-                        if (canSayPlaying)
-                          Visibility(
-                            visible: saysPlaying,
-                            maintainState: true,
-                            maintainAnimation: true,
-                            maintainSize: true,
-                            child: const _PlayingNow(),
-                          ),
-                      ],
-                    ),
-                    name,
-                    Padding(
-                      padding: const EdgeInsets.only(top: AppSpacing.xs),
-                      child: _ChordBoxes(chords),
-                    ),
-                  ],
-                ),
-              ),
-              if (marks != null && places.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.only(top: _lineTopGap),
-                  child: ProgressionMarksLine(
-                    songId: songId,
-                    places: places,
-                    songLength: marks.songLength,
-                    playingIndex: playingIndex,
-                  ),
-                ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// "1-6-2-5".
-class _Numbers extends StatelessWidget {
-  const _Numbers(this.numbers, {required this.spoken, required this.style});
-
-  final List<String> numbers;
-  final String spoken;
-  final TextStyle style;
-
-  /// `.pg-n i { padding: 0 1px }`.
-  static const WidgetSpan _besideDash = WidgetSpan(child: SizedBox(width: 1));
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final style = _scaled(context, this.style, colors.onSurface);
-    final dash = TextSpan(
-      text: '-',
-      style: TextStyle(color: colors.onSurfaceVariant),
-    );
-    return _SpokenText(
-      spoken: spoken,
-      style: style,
-      // Also in a language that is written from right to left.
-      textDirection: TextDirection.ltr,
-      spans: [
-        for (final (index, number) in numbers.indexed) ...[
-          if (index > 0) ...[_besideDash, dash, _besideDash],
-          ...chordTextSpans(number, size: style.fontSize!, color: colors.onSurface),
-        ],
-      ],
-    );
-  }
-}
-
-/// "Turnaround", "Rainy day loop" with "Yours", "No name", or that no list has the loop.
-class _LoopName extends StatelessWidget {
-  const _LoopName(
-    this.name, {
-    required this.isOwn,
-    required this.isOnlyThisSongs,
-    required this.otherKey,
-  });
-
-  final String? name;
-  final bool isOwn;
-  final bool isOnlyThisSongs;
-
-  /// The key that the numbers count from when it is not the song's: "Turnaround (in F major)".
-  final ChordKey? otherKey;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final name = this.name;
-    if (name == null) {
-      final l10n = AppLocalizations.of(context);
-      return _withKey(
-        context,
-        isOnlyThisSongs ? l10n.chordProgressionOnlyThisSongs : l10n.chordProgressionNoName,
-        AppChordsText.progressionNoName.copyWith(color: colors.onSurfaceVariant),
-      );
-    }
-    // The numbers above say the name too.
-    final words = ExcludeSemantics(
-      child: _withKey(
-        context,
-        name,
-        AppChordsText.progressionName.copyWith(color: colors.onSurface),
-        isKeyQuiet: true,
-      ),
-    );
-    if (!isOwn) return words;
-    // A long name takes its own lines, and the label goes under it.
-    return Wrap(
-      spacing: AppSpacing.sm,
-      runSpacing: AppSpacing.xs,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      children: [words, const YoursBadge()],
-    );
-  }
-
-  Widget _withKey(BuildContext context, String words, TextStyle style, {bool isKeyQuiet = false}) =>
-      switch (otherKey) {
-        null => Text(words, style: style),
-        final key => _TextWithNote(
-          text: (note) => withKey(AppLocalizations.of(context), words, key, note: note),
-          note: key.noteName(key.root!),
-          style: isKeyQuiet
-              ? _scaled(context, AppChordsText.progressionKey, context.colors.onSurfaceVariant)
-              : _scaled(context, style, style.color!),
-          start: isKeyQuiet ? (words, _scaled(context, style, style.color!)) : null,
-        ),
-      };
-}
-
-/// `.pg-now`.
-class _PlayingNow extends StatelessWidget {
-  const _PlayingNow();
-
-  static const EdgeInsets _padding = EdgeInsets.symmetric(horizontal: AppSpacing.sm, vertical: 2);
-  static const BorderRadius _corners = BorderRadius.all(Radius.circular(6));
-
-  @override
-  Widget build(BuildContext context) => DecoratedBox(
-    decoration: BoxDecoration(color: context.colors.primary, borderRadius: _corners),
-    child: Padding(
-      padding: _padding,
-      child: Text(
-        AppLocalizations.of(context).chordProgressionPlaying,
-        style: AppChordsText.progressionPlaying.copyWith(color: context.colors.onPrimary),
-      ),
-    ),
-  );
-}
-
-/// The chords of a loop, each in a small box and whole on one line.
-class _ChordBoxes extends StatelessWidget {
-  const _ChordBoxes(this.names);
-
-  final List<ChordName> names;
-
-  /// `.pg-chords > span`.
-  static const double _minWidth = 36;
-  static const double _minHeight = 28;
-  static const double _gap = 6;
-  static const BorderRadius _corners = BorderRadius.all(Radius.circular(6));
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final colors = context.colors;
-    final style = _scaled(context, AppChordsText.progressionChords, colors.onSurface);
-    return Semantics(
-      label: [for (final name in names) spokenChord(l10n, name)].join(', '),
-      excludeSemantics: true,
-      child: Align(
-        alignment: AlignmentDirectional.centerStart,
-        widthFactor: 1,
-        child: Wrap(
-          // As the numbers.
-          textDirection: TextDirection.ltr,
-          spacing: _gap,
-          runSpacing: _gap,
-          children: [
-            for (final name in names)
-              Container(
-                constraints: const BoxConstraints(minWidth: _minWidth, minHeight: _minHeight),
-                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
-                decoration: BoxDecoration(
-                  border: Border.all(color: colors.outline),
-                  borderRadius: _corners,
-                ),
-                child: Center(
-                  widthFactor: 1,
-                  heightFactor: 1,
-                  child: _wholeName(name.root + name.rest, style),
-                ),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// A sentence with a note in it, whose sign is drawn. [style] is [_scaled].
-class _TextWithNote extends StatelessWidget {
-  const _TextWithNote({required this.text, required this.note, required this.style, this.start});
-
-  final String Function(String note) text;
-  final String note;
-  final TextStyle style;
-
-  /// The words that [text] begins with in every language, with a style of their own.
-  final (String, TextStyle)? start;
-
-  /// Stands for the note, to see where the translation has it.
-  static const String _notePlace = '\uFFFC';
-
-  @override
-  Widget build(BuildContext context) => _SpokenText(
-    spoken: text(spokenNote(AppLocalizations.of(context), note)),
-    style: style,
-    spans: [
-      for (final (index, part) in text(_notePlace).split(_notePlace).indexed) ...[
-        if (index > 0)
-          WidgetSpan(
-            alignment: PlaceholderAlignment.baseline,
-            baseline: TextBaseline.alphabetic,
-            child: _wholeName(note, style),
-          ),
-        if (start case (
-          final words,
-          final startStyle,
-        ) when index == 0 && part.startsWith(words)) ...[
-          TextSpan(text: words, style: startStyle),
-          TextSpan(text: part.substring(words.length)),
-        ] else
-          TextSpan(text: part),
-      ],
-    ],
-  );
-}
-
-/// [style] at the user's text size: signs that are drawn do not grow by themselves.
-TextStyle _scaled(BuildContext context, TextStyle style, Color color) =>
-    style.copyWith(fontSize: MediaQuery.textScalerOf(context).scale(style.fontSize!), color: color);
-
-/// "D♭maj7" on one line. [style] is [_scaled].
-Widget _wholeName(String name, TextStyle style) => Text.rich(
-  TextSpan(
-    children: chordTextSpans(name, size: style.fontSize!, color: style.color!),
-  ),
-  style: style,
-  textDirection: TextDirection.ltr,
-  maxLines: 1,
-  softWrap: false,
-  textScaler: TextScaler.noScaling,
-);
-
-/// Text with drawn signs, in a [_scaled] style, and what the screen reader says for it.
-class _SpokenText extends StatelessWidget {
-  const _SpokenText({
-    required this.spoken,
-    required this.style,
-    required this.spans,
-    this.textDirection,
-  });
-
-  final String spoken;
-  final TextStyle style;
-  final List<InlineSpan> spans;
-  final TextDirection? textDirection;
-
-  @override
-  Widget build(BuildContext context) => Semantics(
-    label: spoken,
-    excludeSemantics: true,
-    child: Text.rich(
-      TextSpan(children: spans),
-      style: style,
-      textDirection: textDirection,
-      textScaler: TextScaler.noScaling,
     ),
   );
 }

@@ -2284,6 +2284,7 @@
   "chordProgressionLine": "{numbers} · {name}",
   "chordProgressionSpoken": "Progresi chord: {numbers}",
   "chordProgressionTwo": "Dua loop berulang di lagu ini.",
+  "chordProgressionDetectedWith": "Hanya terdeteksi di chord {model}",
   "chordProgressionPlaying": "Sedang dimainkan",
   "progressionPlaces": "{count, plural, other{{count} tempat · ketuk salah satu untuk memutar}}",
   "progressionPlacesOfSong": "{count, plural, other{{count} tempat · ketuk salah satu untuk memutar lagu ini}}",

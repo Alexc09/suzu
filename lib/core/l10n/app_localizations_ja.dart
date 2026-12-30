@@ -9101,6 +9101,11 @@ class AppLocalizationsJa extends AppLocalizations {
   String get chordProgressionTwo => 'この曲では2つのループがくり返されます。';
 
   @override
+  String chordProgressionDetectedWith(String model) {
+    return '$modelコードでのみ検出';
+  }
+
+  @override
   String get chordProgressionPlaying => '再生中';
 
   @override

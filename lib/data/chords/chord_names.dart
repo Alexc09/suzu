@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart' show immutable;
+
 import 'chord_quality.dart';
 
 const List<String> _sharpNames = [
@@ -10,6 +12,7 @@ const Set<int> _flatMajorKeys = {5, 10, 3, 8, 1};
 const Set<int> _flatMinorKeys = {2, 7, 0, 5, 10, 3};
 
 /// The key that decides between sharps and flats. An unknown key is written with sharps.
+@immutable
 class ChordKey {
   const ChordKey(this.root, {this.isMinor = false});
 
@@ -40,6 +43,13 @@ class ChordKey {
   static final RegExp _keyTag = RegExp(r'^([A-G])([#b]?) (major|minor)$');
 
   String noteName(int note) => (usesFlats ? _flatNames : _sharpNames)[pitchClass(note)];
+
+  @override
+  bool operator ==(Object other) =>
+      other is ChordKey && other.root == root && other.isMinor == isMinor;
+
+  @override
+  int get hashCode => Object.hash(root, isMinor);
 }
 
 /// A chord's name in the parts the screen draws at different sizes.

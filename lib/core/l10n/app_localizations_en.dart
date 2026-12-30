@@ -9988,6 +9988,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chordProgressionTwo => 'Two loops repeat in this song.';
 
   @override
+  String chordProgressionDetectedWith(String model) {
+    return 'Detected with $model chords only';
+  }
+
+  @override
   String get chordProgressionPlaying => 'Playing now';
 
   @override

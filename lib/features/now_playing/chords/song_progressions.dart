@@ -16,21 +16,26 @@ import '../../../data/playback/speed_pitch_controller.dart';
 import '../../../data/providers.dart';
 import '../../../shared/song_lists/progression_words.dart';
 import '../now_playing_view_model.dart';
+import 'chord_analysis_controller.dart' show ChordJob;
 import 'chords_view_model.dart';
 import 'playing_chord.dart';
 import 'spoken_chord.dart';
 
-final _shownTimelineProvider = Provider.autoDispose.family<ChordTimeline?, int>(
-  (ref, songId) => ref.watch(
-    chordsViewProvider(songId).select((view) => view is ChordsReady ? view.timeline : null),
+final _timelineProvider = Provider.autoDispose.family<ChordTimeline?, ChordJob>(
+  (ref, job) => ref.watch(
+    chordTimelineProvider(job).select((view) => view is ChordsReady ? view.timeline : null),
   ),
+);
+
+final _hasNoChordsProvider = Provider.autoDispose.family<bool, ChordJob>(
+  (ref, job) => ref.watch(chordTimelineProvider(job).select((view) => view is NoChordsDetected)),
 );
 
 /// Both answers for an hours-long song, without holding up the screen.
 final _longSongProvider = FutureProvider.autoDispose
-    .family<({List<FoundProgression> found, List<FoundProgression> outsideKey}), int>(
-      (ref, songId) => progressionsInBackground(
-        ref.watch(_shownTimelineProvider(songId))!,
+    .family<({List<FoundProgression> found, List<FoundProgression> outsideKey}), ChordJob>(
+      (ref, job) => progressionsInBackground(
+        ref.watch(_timelineProvider(job))!,
         known: ref.watch(allProgressionsProvider),
         tuning: ref.watch(tuningProvider).chordProgressions,
       ),
@@ -39,10 +44,10 @@ final _longSongProvider = FutureProvider.autoDispose
 /// How the song's steps are numbered: from the key that Song info shows, so also after the user
 /// corrected it. Null without a key, and until that key is read, so that the numbers never change just
 /// after they appear.
-final songStepNumbersProvider = Provider.autoDispose.family<SongStepNumbers?, int>((ref, songId) {
-  final timeline = ref.watch(_shownTimelineProvider(songId));
+final songStepNumbersProvider = Provider.autoDispose.family<SongStepNumbers?, ChordJob>((ref, job) {
+  final timeline = ref.watch(_timelineProvider(job));
   final (:isRead, :musicalKey) = ref.watch(
-    nowPlayingSongProvider(songId).select(
+    nowPlayingSongProvider(job.songId).select(
       (song) => (isRead: song.hasValue || song.hasError, musicalKey: song.value?.tags?.musicalKey),
     ),
   );
@@ -58,18 +63,18 @@ final chordsHeldByProvider = Provider.autoDispose<int>(
       ref.watch(chordsSettingsProvider.select((settings) => settings.capo)),
 );
 
-/// The progressions of the chords on screen, worked out once for a song and its chords. Null while
+/// The progressions of one model's chords, worked out once for a song and its chords. Null while
 /// there are no chords, or while those of a long song are worked out.
-final songProgressionsProvider = Provider.autoDispose.family<List<FoundProgression>?, int>((
+final songProgressionsProvider = Provider.autoDispose.family<List<FoundProgression>?, ChordJob>((
   ref,
-  songId,
+  job,
 ) {
-  final timeline = ref.watch(_shownTimelineProvider(songId));
-  if (timeline == null) return null;
+  final timeline = ref.watch(_timelineProvider(job));
+  if (timeline == null) return ref.watch(_hasNoChordsProvider(job)) ? const [] : null;
   final known = ref.watch(allProgressionsProvider);
-  final stepNumbers = ref.watch(songStepNumbersProvider(songId));
+  final stepNumbers = ref.watch(songStepNumbersProvider(job));
   final found = isLongTimeline(timeline)
-      ? ref.watch(_longSongProvider(songId)).value?.found
+      ? ref.watch(_longSongProvider(job)).value?.found
       : findProgressions(
           timeline,
           known: known,
@@ -81,27 +86,28 @@ final songProgressionsProvider = Provider.autoDispose.family<List<FoundProgressi
       : [for (final progression in found) stepNumbers.inUsualOrder(progression, known)];
 });
 
-/// The loops of the chords on screen that [songProgressionsProvider] leaves out, because not all of
+/// The loops of one model's chords that [songProgressionsProvider] leaves out, because not all of
 /// their chords fit the key. Null while there are no chords, or while those of a long song are worked
 /// out.
-final progressionsOutsideKeyProvider = Provider.autoDispose.family<List<FoundProgression>?, int>((
-  ref,
-  songId,
-) {
-  final timeline = ref.watch(_shownTimelineProvider(songId));
-  if (timeline == null) return null;
-  if (isLongTimeline(timeline)) return ref.watch(_longSongProvider(songId)).value?.outsideKey;
-  return progressionsOutsideKey(
-    timeline,
-    known: ref.watch(allProgressionsProvider),
-    tuning: ref.watch(tuningProvider).chordProgressions,
-  );
-});
+final progressionsOutsideKeyProvider = Provider.autoDispose
+    .family<List<FoundProgression>?, ChordJob>((ref, job) {
+      final timeline = ref.watch(_timelineProvider(job));
+      if (timeline == null) return ref.watch(_hasNoChordsProvider(job)) ? const [] : null;
+      if (isLongTimeline(timeline)) return ref.watch(_longSongProvider(job)).value?.outsideKey;
+      return progressionsOutsideKey(
+        timeline,
+        known: ref.watch(allProgressionsProvider),
+        tuning: ref.watch(tuningProvider).chordProgressions,
+      );
+    });
 
 /// Which of them plays when. Null while there are no chords.
-final progressionTimesProvider = Provider.autoDispose.family<ProgressionTimes?, int>((ref, songId) {
-  final timeline = ref.watch(_shownTimelineProvider(songId));
-  final found = ref.watch(songProgressionsProvider(songId));
+final progressionTimesProvider = Provider.autoDispose.family<ProgressionTimes?, ChordJob>((
+  ref,
+  job,
+) {
+  final timeline = ref.watch(_timelineProvider(job));
+  final found = ref.watch(songProgressionsProvider(job));
   return timeline == null ? null : _timesOf(ref, timeline, found);
 });
 
@@ -116,37 +122,44 @@ ProgressionTimes? _timesOf(Ref ref, ChordTimeline timeline, List<FoundProgressio
 
 /// The one that plays now. Beside the chords it changes with the chord they show; elsewhere it follows
 /// the player. Null: none, or another song plays.
-final playingProgressionProvider = Provider.autoDispose.family<FoundProgression?, int>((
+final playingProgressionProvider = Provider.autoDispose.family<FoundProgression?, ChordJob>((
   ref,
-  songId,
+  job,
 ) {
-  final times = ref.watch(progressionTimesProvider(songId));
-  return times == null ? null : _nowIn(ref, songId, times.at);
+  final times = ref.watch(progressionTimesProvider(job));
+  return times == null ? null : _nowIn(ref, job, times.at);
 });
 
 /// Where the song plays the progressions that its cards show, also the ones outside the key. Null while
 /// there are no chords, or while those of a long song are worked out.
-final progressionMarksProvider = Provider.autoDispose.family<ProgressionMarks?, int>((ref, songId) {
-  final timeline = ref.watch(_shownTimelineProvider(songId));
-  final found = ref.watch(songProgressionsProvider(songId));
+final progressionMarksProvider = Provider.autoDispose.family<ProgressionMarks?, ChordJob>((
+  ref,
+  job,
+) {
+  final timeline = ref.watch(_timelineProvider(job));
+  final found = ref.watch(songProgressionsProvider(job));
   if (timeline == null || found == null) return null;
   final times = found.isNotEmpty
-      ? ref.watch(progressionTimesProvider(songId))
-      : _timesOf(ref, timeline, ref.watch(progressionsOutsideKeyProvider(songId)));
+      ? ref.watch(progressionTimesProvider(job))
+      : _timesOf(ref, timeline, ref.watch(progressionsOutsideKeyProvider(job)));
   if (times == null) return null;
   return ProgressionMarks(times, songLength: timeline.timeOfBeat(timeline.beatCount));
 });
 
 /// The place that plays now, in step with [playingProgressionProvider].
-final playingPlaceProvider = Provider.autoDispose.family<PlayingPlace?, int>((ref, songId) {
-  final marks = ref.watch(progressionMarksProvider(songId));
-  return marks == null ? null : _nowIn(ref, songId, marks.playingAt);
+final playingPlaceProvider = Provider.autoDispose.family<PlayingPlace?, ChordJob>((ref, job) {
+  final marks = ref.watch(progressionMarksProvider(job));
+  return marks == null ? null : _nowIn(ref, job, marks.playingAt);
 });
 
 /// [at] where the song is now, and again each time that changes it. Null while another song plays.
-T? _nowIn<T extends Object>(Ref ref, int songId, T? Function(Duration position) at) {
+T? _nowIn<T extends Object>(Ref ref, ChordJob job, T? Function(Duration position) at) {
+  final (:songId, :model) = job;
   if (ref.watch(nowPlayingSongIdProvider) != songId) return null;
-  if (ref.watch(playingChordStartProvider(songId)) case final start?) return at(start);
+  final isShown = ref.watch(songChordKindsProvider(songId).select((kinds) => kinds.shown == model));
+  if (isShown) {
+    if (ref.watch(playingChordStartProvider(songId)) case final start?) return at(start);
+  }
   return ref.watch(
     nowPlayingPlayerStateProvider.select(
       (state) => at(Duration(milliseconds: state.value?.positionMs ?? 0)),

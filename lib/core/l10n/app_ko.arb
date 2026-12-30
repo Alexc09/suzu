@@ -2284,6 +2284,7 @@
   "chordProgressionLine": "{numbers} · {name}",
   "chordProgressionSpoken": "코드 진행: {numbers}",
   "chordProgressionTwo": "이 곡에는 두 가지 반복 진행이 있어요.",
+  "chordProgressionDetectedWith": "{model} 코드에서만 감지했어요",
   "chordProgressionPlaying": "재생 중",
   "progressionPlaces": "{count, plural, other{{count}곳 · 누르면 재생}}",
   "progressionPlacesOfSong": "{count, plural, other{{count}곳 · 누르면 이 곡 재생}}",

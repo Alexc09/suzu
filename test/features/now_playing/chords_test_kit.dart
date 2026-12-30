@@ -37,11 +37,12 @@ SongChords madeUpChords(
   List<(int?, String, double)> chords, {
   int keyPitchClass = 5,
   bool isMinorKey = false,
+  ChordModel model = ChordModel.fast,
 }) {
   const beat = Duration(milliseconds: 500);
   var start = Duration.zero;
   return SongChords(
-    model: ChordModel.fast,
+    model: model,
     keyPitchClass: keyPitchClass,
     isMinorKey: isMinorKey,
     beats: [for (var i = 0; i < 400; i++) beat * i],
@@ -117,10 +118,11 @@ class ChordsKit {
   ChordsSettings get settings => container.read(chordsSettingsProvider);
 
   /// [chords] are already saved for the first song; null: it is not analysed. [lrc]: its lyrics.
-  /// [keyTag]: the key among its tags. [own]: a chord progression that the user made. [pages]: what the
+  /// [otherChords]: saved for it too, of the other model. [keyTag]: the key among its tags. [own]: a chord progression that the user made. [pages]: what the
   /// links to the pages about chord progressions open.
   Future<void> open({
     SongChords? chords,
+    SongChords? otherChords,
     int positionMs = 0,
     bool isPlaying = false,
     Map<String, Object> saved = const {},
@@ -141,7 +143,7 @@ class ChordsKit {
       final (database, songIds) = await nowPlayingDatabase(analysed: const []);
       db = database;
       ids = songIds;
-      if (chords != null) {
+      for (final chords in [?chords, ?otherChords]) {
         await ChordsRepository(db, DateTime.now).save(ids[0], chords, songDurationMs: 200000);
       }
       if (own != null) {

@@ -9130,6 +9130,11 @@ class AppLocalizationsZh extends AppLocalizations {
   String get chordProgressionTwo => '这首歌里有两个循环反复出现。';
 
   @override
+  String chordProgressionDetectedWith(String model) {
+    return '仅在“$model”和弦中检测到';
+  }
+
+  @override
   String get chordProgressionPlaying => '正在播放';
 
   @override

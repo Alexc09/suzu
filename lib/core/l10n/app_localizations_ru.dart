@@ -10430,6 +10430,11 @@ class AppLocalizationsRu extends AppLocalizations {
   String get chordProgressionTwo => 'В этой песне повторяются два цикла.';
 
   @override
+  String chordProgressionDetectedWith(String model) {
+    return 'Обнаружена только в аккордах «$model»';
+  }
+
+  @override
   String get chordProgressionPlaying => 'Играет сейчас';
 
   @override

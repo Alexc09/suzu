@@ -248,7 +248,7 @@ void main() {
   });
 
   test(
-    'every mix of models, picks, old rules and hidden songs gives what the songs show',
+    'every mix of models, picks, old rules and hidden songs gives what either model has',
     () async {
       final random = Random(7);
       ids = await seedSongs(db, [for (var i = 1; i <= 300; i++) scannedSong(i)]);
@@ -274,12 +274,13 @@ void main() {
           if (pick != null) await db.chordQueries.savePick(id, pick);
           if (usable.values.any((chords) => !chords.isReady)) expectedToWorkOut.add(id);
           if (usable.isEmpty) continue;
-          final shown = usable[pick] ?? usable[ChordModel.detailed] ?? usable[ChordModel.fast]!;
-          if (!shown.isReady) expectedWaiting.add(id);
-          if (shown.names case final names?) {
+          final isReady = usable.values.every((chords) => chords.isReady);
+          if (!isReady) expectedWaiting.add(id);
+          final names = usable.values.map((chords) => chords.names).nonNulls;
+          if (names.isNotEmpty) {
             expectedNames[id] = {
-              for (final name in ['axis', 'turnaround', if (shown.isReady) 'own-1'])
-                if (names.contains('"$name"')) name,
+              for (final name in ['axis', 'turnaround', if (isReady) 'own-1'])
+                if (names.any((names) => names.contains('"$name"'))) name,
             };
           }
         }
@@ -308,7 +309,7 @@ void main() {
   test('without chords there is nothing', () async {
     ids = await seedSongs(db, [scannedSong(1)]);
     expect(await db.songsByProgressions(_rulesKey), isEmpty);
-    expect(await db.songIdsByShownModel(), isEmpty);
+    expect(await db.songIdsByModel(), isEmpty);
     final detected = await db.watchDetectedProgressions(_rulesKey).first;
     expect(detected.ids, isEmpty);
     expect(detected.hasWaitingSongs, isFalse);

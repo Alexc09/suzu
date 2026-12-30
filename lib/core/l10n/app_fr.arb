@@ -2284,6 +2284,7 @@
   "chordProgressionLine": "{numbers} · {name}",
   "chordProgressionSpoken": "Suite d’accords : {numbers}",
   "chordProgressionTwo": "Deux boucles se répètent dans ce morceau.",
+  "chordProgressionDetectedWith": "Détectée seulement avec le modèle {model}",
   "chordProgressionPlaying": "En cours de lecture",
   "progressionPlaces": "{count, plural, one{{count} endroit · touchez pour lire} other{{count} endroits · touchez-en un pour lire}}",
   "progressionPlacesOfSong": "{count, plural, one{{count} endroit · touchez pour lire ce morceau} other{{count} endroits · touchez-en un pour lire ce morceau}}",
