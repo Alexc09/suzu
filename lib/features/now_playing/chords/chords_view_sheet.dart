@@ -47,12 +47,22 @@ class ChordsViewSheet extends ConsumerWidget {
               onPicked: (isOverview) => change((s) => s.copyWith(isOverview: isOverview)),
             ),
           ),
-          if (settings.isOverview)
+          if (settings.isOverview) ...[
             OverviewTiles(
               picked: settings.overview,
               onPicked: (overview) => change((s) => s.copyWith(overview: overview)),
-            )
-          else ...[
+            ),
+            if (settings.overview == ChordOverview.table)
+              SettingsGroup(
+                label: '',
+                children: [
+                  _NumbersRow(
+                    isOn: settings.showsNumbers,
+                    onChanged: (isOn) => change((s) => s.copyWith(showsNumbers: isOn)),
+                  ),
+                ],
+              ),
+          ] else ...[
             InstrumentTiles(
               picked: instrument,
               isLeftHanded: settings.isLeftHanded,
@@ -97,6 +107,24 @@ class ChordsViewSheet extends ConsumerWidget {
           ],
         ],
       ),
+    );
+  }
+}
+
+class _NumbersRow extends StatelessWidget {
+  const _NumbersRow({required this.isOn, required this.onChanged});
+
+  final bool isOn;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return SettingsSwitchRow(
+      title: l10n.chordsShowNumbers,
+      subtitle: l10n.chordsShowNumbersText,
+      value: isOn,
+      onChanged: onChanged,
     );
   }
 }

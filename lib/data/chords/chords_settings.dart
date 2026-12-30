@@ -23,6 +23,7 @@ class ChordsSettings {
     this.instrument = ChordInstrument.guitar,
     this.style = ChordStyle.bigChord,
     this.overview = ChordOverview.table,
+    this.showsNumbers = false,
     this.guitarCapo = 0,
     this.ukuleleCapo = 0,
     this.isLeftHanded = false,
@@ -35,6 +36,9 @@ class ChordsSettings {
   final ChordInstrument instrument;
   final ChordStyle style;
   final ChordOverview overview;
+
+  /// The table of Overview: each chord's Roman numeral in the key under its name.
+  final bool showsNumbers;
   final int guitarCapo;
   final int ukuleleCapo;
   final bool isLeftHanded;
@@ -68,6 +72,7 @@ class ChordsSettings {
     ChordInstrument? instrument,
     ChordStyle? style,
     ChordOverview? overview,
+    bool? showsNumbers,
     int? guitarCapo,
     int? ukuleleCapo,
     bool? isLeftHanded,
@@ -78,6 +83,7 @@ class ChordsSettings {
     instrument: instrument ?? this.instrument,
     style: style ?? this.style,
     overview: overview ?? this.overview,
+    showsNumbers: showsNumbers ?? this.showsNumbers,
     guitarCapo: guitarCapo ?? this.guitarCapo,
     ukuleleCapo: ukuleleCapo ?? this.ukuleleCapo,
     isLeftHanded: isLeftHanded ?? this.isLeftHanded,
@@ -90,6 +96,7 @@ class ChordsSettings {
     'chords.instrument': instrument.name,
     'chords.style': style.name,
     'chords.overview': overview.name,
+    'chords.showsNumbers': showsNumbers,
     'chords.guitarCapo': guitarCapo,
     'chords.ukuleleCapo': ukuleleCapo,
     'chords.isLeftHanded': isLeftHanded,
@@ -128,6 +135,7 @@ class ChordsSettingsStore {
       instrument: choice('chords.instrument', ChordInstrument.values),
       style: choice('chords.style', ChordStyle.values),
       overview: choice('chords.overview', ChordOverview.values),
+      showsNumbers: flag('chords.showsNumbers'),
       guitarCapo: fret('chords.guitarCapo'),
       ukuleleCapo: fret('chords.ukuleleCapo'),
       isLeftHanded: flag('chords.isLeftHanded'),

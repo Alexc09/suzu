@@ -10740,6 +10740,18 @@ class AppLocalizationsDe extends AppLocalizations {
   String get chordsLeftHandedText => 'Spiegelt die Griffe';
 
   @override
+  String get chordsShowNumbers => 'Zahlen anzeigen';
+
+  @override
+  String get chordsShowNumbersText =>
+      'Unter jedem Akkord seine Stufe in der Tonart, zum Beispiel I, IV oder ii7';
+
+  @override
+  String chordsSpokenNumber(String number) {
+    return 'Stufe $number';
+  }
+
+  @override
   String get progressionsPageTitle => 'Akkordfolgen';
 
   @override

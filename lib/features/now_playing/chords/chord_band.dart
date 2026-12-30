@@ -6,6 +6,7 @@ import '../../../core/widgets/keeps_its_room.dart';
 import '../../../data/chords/chord_shapes.dart';
 import 'chord_colors.dart';
 import 'chord_moment.dart';
+import 'chord_numeral_text.dart';
 import 'chord_shape_view.dart';
 import 'chords_frame.dart';
 import 'next_chord_count.dart';
@@ -31,7 +32,11 @@ class ChordBand extends StatelessWidget {
   bool get _isPiano => moment.chords.instrument == ChordInstrument.piano;
 
   double get _height => _isOverview
-      ? 76
+      ? (!moment.chords.hasNumerals
+            ? 76
+            : room == ChordsRoom.low
+            ? 80
+            : 92)
       : room == ChordsRoom.low
       ? (_isPiano ? 116 : 104)
       : 130;
@@ -89,20 +94,43 @@ class _BandNow extends StatelessWidget {
   static const double _largeTextKeysHeight = 66;
   static const double _landscapeMinHeight = 106;
   static const double _lowestMinHeight = 90;
+  static const double _numeralLowestMinHeight = 86;
 
   /// A name with a smaller rest (Cmaj7) is about 1.15 of its size high, a plain one (C) 1.08.
   static const double _keysNameHeight = 1.16;
+
+  /// The empty room at the left of a capital letter, as a share of its size.
+  static const double _besideFirstLetter = 0.05;
 
   bool get _isPiano => moment.chords.instrument == ChordInstrument.piano;
   bool get _isOverview => moment.chords.settings.isOverview;
   bool get _isLandscape => room.isSideways;
   bool get _isLowest => room == ChordsRoom.lowestLandscape;
+  bool get _hasNumerals => moment.chords.hasNumerals;
 
   double get _nameSize {
-    if (_isOverview) return _isLowest ? 80 : (_isLandscape ? 96 : 56);
+    if (_isOverview) {
+      if (!_isLandscape) return _hasNumerals && room == ChordsRoom.low ? 50 : 56;
+      // With the numeral under it, both chords must still be in sight.
+      if (_hasNumerals) return _isLowest ? 56 : 72;
+      return _isLowest ? 80 : 96;
+    }
     if (_isPiano) return room == ChordsRoom.low || _isLowest ? 34 : 48;
     if (room != ChordsRoom.low) return 56;
     return moment.chords.hasLineAt(moment.item) ? 40 : 50;
+  }
+
+  double get _numeralSize => switch (room) {
+    ChordsRoom.normal || ChordsRoom.landscape => 18,
+    ChordsRoom.largeText => 26,
+    ChordsRoom.low || ChordsRoom.lowestLandscape => 16,
+  };
+
+  /// Null: as high as the name.
+  double? get _nameHeight {
+    if (_hasNumerals) return _nameSize * NumberedName.nameHeight;
+    // Above the keys: as high for every name, so that the keys don't move.
+    return _isPiano && !_isOverview ? _nameSize * _keysNameHeight : null;
   }
 
   Size get _shapeSize => switch (room) {
@@ -130,15 +158,20 @@ class _BandNow extends StatelessWidget {
       children: [
         ArrivingChord(
           moment: moment,
-          child: ItemName(
+          child: NumberedName(
             chords: moment.chords,
             item: item,
-            size: _nameSize,
-            // Above the keys: as high for every name, so that the keys don't move.
-            height: _isPiano && !_isOverview ? _nameSize * _keysNameHeight : null,
-            noChordStyle: AppChordsText.bandNoChord,
-            color: ChordColors.of(context).text,
-            alignment: Alignment.centerLeft,
+            numeralSize: _numeralSize,
+            numeralInset: _nameSize * _besideFirstLetter,
+            name: ItemName(
+              chords: moment.chords,
+              item: item,
+              size: _nameSize,
+              height: _nameHeight,
+              noChordStyle: AppChordsText.bandNoChord,
+              color: ChordColors.of(context).text,
+              alignment: Alignment.centerLeft,
+            ),
           ),
         ),
         if (hasSounds && !isSoundsBelow) ...[const SizedBox(height: _soundsGap), sounds],
@@ -191,7 +224,11 @@ class _BandNow extends StatelessWidget {
     );
     return ConstrainedBox(
       constraints: BoxConstraints(
-        minHeight: _isLowest ? _lowestMinHeight : (_isLandscape ? _landscapeMinHeight : 0),
+        minHeight: switch (room) {
+          ChordsRoom.lowestLandscape => _hasNumerals ? _numeralLowestMinHeight : _lowestMinHeight,
+          ChordsRoom.landscape => _landscapeMinHeight,
+          _ => 0,
+        },
       ),
       child: isSoundsBelow
           ? Column(
@@ -216,6 +253,10 @@ class _BandNext extends StatelessWidget {
   static const EdgeInsets _lowestPadding = EdgeInsets.symmetric(vertical: 4, horizontal: 12);
   static const double _landscapeMinHeight = 76;
   static const double _lowestMinHeight = 48;
+  static const double _numeralLandscapeMinHeight = 84;
+  static const double _numeralLowestMinHeight = 56;
+  static const double _numeralSize = 14;
+  static const double _largeTextNumeralSize = 24;
   static const Size _landscapeShape = Size(68, 60);
   static const Size _lowestShape = Size(68, 40);
   static const double _landscapeCountWidth = 84;
@@ -224,18 +265,34 @@ class _BandNext extends StatelessWidget {
   static const double _labelGap = 5;
   static const double _countGap = 4;
 
+  double get _sidewaysMinHeight => switch ((room, moment.chords.hasNumerals)) {
+    (ChordsRoom.lowestLandscape, false) => _lowestMinHeight,
+    (ChordsRoom.lowestLandscape, true) => _numeralLowestMinHeight,
+    (_, false) => _landscapeMinHeight,
+    (_, true) => _numeralLandscapeMinHeight,
+  };
+
   bool get _hasShape => !moment.chords.settings.isOverview && room != ChordsRoom.largeText;
 
-  Widget _name(BuildContext context, {required double size, required double height}) => ItemName(
-    chords: moment.chords,
-    item: moment.next!,
-    size: size,
-    height: height,
-    noChordStyle: AppChordsText.bandNextNoChord,
-    color: ChordColors.of(context).pale,
-    canShorten: true,
-    alignment: room == ChordsRoom.largeText ? Alignment.center : Alignment.centerLeft,
-  );
+  Widget _name(BuildContext context, {required double size, required double height}) {
+    final alignment = room == ChordsRoom.largeText ? Alignment.center : Alignment.centerLeft;
+    return NumberedName(
+      chords: moment.chords,
+      item: moment.next!,
+      numeralSize: room == ChordsRoom.largeText ? _largeTextNumeralSize : _numeralSize,
+      alignment: alignment,
+      name: ItemName(
+        chords: moment.chords,
+        item: moment.next!,
+        size: size,
+        height: height,
+        noChordStyle: AppChordsText.bandNextNoChord,
+        color: ChordColors.of(context).pale,
+        canShorten: true,
+        alignment: alignment,
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -252,7 +309,7 @@ class _BandNext extends StatelessWidget {
     );
     if (isLandscape) {
       return ConstrainedBox(
-        constraints: BoxConstraints(minHeight: isLowest ? _lowestMinHeight : _landscapeMinHeight),
+        constraints: BoxConstraints(minHeight: _sidewaysMinHeight),
         child: tile,
       );
     }

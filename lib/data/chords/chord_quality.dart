@@ -70,6 +70,12 @@ class ChordQuality {
     return base.replaceFirst(RegExp(r'\(.*\)'), '');
   }
 
+  /// [text] for a small place: C9 is as short as C7, and says more.
+  String get shortText {
+    final plain = textWithoutBrackets;
+    return plain.length < text.length ? plain : text;
+  }
+
   /// The same notes inside one octave.
   Set<int> get pitchClasses => {for (final note in notes) note % semitonesInOctave};
 

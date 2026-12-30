@@ -1,4 +1,5 @@
 import '../../../data/chords/chord_names.dart';
+import '../../../data/chords/chord_numerals.dart';
 import '../../../data/chords/chord_quality.dart';
 import '../../../data/chords/chord_shapes.dart';
 import '../../../data/chords/chord_timeline.dart';
@@ -8,12 +9,19 @@ import '../../../data/chords/progression_steps.dart';
 
 /// A song's chords as the user plays them: moved with Pitch, minus the capo.
 class ShownChords {
-  ShownChords({required this.timeline, required this.settings, required this.pitchSemitones})
-    : _heldBy = pitchSemitones - settings.capo;
+  ShownChords({
+    required this.timeline,
+    required this.settings,
+    required this.pitchSemitones,
+    this.numeralsKey,
+  }) : _heldBy = pitchSemitones - settings.capo;
 
   final ChordTimeline timeline;
   final ChordsSettings settings;
   final int pitchSemitones;
+
+  /// The song's key that the numerals count from, before Pitch and capo. Null: none are shown.
+  final ChordKey? numeralsKey;
   final int _heldBy;
 
   ChordInstrument get instrument => settings.instrument;
@@ -37,6 +45,15 @@ class ShownChords {
   List<ChordName> namesOf(TimelineChord item) => switch (heldOf(item)) {
     final held? => chordNames(held, key),
     null => const [],
+  };
+
+  bool get hasNumerals => numeralsKey != null;
+
+  /// The chord's place in the key, the same with any Pitch and capo; null for "no chord", and when
+  /// numerals are not shown.
+  ChordNumeral? numeralOf(TimelineChord item) => switch ((playedChord(item.chord), numeralsKey)) {
+    (final chord?, final key?) => chordNumeral(chord, key),
+    _ => null,
   };
 
   /// Without a capo: the bass note, when the shape leaves it out.

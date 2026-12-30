@@ -55,6 +55,21 @@ final songStepNumbersProvider = Provider.autoDispose.family<SongStepNumbers?, Ch
   return SongStepNumbers.of(timeline, songKey: ChordKey.ofTag(musicalKey));
 });
 
+/// The key that the numerals of Overview › Table count from, before Pitch and capo. Null: the song has no
+/// key, or the user does not want them there.
+final numeralsKeyProvider = Provider.autoDispose.family<ChordKey?, int>((ref, songId) {
+  final areWanted = ref.watch(
+    chordsSettingsProvider.select(
+      (settings) =>
+          settings.isOverview && settings.overview == ChordOverview.table && settings.showsNumbers,
+    ),
+  );
+  if (!areWanted) return null;
+  final model = ref.watch(songChordKindsProvider(songId).select((kinds) => kinds.shown));
+  if (model == null) return null;
+  return ref.watch(songStepNumbersProvider((songId: songId, model: model)))?.key;
+});
+
 /// How far the chords on screen are from the song's own, in semitones: up with Pitch, down with the
 /// capo.
 final chordsHeldByProvider = Provider.autoDispose<int>(

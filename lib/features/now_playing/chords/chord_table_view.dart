@@ -23,6 +23,13 @@ class ChordTableView extends StatelessWidget {
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
       final room = ChordsRoom.of(context, constraints.maxHeight);
+      final sizes = switch (room) {
+        ChordsRoom.normal => ChordTableSizes.normal,
+        ChordsRoom.low when chords.hasNumerals => ChordTableSizes.lowWithNumerals,
+        ChordsRoom.low => ChordTableSizes.low,
+        ChordsRoom.largeText => ChordTableSizes.largeText,
+        ChordsRoom.landscape || ChordsRoom.lowestLandscape => ChordTableSizes.landscape,
+      };
       return ChordsFrame(
         room: room,
         minAreaHeight: room == ChordsRoom.largeText ? _largeTextMinTableHeight : _minTableHeight,
@@ -34,15 +41,10 @@ class ChordTableView extends StatelessWidget {
           ),
         ),
         area: ChordTable(
-          key: ValueKey((room, chords.timeline)),
+          key: ValueKey((room, sizes, chords.timeline)),
           chords: chords,
           song: song,
-          sizes: switch (room) {
-            ChordsRoom.normal => ChordTableSizes.normal,
-            ChordsRoom.low => ChordTableSizes.low,
-            ChordsRoom.largeText => ChordTableSizes.largeText,
-            ChordsRoom.landscape || ChordsRoom.lowestLandscape => ChordTableSizes.landscape,
-          },
+          sizes: sizes,
           side: room.isSideways
               ? const EdgeInsets.only(right: AppSpacing.xl)
               : const EdgeInsets.symmetric(horizontal: AppSpacing.listSide),

@@ -372,6 +372,9 @@ abstract final class AppChordsText {
   static TextStyle stripName(double size) =>
       _display(size, size * 1.08, nameWeight, letterSpacing: size * -0.01);
 
+  /// A chord's Roman numeral under its name.
+  static TextStyle numeral(double size) => _display(size, size * 1.08, nameWeight);
+
   /// `.ch-no`: "No chord" in place of the big name, and of the next one.
   static final TextStyle noChord = _display(36, 44, nameWeight);
   static final TextStyle nextNoChord = _display(20, 24, nameWeight);

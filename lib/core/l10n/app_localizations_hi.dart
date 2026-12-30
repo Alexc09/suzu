@@ -10674,6 +10674,17 @@ class AppLocalizationsHi extends AppLocalizations {
   String get chordsLeftHandedText => 'शेप को उलटा करता है';
 
   @override
+  String get chordsShowNumbers => 'संख्याएँ दिखाएँ';
+
+  @override
+  String get chordsShowNumbersText => 'हर कॉर्ड के नीचे स्केल में उसकी संख्या, जैसे I, IV या ii7';
+
+  @override
+  String chordsSpokenNumber(String number) {
+    return 'संख्या $number';
+  }
+
+  @override
   String get progressionsPageTitle => 'कॉर्ड प्रोग्रेशन';
 
   @override

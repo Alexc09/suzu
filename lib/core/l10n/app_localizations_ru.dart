@@ -11162,6 +11162,18 @@ class AppLocalizationsRu extends AppLocalizations {
   String get chordsLeftHandedText => 'Зеркально отражает аппликатуры';
 
   @override
+  String get chordsShowNumbers => 'Показывать ступени';
+
+  @override
+  String get chordsShowNumbersText =>
+      'Под каждым аккордом — его ступень в тональности, например I, IV или ii7';
+
+  @override
+  String chordsSpokenNumber(String number) {
+    return 'ступень $number';
+  }
+
+  @override
   String get progressionsPageTitle => 'Последовательности аккордов';
 
   @override

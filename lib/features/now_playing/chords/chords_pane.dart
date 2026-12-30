@@ -25,6 +25,7 @@ import 'playing_chord.dart';
 import 'shown_chords.dart';
 import 'song_chord_choice.dart';
 import 'song_follower.dart';
+import 'song_progressions.dart';
 
 /// The middle of Now playing with the chords: the style the user picked, or why there are none.
 class ChordsPane extends ConsumerWidget {
@@ -86,6 +87,7 @@ class ChordsPane extends ConsumerWidget {
                   settings: ref.watch(chordsSettingsProvider),
                   // A record pitch (−2.81) is heard as the nearest key.
                   pitchSemitones: ref.watch(speedPitchProvider.select((v) => v.pitchHeard.round())),
+                  numeralsKey: ref.watch(numeralsKeyProvider(songId)),
                 ),
                 song: song,
               ),

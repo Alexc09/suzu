@@ -14550,6 +14550,24 @@ abstract class AppLocalizations {
   /// **'Turns the shapes around'**
   String get chordsLeftHandedText;
 
+  /// Chords view sheet, Overview > Table: a switch.
+  ///
+  /// In en, this message translates to:
+  /// **'Show numbers'**
+  String get chordsShowNumbers;
+
+  /// Chords view sheet, under Show numbers. The Roman numerals stay as they are in every language.
+  ///
+  /// In en, this message translates to:
+  /// **'Under each chord, its number in the key, such as I, IV or ii7'**
+  String get chordsShowNumbersText;
+
+  /// Screen reader, after a chord's name: its number in the key.
+  ///
+  /// In en, this message translates to:
+  /// **'number {number}'**
+  String chordsSpokenNumber(String number);
+
   /// Title of the page with all chord progressions that the app knows and the user's own.
   ///
   /// In en, this message translates to:

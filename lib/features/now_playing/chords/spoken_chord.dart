@@ -1,9 +1,23 @@
 import '../../../core/l10n/app_localizations.dart';
 import '../../../data/chords/chord_names.dart';
+import '../../../data/chords/chord_numerals.dart';
+import '../../../data/chords/chord_timeline.dart';
+import '../../../shared/song_lists/progression_words.dart';
+import 'shown_chords.dart';
 
 /// [name] as the screen reader says it: B♭maj7 is "B flat major seven". Null is "No chord".
 String spokenChord(AppLocalizations l10n, ChordName? name) =>
     name == null ? l10n.chordsNoChord : _spoken(l10n, name);
+
+/// [item] as it shows: "A minor seven", and with its numeral "A minor seven, number 6".
+String spokenItem(AppLocalizations l10n, ShownChords chords, TimelineChord item) => [
+  spokenChord(l10n, chords.nameOf(item)),
+  if (chords.numeralOf(item) case final numeral?) spokenNumeral(l10n, numeral),
+].join(', ');
+
+/// ♭VII7 is "number flat 7": the chord's name says already what kind of chord it is.
+String spokenNumeral(AppLocalizations l10n, ChordNumeral numeral) =>
+    l10n.chordsSpokenNumber(spokenProgression(l10n, [numeral.step], null));
 
 /// A♯ is "A sharp".
 String spokenNote(AppLocalizations l10n, String note) =>

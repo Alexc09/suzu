@@ -10073,6 +10073,18 @@ class AppLocalizationsId extends AppLocalizations {
   String get chordsLeftHandedText => 'Membalik posisi jari';
 
   @override
+  String get chordsShowNumbers => 'Tampilkan angka';
+
+  @override
+  String get chordsShowNumbersText =>
+      'Di bawah setiap chord, angkanya dalam nada dasar, seperti I, IV, atau ii7';
+
+  @override
+  String chordsSpokenNumber(String number) {
+    return 'angka $number';
+  }
+
+  @override
   String get progressionsPageTitle => 'Progresi chord';
 
   @override

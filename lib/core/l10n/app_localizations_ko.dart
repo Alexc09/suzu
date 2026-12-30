@@ -9689,6 +9689,17 @@ class AppLocalizationsKo extends AppLocalizations {
   String get chordsLeftHandedText => '운지를 좌우로 뒤집어요';
 
   @override
+  String get chordsShowNumbers => '숫자 표시';
+
+  @override
+  String get chordsShowNumbersText => '각 코드 아래에 키에서의 번호를 표시해요(예: I, IV, ii7)';
+
+  @override
+  String chordsSpokenNumber(String number) {
+    return '$number번';
+  }
+
+  @override
   String get progressionsPageTitle => '코드 진행';
 
   @override

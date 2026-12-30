@@ -6,6 +6,7 @@ import '../../../core/theme/app_dimensions.dart';
 import '../../../core/theme/app_typography.dart';
 import 'chord_colors.dart';
 import 'chord_name_text.dart';
+import 'chord_numeral_text.dart';
 import 'chord_table.dart';
 import 'shown_chords.dart';
 import 'spoken_chord.dart';
@@ -22,6 +23,7 @@ class ChordBeatBox extends StatelessWidget {
     required this.isNow,
     required this.isChordNow,
     required this.nameSize,
+    required this.numeralSize,
     required this.onTap,
   });
 
@@ -36,6 +38,7 @@ class ChordBeatBox extends StatelessWidget {
   /// A beat of this chord plays now.
   final bool isChordNow;
   final double nameSize;
+  final double numeralSize;
   final VoidCallback onTap;
 
   static const EdgeInsets _gaps = EdgeInsets.only(
@@ -67,7 +70,7 @@ class ChordBeatBox extends StatelessWidget {
       button: true,
       selected: isChordNow,
       label: l10n.chordsJumpTo(
-        '${spokenChord(l10n, chords.nameOf(item))}, $length',
+        '${spokenItem(l10n, chords, item)}, $length',
         formatSongDuration(item.chord.start),
       ),
       onTap: onTap,
@@ -78,7 +81,8 @@ class ChordBeatBox extends StatelessWidget {
 
   Widget _tile(BuildContext context, {required bool isFirst}) {
     final colors = ChordColors.of(context);
-    final name = chords.nameOf(chords.timeline.items[chordIndex]);
+    final item = chords.timeline.items[chordIndex];
+    final name = chords.nameOf(item);
     final ink = isChordNow
         ? colors.text
         : name == null
@@ -109,13 +113,21 @@ class ChordBeatBox extends StatelessWidget {
               style: AppChordsText.noChordDash.copyWith(color: ink),
               textScaler: TextScaler.noScaling,
             )
-          : ChordNameText(
-              name,
-              size: nameSize,
-              color: ink,
-              alignment: Alignment.centerLeft,
-              restShare: _restShare,
-              shorterNames: chords.namesOf(chords.timeline.items[chordIndex]).skip(1).toList(),
+          : NumberedName(
+              chords: chords,
+              item: item,
+              numeralSize: numeralSize,
+              name: SizedBox(
+                height: chords.hasNumerals ? nameSize * NumberedName.nameHeight : null,
+                child: ChordNameText(
+                  name,
+                  size: nameSize,
+                  color: ink,
+                  alignment: Alignment.centerLeft,
+                  restShare: _restShare,
+                  shorterNames: chords.namesOf(item).skip(1).toList(),
+                ),
+              ),
             ),
     );
   }

@@ -9725,6 +9725,17 @@ class AppLocalizationsZh extends AppLocalizations {
   String get chordsLeftHandedText => '将指法图左右翻转';
 
   @override
+  String get chordsShowNumbers => '显示级数';
+
+  @override
+  String get chordsShowNumbersText => '在每个和弦下方显示它在调中的级数，例如 I、IV 或 ii7';
+
+  @override
+  String chordsSpokenNumber(String number) {
+    return '$number级';
+  }
+
+  @override
   String get progressionsPageTitle => '和弦进行';
 
   @override

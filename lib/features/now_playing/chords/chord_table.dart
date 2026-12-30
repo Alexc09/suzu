@@ -14,15 +14,22 @@ import 'shown_chords.dart';
 import 'song_follower.dart';
 
 enum ChordTableSizes {
-  normal(rowHeight: 56, nameSize: 26, columns: 4),
-  low(rowHeight: 44, nameSize: 26, columns: 4),
-  largeText(rowHeight: 84, nameSize: 40, columns: 4),
-  landscape(rowHeight: 56, nameSize: 26, columns: 8);
+  normal(rowHeight: 56, nameSize: 26, numeralSize: 13, columns: 4),
+  low(rowHeight: 44, nameSize: 26, numeralSize: 12, columns: 4),
+  lowWithNumerals(rowHeight: 52, nameSize: 26, numeralSize: 12, columns: 4),
+  largeText(rowHeight: 84, nameSize: 40, numeralSize: 24, columns: 4),
+  landscape(rowHeight: 56, nameSize: 26, numeralSize: 13, columns: 8);
 
-  const ChordTableSizes({required this.rowHeight, required this.nameSize, required this.columns});
+  const ChordTableSizes({
+    required this.rowHeight,
+    required this.nameSize,
+    required this.numeralSize,
+    required this.columns,
+  });
 
   final double rowHeight;
   final double nameSize;
+  final double numeralSize;
   final int columns;
 
   static const double gap = 6;
@@ -228,6 +235,7 @@ class _ChordTableState extends State<ChordTable> with TickerProviderStateMixin {
                     isNow: box == boxNow,
                     isChordNow: _chordOfBox[box] == _chordOfBox[boxNow],
                     nameSize: widget.sizes.nameSize,
+                    numeralSize: widget.sizes.numeralSize,
                     onTap: () => _jumpTo(box),
                   ),
           ),

@@ -62,9 +62,7 @@ ChordName chordName(PlayedChord chord, ChordKey key) =>
 /// without the bass note.
 List<ChordName> chordNames(PlayedChord chord, ChordKey key) {
   final full = ChordQuality.of(chord.quality).text;
-  final plain = ChordQuality.of(chord.quality).textWithoutBrackets;
-  // C9 is as short as C7, and says more.
-  final short = plain.length < full.length ? plain : full;
+  final short = ChordQuality.of(chord.quality).shortText;
   return [
     chordName(chord, key),
     if (short != full) _named(chord, key, short, hasBass: true),

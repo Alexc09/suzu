@@ -49,9 +49,7 @@ class PausedChordSpeech extends StatelessWidget {
   String _words(AppLocalizations l10n) {
     final index = song.chordIndex.value;
     final next = chords.timeline.nextOf(index);
-    final now = spokenChord(l10n, chords.nameOf(chords.timeline.items[index]));
-    return next == null
-        ? now
-        : l10n.chordsSpokenNowAndNext(now, spokenChord(l10n, chords.nameOf(next)));
+    final now = spokenItem(l10n, chords, chords.timeline.items[index]);
+    return next == null ? now : l10n.chordsSpokenNowAndNext(now, spokenItem(l10n, chords, next));
   }
 }

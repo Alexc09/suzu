@@ -10664,6 +10664,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chordsLeftHandedText => 'Turns the shapes around';
 
   @override
+  String get chordsShowNumbers => 'Show numbers';
+
+  @override
+  String get chordsShowNumbersText =>
+      'Under each chord, its number in the key, such as I, IV or ii7';
+
+  @override
+  String chordsSpokenNumber(String number) {
+    return 'number $number';
+  }
+
+  @override
   String get progressionsPageTitle => 'Chord progressions';
 
   @override

@@ -9677,6 +9677,17 @@ class AppLocalizationsJa extends AppLocalizations {
   String get chordsLeftHandedText => '押さえ方の図を左右反転します';
 
   @override
+  String get chordsShowNumbers => '数字を表示';
+
+  @override
+  String get chordsShowNumbersText => '各コードの下に、キーの中での番号を表示します（I、IV、ii7など）';
+
+  @override
+  String chordsSpokenNumber(String number) {
+    return '$number番';
+  }
+
+  @override
   String get progressionsPageTitle => 'コード進行';
 
   @override

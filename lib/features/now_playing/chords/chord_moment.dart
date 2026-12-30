@@ -259,7 +259,7 @@ class NextChordFrame extends StatelessWidget {
       );
     }
     final l10n = AppLocalizations.of(context);
-    final spoken = spokenChord(l10n, moment.chords.nameOf(next));
+    final spoken = spokenItem(l10n, moment.chords, next);
     return Semantics(
       button: true,
       label:

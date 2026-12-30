@@ -65,20 +65,21 @@ class ChordNameText extends StatelessWidget {
   bool _isReadable(ChordName name, double room) {
     final smallest = name.rest.isEmpty ? size : size * restShare;
     final width =
-        _widthOf(name.root, size, _rootSignHeight) +
-        _widthOf(name.rest, size * restShare, chordSignHeight) +
+        widthOf(name.root, AppChordsText.name(size), signHeight: _rootSignHeight) +
+        widthOf(name.rest, AppChordsText.name(size * restShare)) +
         size * restShare * _restGap;
     return smallest * min(1, room / width) >= min(smallestText, smallest);
   }
 
-  double _widthOf(String text, double size, double signHeight) {
+  /// How wide [text] is in one line, with its signs drawn.
+  static double widthOf(String text, TextStyle style, {double signHeight = chordSignHeight}) {
     var width = 0.0;
     for (final part in ChordSign.partsOf(text)) {
       if (ChordSign.of(part) case final sign?) {
-        width += size * (signHeight * sign.width / ChordSign.height + 2 * ChordSign.gap);
+        width += style.fontSize! * (signHeight * sign.width / ChordSign.height + 2 * ChordSign.gap);
       } else {
         final painter = TextPainter(
-          text: TextSpan(text: part, style: AppChordsText.name(size)),
+          text: TextSpan(text: part, style: style),
           textDirection: TextDirection.ltr,
         )..layout();
         width += painter.width;

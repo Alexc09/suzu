@@ -10721,6 +10721,18 @@ class AppLocalizationsPt extends AppLocalizations {
   String get chordsLeftHandedText => 'Inverte as posições';
 
   @override
+  String get chordsShowNumbers => 'Mostrar números';
+
+  @override
+  String get chordsShowNumbersText =>
+      'Embaixo de cada acorde, o número dele no tom, como I, IV ou ii7';
+
+  @override
+  String chordsSpokenNumber(String number) {
+    return 'número $number';
+  }
+
+  @override
   String get progressionsPageTitle => 'Progressões de acordes';
 
   @override
