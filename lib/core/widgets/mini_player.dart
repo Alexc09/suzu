@@ -31,7 +31,7 @@ class MiniPlayerViewState {
     this.next,
     this.previous,
     this.hasNext = true,
-    this.startsAgainOnPrevious = false,
+    this.hasPrevious = true,
   });
 
   /// May still be that of the song before, until this song's own is loaded.
@@ -51,8 +51,8 @@ class MiniPlayerViewState {
   /// False at the end of the queue: a swipe to the next song goes nowhere.
   final bool hasNext;
 
-  /// Going back starts this song again instead of the one before: it is some seconds in, or first.
-  final bool startsAgainOnPrevious;
+  /// False at the start of the queue: a swipe back goes nowhere.
+  final bool hasPrevious;
 
   MiniPlayerSong get song => MiniPlayerSong(cover: cover, title: title, artist: artist);
 
@@ -66,11 +66,11 @@ class MiniPlayerViewState {
       other.next == next &&
       other.previous == previous &&
       other.hasNext == hasNext &&
-      other.startsAgainOnPrevious == startsAgainOnPrevious;
+      other.hasPrevious == hasPrevious;
 
   @override
   int get hashCode =>
-      Object.hash(cover, title, artist, isPlaying, next, previous, hasNext, startsAgainOnPrevious);
+      Object.hash(cover, title, artist, isPlaying, next, previous, hasNext, hasPrevious);
 }
 
 /// The mini player above the bottom bar: a capsule of glass with a round cover, the title, the
@@ -87,7 +87,6 @@ class MiniPlayer extends StatefulWidget {
     required this.onSkipNext,
     required this.onSkipPrevious,
     this.onSwipeToPrevious,
-    this.onStartAgain,
     this.speedBadge,
     this.onSpeedBadgeTap,
     this.coverPlace,
@@ -103,10 +102,9 @@ class MiniPlayer extends StatefulWidget {
   final VoidCallback onSkipNext;
   final VoidCallback onSkipPrevious;
 
-  /// A swipe does what it showed, also when the song has played a little further meanwhile: it goes
-  /// to [MiniPlayerViewState.previous], or starts the song again. Null uses [onSkipPrevious].
+  /// A swipe back goes to [MiniPlayerViewState.previous], however far the song is (user, 2027-01-01);
+  /// the Previous buttons start it again after some seconds. Null uses [onSkipPrevious].
   final VoidCallback? onSwipeToPrevious;
-  final VoidCallback? onStartAgain;
 
   /// The changed speed and pitch ("1.25× · +2 st"), shown before the artist; null hides it.
   final String? speedBadge;
@@ -178,18 +176,10 @@ class _MiniPlayerState extends State<MiniPlayer> with TickerProviderStateMixin {
   bool _isDragging = false;
   double _fingerDownX = 0;
 
-  /// [MiniPlayerViewState.startsAgainOnPrevious] when the swipe began, so that the song that comes
-  /// in does not change under the finger while the music plays on.
-  bool _swipeStartsAgain = false;
-
   _Arrival? _arrival;
   Timer? _arrivalTimer;
 
   bool get _isRtl => Directionality.of(context) == TextDirection.rtl;
-
-  bool get _startsAgainOnPrevious => _isDragging || _songOffset.value != 0
-      ? _swipeStartsAgain
-      : widget.state.startsAgainOnPrevious;
 
   /// False from a swipe until the player is on its song: [widget.state] is still of the song before.
   bool get _areNeighboursKnown {
@@ -198,13 +188,12 @@ class _MiniPlayerState extends State<MiniPlayer> with TickerProviderStateMixin {
     return arrival.target?.hasSameWords(widget.state.song) ?? false;
   }
 
-  bool get _hasNext => !_areNeighboursKnown || widget.state.hasNext;
+  bool _hasNeighbour({required bool isNext}) =>
+      !_areNeighboursKnown || (isNext ? widget.state.hasNext : widget.state.hasPrevious);
 
-  MiniPlayerSong? _neighbour({required bool isNext, required bool startsAgain}) {
+  MiniPlayerSong? _neighbour({required bool isNext}) {
     if (!_areNeighboursKnown) return null;
-    final state = widget.state;
-    if (isNext) return state.next;
-    return startsAgain ? state.song : state.previous;
+    return isNext ? widget.state.next : widget.state.previous;
   }
 
   @override
@@ -240,9 +229,8 @@ class _MiniPlayerState extends State<MiniPlayer> with TickerProviderStateMixin {
     if (!_isDragging) {
       if (_dragDistance.abs() <= AppGestures.miniPlayerSwipeStart) return;
       _isDragging = true;
-      _swipeStartsAgain = widget.state.startsAgainOnPrevious;
     }
-    final isAtEnd = _isTowardsNext(_dragDistance) && !_hasNext;
+    final isAtEnd = !_hasNeighbour(isNext: _isTowardsNext(_dragDistance));
     _songOffset.value = isAtEnd ? _dragDistance * _endResistance : _dragDistance;
   }
 
@@ -250,7 +238,6 @@ class _MiniPlayerState extends State<MiniPlayer> with TickerProviderStateMixin {
     final velocity = details.primaryVelocity ?? 0;
     // Android can report a very quick swipe as one or two moves, with most of its way in the first.
     final fingerDistance = details.localPosition.dx - _fingerDownX;
-    if (!_isDragging) _swipeStartsAgain = widget.state.startsAgainOnPrevious;
     final isFarEnough = fingerDistance.abs() > width * AppGestures.miniPlayerSkipFraction;
     final isFlick = velocity.abs() > AppGestures.miniPlayerSkipVelocity;
     final isSkip = isFarEnough || isFlick;
@@ -258,21 +245,20 @@ class _MiniPlayerState extends State<MiniPlayer> with TickerProviderStateMixin {
     _dragDistance = 0;
     _isDragging = false;
     final isNext = _isTowardsNext(direction);
-    if (!isSkip || isNext && !_hasNext) return _songBack();
-    final startsAgain = _swipeStartsAgain;
-    if (AppMotion.isReduced(context)) return _skip(isNext: isNext, startsAgain: startsAgain);
+    if (!isSkip || !_hasNeighbour(isNext: isNext)) return _songBack();
+    if (AppMotion.isReduced(context)) return _skip(isNext: isNext);
     _songOffset
         .animateTo(direction.sign * pageWidth, duration: _skipOut, curve: _skipOutCurve)
         // Also when the mini player goes away meanwhile: the swipe was done.
-        .whenCompleteOrCancel(() => _skip(isNext: isNext, startsAgain: startsAgain));
+        .whenCompleteOrCancel(() => _skip(isNext: isNext));
   }
 
   /// The swiped-to song takes the place of the one before, and the player follows.
-  void _skip({required bool isNext, required bool startsAgain}) {
+  void _skip({required bool isNext}) {
     if (mounted) {
       final arrival = _Arrival(
         from: widget.state.song,
-        target: _neighbour(isNext: isNext, startsAgain: startsAgain),
+        target: _neighbour(isNext: isNext),
       );
       if (!_isDragging) _songOffset.value = 0;
       _endArrival();
@@ -285,8 +271,7 @@ class _MiniPlayerState extends State<MiniPlayer> with TickerProviderStateMixin {
     if (isNext) {
       widget.onSkipNext();
     } else {
-      final swipe = startsAgain ? widget.onStartAgain : widget.onSwipeToPrevious;
-      (swipe ?? widget.onSkipPrevious)();
+      (widget.onSwipeToPrevious ?? widget.onSkipPrevious)();
     }
   }
 
@@ -423,10 +408,7 @@ class _MiniPlayerState extends State<MiniPlayer> with TickerProviderStateMixin {
     final arrival = _arrival;
     final song = isMiddle
         ? (arrival == null ? widget.state.song : arrival.target)
-        : _neighbour(
-            isNext: (place == _Place.right) != _isRtl,
-            startsAgain: _startsAgainOnPrevious,
-          );
+        : _neighbour(isNext: (place == _Place.right) != _isRtl);
     Widget page = RepaintBoundary(
       child: Padding(
         padding: const EdgeInsetsDirectional.only(start: _sidePadding),

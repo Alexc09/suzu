@@ -18,9 +18,6 @@ const int miniPlayerArtworkPx = 144;
 /// Maps the player's state and the rows of the current song and its neighbours in the queue to what
 /// the mini player shows. Null when nothing is in the queue (the shell then hides the mini player).
 class MiniPlayerViewModel extends Notifier<MiniPlayerViewState?> {
-  /// Like Media3's default for "previous": further in than this it starts the song again.
-  static const int startsAgainAfterMs = 3000;
-
   /// The rows of the current song and the ones next to it; null for one the library does not have.
   final Map<int, Song?> _songs = {};
 
@@ -167,7 +164,7 @@ class MiniPlayerViewModel extends Notifier<MiniPlayerViewState?> {
       next: _neighbour(playerState, nextIndex),
       previous: _neighbour(playerState, previousIndex),
       hasNext: nextIndex != null,
-      startsAgainOnPrevious: previousIndex == null || playerState.positionMs > startsAgainAfterMs,
+      hasPrevious: previousIndex != null,
     );
     if (shown != state) state = shown;
   }
@@ -191,14 +188,11 @@ class MiniPlayerViewModel extends Notifier<MiniPlayerViewState?> {
 
   Future<void> skipPrevious() => ref.read(playerServiceProvider).skipToPrevious();
 
-  /// To the song before, however far this one is by now: a swipe has shown that song.
+  /// To the song before, however far this one is; nowhere from the first song.
   Future<void> swipeToPrevious() async {
     final player = ref.read(playerServiceProvider);
-    final index = _previousIndex(player.state);
-    await (index == null ? player.skipToPrevious() : player.skipToIndex(index));
+    if (_previousIndex(player.state) case final index?) await player.skipToIndex(index);
   }
-
-  Future<void> startAgain() => ref.read(playerServiceProvider).seekTo(0);
 }
 
 final miniPlayerViewModelProvider = NotifierProvider<MiniPlayerViewModel, MiniPlayerViewState?>(

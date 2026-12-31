@@ -302,57 +302,36 @@ void main() {
     expect(currentIndex(h), 2);
   });
 
-  test('"previous" starts the song again after as long as the player does', () {
-    expect(MiniPlayerViewModel.startsAgainAfterMs, FakePlayerService.restartThresholdMs);
-  });
-
-  testWidgets('more than 3 s in, going back shows the same song and starts it again', (
-    tester,
-  ) async {
+  testWidgets('far into the song, a swipe back still goes to the song before', (tester) async {
     final h = await start(tester);
-    await h.player.seekTo(3001);
+    await h.player.seekTo(60000);
     await settle(tester);
     final finger = await dragBy(tester, _fullSwipe);
-    expect(find.text(_first), findsNothing);
-    expect(find.text(_second), findsNWidgets(2));
-    await letGo(tester, finger);
-    await tester.pumpAndSettle();
+    expect(find.text(_first), findsOneWidget);
     expect(find.text(_second), findsOneWidget);
-    expect((currentIndex(h), h.player.state.positionMs), (1, 0));
-  });
-
-  testWidgets('passing 3 s during the swipe: it still goes to the song it shows', (tester) async {
-    final h = await start(tester);
-    await h.player.seekTo(2900);
-    await settle(tester);
-    final finger = await dragBy(tester, _fullSwipe);
-    expect(find.text(_first), findsOneWidget);
-    await h.player.seekTo(3400);
-    await settle(tester);
-    expect(find.text(_first), findsOneWidget);
     await letGo(tester, finger);
     await tester.pumpAndSettle();
     await settle(tester);
-    expect(currentIndex(h), 0);
-    expect(find.text(_first), findsOneWidget);
-  });
-
-  testWidgets('a queue of one song: no next, and back starts it again', (tester) async {
-    final h = await start(tester, songCount: 1, index: 0);
-    await h.player.seekTo(2000);
-    await settle(tester);
-    final next = await dragBy(tester, -_fullSwipe);
-    expect(find.byType(SongCover), findsOneWidget);
-    await letGo(tester, next);
-    await tester.pumpAndSettle();
-    expect(h.player.state.positionMs, 2000);
-
-    final back = await dragBy(tester, _fullSwipe);
-    expect(find.text(_first), findsNWidgets(2));
-    await letGo(tester, back);
-    await tester.pumpAndSettle();
     expect((currentIndex(h), h.player.state.positionMs), (0, 0));
     expect(find.text(_first), findsOneWidget);
+  });
+
+  testWidgets('first song, Repeat off: a swipe back springs back, and the song plays on', (
+    tester,
+  ) async {
+    for (final songCount in [1, 3]) {
+      final h = await start(tester, songCount: songCount, index: 0);
+      await h.player.seekTo(5000);
+      await settle(tester);
+      final rest = tester.getTopLeft(find.text(_first)).dx;
+      final back = await dragBy(tester, _fullSwipe);
+      expect(find.byType(SongCover), findsOneWidget);
+      expect(tester.getTopLeft(find.text(_first)).dx, closeTo(rest + _fullSwipe * 0.3, 0.1));
+      await letGo(tester, back);
+      await tester.pumpAndSettle();
+      expect(tester.getTopLeft(find.text(_first)).dx, rest);
+      expect((currentIndex(h), h.player.state.positionMs), (0, 5000));
+    }
   });
 
   testWidgets('the queue changes during a drag: the new next song shows and plays', (tester) async {

@@ -2,6 +2,14 @@
   "version": 1,
   "releases": [
     {
+      "version": "1.7.1",
+      "changes": [
+        {
+          "en": "Swiping the mini player back now always goes to the song before. After 3 seconds it used to start the same song again."
+        }
+      ]
+    },
+    {
       "version": "1.7.0",
       "changes": [
         {
