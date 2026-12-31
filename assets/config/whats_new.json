@@ -5,7 +5,7 @@
       "version": "1.7.1",
       "changes": [
         {
-          "en": "Swiping the mini player back now always goes to the song before. After 3 seconds it used to start the same song again."
+          "en": "Swiping the mini player back now always goes to the song before. After 3 seconds it used to start the same song again. From the first song of a queue it goes to the song you heard before, also from another list."
         }
       ]
     },

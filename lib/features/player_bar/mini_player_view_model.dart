@@ -10,6 +10,7 @@ import '../../data/providers.dart';
 import '../../platform/models.dart';
 import '../../platform/artwork_cache.dart';
 import '../../platform/providers.dart';
+import 'player_controller.dart';
 
 /// Cover size asked from the library for the 44 dp mini player cover (about 3× for sharp
 /// phone screens).
@@ -41,6 +42,8 @@ class MiniPlayerViewModel extends Notifier<MiniPlayerViewState?> {
   @override
   MiniPlayerViewState? build() {
     final player = ref.read(playerServiceProvider);
+    // Listens to the player first, so it knows the song heard before when this asks for it.
+    ref.read(playerControllerProvider.notifier);
     final subscription = player.states.listen(_onPlayerState);
     ref.onDispose(subscription.cancel);
     // Edit tags can change the playing song's title and artist while it goes on playing.
@@ -73,8 +76,8 @@ class MiniPlayerViewModel extends Notifier<MiniPlayerViewState?> {
 
   Set<int> _wantedIds(PlayerState playerState) => {
     ?playerState.currentSongId,
-    for (final index in [_nextIndex(playerState), _previousIndex(playerState)])
-      if (index != null) playerState.queueSongIds[index],
+    if (_nextIndex(playerState) case final index?) playerState.queueSongIds[index],
+    ?_previous(playerState)?.songId,
   };
 
   // As the player's own skips: Repeat one does not hold them, only Repeat all goes round.
@@ -84,9 +87,17 @@ class MiniPlayerViewModel extends Notifier<MiniPlayerViewState?> {
     return playerState.repeatMode == RepeatMode.all ? 0 : null;
   }
 
-  static int? _previousIndex(PlayerState playerState) {
-    if (playerState.currentIndex > 0) return playerState.currentIndex - 1;
-    return playerState.repeatMode == RepeatMode.all ? playerState.queueSongIds.length - 1 : null;
+  /// Where a swipe back goes: the song before in the queue; from its first song the one heard before
+  /// it, which has no [index] here, or else round to the last one with Repeat all.
+  ({int songId, int? index})? _previous(PlayerState playerState) {
+    final PlayerState(queueSongIds: queue, :currentIndex) = playerState;
+    if (currentIndex > 0) return (songId: queue[currentIndex - 1], index: currentIndex - 1);
+    final heardId = ref.read(playerControllerProvider.notifier).heardBeforeId;
+    final goesRound = playerState.repeatMode == RepeatMode.all;
+    if (goesRound && (heardId == null || heardId == queue.last)) {
+      return (songId: queue.last, index: queue.length - 1);
+    }
+    return heardId == null ? null : (songId: heardId, index: null);
   }
 
   void _reloadSongs() {
@@ -155,22 +166,23 @@ class MiniPlayerViewModel extends Notifier<MiniPlayerViewState?> {
     final durationMs = playerState.durationMs > 0 ? playerState.durationMs : song.durationMs;
     _progress.value = durationMs <= 0 ? 0 : playerState.positionMs / durationMs;
     final nextIndex = _nextIndex(playerState);
-    final previousIndex = _previousIndex(playerState);
+    final previous = _previous(playerState);
+    final previousSong = _songs[previous?.songId];
     final shown = MiniPlayerViewState(
       cover: cover,
       title: song.title,
       artist: song.artist,
       isPlaying: playerState.isPlaying,
-      next: _neighbour(playerState, nextIndex),
-      previous: _neighbour(playerState, previousIndex),
+      next: _neighbour(nextIndex == null ? null : _songs[playerState.queueSongIds[nextIndex]]),
+      previous: _neighbour(previousSong),
       hasNext: nextIndex != null,
-      hasPrevious: previousIndex != null,
+      // A song heard before can be gone from the phone by now.
+      hasPrevious: previous?.index != null || previousSong != null && !previousSong.isMissing,
     );
     if (shown != state) state = shown;
   }
 
-  MiniPlayerSong? _neighbour(PlayerState playerState, int? index) {
-    final song = index == null ? null : _songs[playerState.queueSongIds[index]];
+  MiniPlayerSong? _neighbour(Song? song) {
     if (song == null) return null;
     return MiniPlayerSong(
       cover: _covers[song.id] ?? _coverArt(song, null),
@@ -188,10 +200,16 @@ class MiniPlayerViewModel extends Notifier<MiniPlayerViewState?> {
 
   Future<void> skipPrevious() => ref.read(playerServiceProvider).skipToPrevious();
 
-  /// To the song before, however far this one is; nowhere from the first song.
+  /// To the song before, however far this one is ([_previous]).
   Future<void> swipeToPrevious() async {
     final player = ref.read(playerServiceProvider);
-    if (_previousIndex(player.state) case final index?) await player.skipToIndex(index);
+    switch (_previous(player.state)) {
+      case (songId: _, :final int index):
+        await player.skipToIndex(index);
+      case (:final songId, index: null):
+        await ref.read(playerControllerProvider.notifier).playBeforeFirst(songId);
+      case null:
+    }
   }
 }
 

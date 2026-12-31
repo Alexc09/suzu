@@ -335,6 +335,28 @@ mixin QueueSongEdits on Notifier<PlaybackSession> {
     _keepMarks(playerState.queueSongIds, (places) => places.insert(to, places.removeAt(from)));
   });
 
+  /// Goes back from the first song of the queue to [songId], heard before it: that song now stands
+  /// before it, so the queue plays on from there. One that still comes in the queue is moved, as in
+  /// [playNext]. Does nothing when another place of the queue plays by now, or the song is gone.
+  Future<void> playBeforeFirst(int songId) => editQueue(() async {
+    final playerState = await player.getState();
+    final queue = playerState.queueSongIds;
+    if (queue.isEmpty || playerState.currentIndex != 0 || queue.first == songId) return;
+    final existing = queue.indexOf(songId);
+    if (existing > 0) {
+      await player.moveItem(existing, 0);
+    } else {
+      final songs = await playableSongs(ref.read(libraryRepositoryProvider), [songId]);
+      if (songs.isEmpty) return;
+      await player.replaceRange(0, 0, [queueItemForSong(songs.single)]);
+    }
+    _keepMarks(
+      queue,
+      (places) => places.insert(0, existing > 0 ? places.removeAt(existing) : _placeOf(songId)),
+    );
+    await player.skipToIndex(0);
+  });
+
   /// The place of [songId] in [queue] that is nearest to [index]; -1 when it is not there. A song
   /// can be in the queue more than once.
   static int _placeNearest(List<int> queue, int songId, int index) {

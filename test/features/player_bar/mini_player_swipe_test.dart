@@ -8,6 +8,7 @@ import 'package:flutter/material.dart' hide RepeatMode;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/core/glass/glass.dart';
+import 'package:music_player/core/shuffle/shuffle_choice.dart';
 import 'package:music_player/core/theme/app_dimensions.dart';
 import 'package:music_player/core/widgets/mini_player.dart';
 import 'package:music_player/core/widgets/mini_player_song.dart';
@@ -332,6 +333,101 @@ void main() {
       expect(tester.getTopLeft(find.text(_first)).dx, rest);
       expect((currentIndex(h), h.player.state.positionMs), (0, 5000));
     }
+  });
+
+  void expectQueue(PlayerHarness h, List<int> songIds, {required int playing}) {
+    expect(h.player.state.queueSongIds, songIds);
+    expect(currentIndex(h), playing);
+  }
+
+  /// Plays [songIds] as another list, from its first song.
+  Future<void> playList(WidgetTester tester, PlayerHarness h, List<int> songIds) async {
+    await tester.runAsync(() => h.controller.playSongs(songIds, listName: 'Other list'));
+    await settle(tester);
+  }
+
+  Future<void> swipeBack(WidgetTester tester) async {
+    await letGo(tester, await dragBy(tester, _fullSwipe));
+    await tester.pumpAndSettle();
+    await settle(tester);
+  }
+
+  testWidgets('first song of another list: a swipe back plays the songs heard before it', (
+    tester,
+  ) async {
+    final h = await start(tester, songCount: 4, index: 0);
+    final [one, two, three, four] = h.songIds;
+    await h.player.skipToNext();
+    await playList(tester, h, [three, four]);
+    final finger = await dragBy(tester, _fullSwipe);
+    expect(find.text(_second), findsOneWidget);
+    await letGo(tester, finger);
+    await tester.pumpAndSettle();
+    await settle(tester);
+    expectQueue(h, [two, three, four], playing: 0);
+    expect(h.container.read(playerControllerProvider).listName, 'Other list');
+    await swipeBack(tester);
+    expectQueue(h, [one, two, three, four], playing: 0);
+    // Nothing was heard before that one.
+    await swipeBack(tester);
+    expectQueue(h, [one, two, three, four], playing: 0);
+    await h.player.skipToNext();
+    expect(h.player.state.currentSongId, two);
+  });
+
+  testWidgets(
+    'shuffle switched on: a swipe back takes the song heard before out of the ones to come',
+    (tester) async {
+      final h = await start(tester, songCount: 8, index: 0);
+      await h.player.skipToNext();
+      await settle(tester);
+      await tester.runAsync(() => h.controller.setShuffle(ShuffleKind.random));
+      await settle(tester);
+      final shuffled = h.player.state.queueSongIds;
+      expect((currentIndex(h), shuffled.first), (0, h.songIds[1]));
+      await swipeBack(tester);
+      expect(h.player.state.currentSongId, h.songIds[0]);
+      expect(h.player.state.queueSongIds, [
+        h.songIds[0],
+        ...shuffled.where((id) => id != h.songIds[0]),
+      ]);
+    },
+  );
+
+  testWidgets('a song put to play next keeps its mark when a song comes before it', (tester) async {
+    final h = await start(tester, songCount: 4, index: 0);
+    final [one, two, three, four] = h.songIds;
+    await playList(tester, h, [two, three]);
+    await tester.runAsync(() => h.controller.playNext(four));
+    await settle(tester);
+    await swipeBack(tester);
+    expect(h.player.state.queueSongIds, [one, two, four, three]);
+    expect(h.container.read(playerControllerProvider).addedByYouSongIds, {four});
+  });
+
+  testWidgets('Repeat all: the song heard before comes before going round', (tester) async {
+    final h = await start(tester, songCount: 4, index: 0, repeat: RepeatMode.all);
+    final [one, two, three, four] = h.songIds;
+    await playList(tester, h, [two, three, four]);
+    await swipeBack(tester);
+    expectQueue(h, [one, two, three, four], playing: 0);
+    await swipeBack(tester);
+    expectQueue(h, [one, two, three, four], playing: 3);
+  });
+
+  testWidgets('the song heard before is gone from the phone: the card springs back', (
+    tester,
+  ) async {
+    final h = await start(tester, songCount: 3, index: 0);
+    final [one, two, three] = h.songIds;
+    await tester.runAsync(
+      () => (h.db.update(
+        h.db.songs,
+      )..where((song) => song.id.equals(one))).write(const SongsCompanion(isMissing: Value(true))),
+    );
+    await playList(tester, h, [two, three]);
+    await swipeBack(tester);
+    expectQueue(h, [two, three], playing: 0);
   });
 
   testWidgets('the queue changes during a drag: the new next song shows and plays', (tester) async {

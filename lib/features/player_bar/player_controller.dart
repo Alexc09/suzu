@@ -13,6 +13,7 @@ import '../../data/settings/settings_providers.dart';
 import '../../platform/models.dart';
 import '../../platform/player_service.dart';
 import '../../platform/providers.dart';
+import 'heard_trail.dart';
 import 'playback_session.dart';
 import 'queue_edits.dart';
 import 'queue_reorder.dart';
@@ -137,11 +138,17 @@ class PlayerController extends Notifier<PlaybackSession> with QueueSongEdits {
     state = state.copyWith(listName: listName);
   }
 
+  final HeardTrail _heard = HeardTrail();
+
+  /// The song heard before the one that plays, also from another list; null when none was.
+  int? get heardBeforeId => _heard.before;
+
   /// A song that starts playing is no longer "added by you": it left the group. Another copy of it
   /// that still comes keeps its mark.
   void _onPlayerState(PlayerState playerState) {
     final current = playerState.currentSongId;
     if (current == null) return;
+    _heard.onPlaying(current);
     addedMeanwhile.remove({current});
     if (state.playNextCopies.isEmpty && state.addedToEndCopies.isEmpty) return;
     final copy = copyAt(playerState.queueSongIds, playerState.currentIndex);
